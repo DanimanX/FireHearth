@@ -1,4 +1,17 @@
-# FireHearth — Magic Knight Rayearth (Sega Saturn) Decompilation Project
+<div align="center">
+  <img src="assets/banner.png" alt="FireHearth — Magic Knight Rayearth Decompilation" width="100%" />
+
+  # FireHearth
+
+  [![Platform](https://img.shields.io/badge/Platform-Sega%20Saturn%20(SH--2)-1E40AF?style=flat-square)](#)
+  [![Game](https://img.shields.io/badge/Game-Magic%20Knight%20Rayearth-991B1B?style=flat-square)](#)
+  [![Language](https://img.shields.io/badge/Language-C%20%2F%20SH--2%20ASM-B91C1C?style=flat-square)](#)
+  [![Target](https://img.shields.io/badge/Target-1ST__READ.BIN%20(0x06004000)-15803D?style=flat-square)](#)
+
+  **Decompilación de *Magic Knight Rayearth* (魔法騎士レイアース) para Sega Saturn.**
+</div>
+
+---
 
 Static decompilation and reverse-engineering workspace for **Magic Knight
 Rayearth** on the **Sega Saturn** (Hitachi SH-2, big-endian, 1995).
@@ -9,11 +22,11 @@ The project follows the same closed-loop methodology as
 matching-decompilation loop, with every recovered function compiled back to
 SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 
-> **Status: scaffolding.** The tooling, hardware map and build/verification
-> pipeline are in place. No game binary is present in the repository: the
-> user must supply their own disc image in `baserom/` (see
-> [`baserom/README.md`](baserom/README.md)). Until then every progress metric
-> is zero by construction.
+> **Status: scaffolding, tooling verified.** `make test` (17 tests) and the
+> Ghidra import path (`make test-ghidra`) pass on synthetic data. No game
+> binary is present in the repository: the user must supply their own disc
+> image in `baserom/` (see [`baserom/README.md`](baserom/README.md)). Until
+> then every progress metric is zero by construction.
 
 <!-- coverage:start -->
 ### Decompilation progress — Magic Knight Rayearth
@@ -72,6 +85,7 @@ Full map, calling convention and boot chain:
 
 ```
 FireHearth/
+├── assets/             # banner.png (AI-generated project art, not game data)
 ├── baserom/            # user-owned disc image + extracted binaries (git-ignored)
 ├── asm/                # disassembled SH-2, split by translation unit
 │   └── nonmatchings/   # routines not yet byte-exact
@@ -125,3 +139,6 @@ and how to point the build at a locally installed compiler
 > dumped by the end user from their own legally acquired disc, exclusively
 > for preservation, study and research. Do not commit disc images or
 > extracted binaries: `baserom/` is git-ignored by construction.
+>
+> `assets/banner.png` is an AI-generated illustration made for this
+> repository; it is not extracted from the game and contains no game data.
