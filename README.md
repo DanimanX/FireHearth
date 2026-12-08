@@ -17,8 +17,8 @@ Static decompilation and reverse-engineering workspace for **Magic Knight
 Rayearth** on the **Sega Saturn** (Hitachi SH-2, big-endian, 1995).
 
 The project follows the same closed-loop methodology as
-[Taitof3Decomp](../../Taitof3Decomp): static analysis in **Ghidra 12.1.4**
-(`SuperH:BE:32:SH-2`) feeding an iterative
+[Taitof3Decomp](https://github.com/DanimanX/Taitof3Decomp): static analysis
+in **Ghidra 12.1.4** (`SuperH:BE:32:SH-2`) feeding an iterative
 matching-decompilation loop, with every recovered function compiled back to
 SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 
