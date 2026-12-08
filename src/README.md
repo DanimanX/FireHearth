@@ -30,6 +30,13 @@ Rules:
 - Do not add `static inline` helpers that the original did not have: they
   change codegen. Use macros or real functions that match the binary.
 - Include only `include/*.h`; no libc. `-nostdlib -ffreestanding` is used.
+- Control-register access (`stc sr` / `ldc sr` / `stc vbr`) has no C
+  equivalent and `sh2.h` wraps none of it, so those few routines use GCC
+  inline assembly: 14 files do. They compile and verify with the GNU front
+  end; Hitachi SHC has no `__asm__` at all, so `make verify SHC=1` reports
+  them as `ERROR` (15 including `FUN_0602cde0`). That is a dialect
+  limitation, not a defect in the C — but it means those functions can never
+  be byte-matched with SHC until the accesses move into a helper.
 
 Suggested layout as the project grows:
 

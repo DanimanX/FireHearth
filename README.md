@@ -26,12 +26,19 @@ in **Ghidra 12.1.4** (`SuperH:BE:32:SH-2`) feeding an iterative
 matching-decompilation loop, with every recovered function compiled back to
 SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 
-> **Status: 5.2% decompiled to C · 24 functions verified byte-exact.** Ghidra
+> **Status: 20.8% decompiled to C · 24 functions verified byte-exact.** Ghidra
 > recovers **1 285 functions** (`200 766` code bytes) in the USA executable;
-> **394** of them are written as C in `src/` and diffed against the original.
+> **765** of them are written as C in `src/` and diffed against the original.
 > **24** are byte-identical, which is the only verdict that proves
 > equivalence. **16 of those 24** are reproduced only by Sega's own
 > compiler.
+>
+> Coverage is not correctness: `DECOMPILED` means the C performs the same
+> operations in the same order as the listing, and the verifier rates most of
+> these `DIFFERS` because neither runnable compiler is the one that built the
+> game. Every file still compiles for SH-2 and defines its symbol
+> (`make verify`: 0 errors over 782 files), which is what the percentage
+> counts.
 >
 > **The Saturn-era compiler now runs here.** Hitachi **SHC 5.0r32** (1998,
 > 32-bit Windows PE) executes under `wine` on this x86-64 host, driven by
@@ -63,22 +70,22 @@ SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 <!-- coverage:start -->
 ### Decompilation progress — Magic Knight Rayearth
 
-**5.2% decompiled to C · 24 functions verified byte-exact**
+**20.8% decompiled to C · 24 functions verified byte-exact**
 
-`##......................................`
+`########................................`
 
 | | functions | code bytes | % of code in functions |
 |---|---:|---:|---:|
-| Decompiled to C | 394 / 1285 | 10354 / 200766 | **5.2%** |
+| Decompiled to C | 765 / 1285 | 41794 / 200766 | **20.8%** |
 | …of which byte-exact (MATCHING) | 24 | 276 | 0.1% |
-| **Remaining** | 891 | 190412 | **94.8%** |
+| **Remaining** | 520 | 158972 | **79.2%** |
 
-NON_MATCHING: 12.
+NON_MATCHING: 17.
 
 > 1 function(s) are marked `MATCHING` but the verifier measured otherwise;
 > they are counted as unverified.
 
-Verifier: 24 byte-identical · 48 need review (DIFFERS) · 1 errors.
+Verifier: 24 byte-identical · 165 need review (DIFFERS) · 15 errors.
 <!-- coverage:end -->
 
 ---

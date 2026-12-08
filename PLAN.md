@@ -154,10 +154,23 @@ Cycle per function, smallest first (leaves before callers):
    or `DECOMPILED` (real C, different codegen) / `NON_MATCHING` (stub or
    known-wrong body, does not count as progress).
 
-**Progress (2026-12-08):** 394 / 1 285 functions written as C
-(10 354 / 200 766 code bytes, **5.2 %**), **24 byte-identical**. Work was
-split into 16 batches of the smallest functions; each batch lives in its own
-`src/core/batch_NN/` directory so parallel workers never collide.
+**Progress (2026-12-08):** 765 / 1 285 functions written as C
+(41 794 / 200 766 code bytes, **20.8 %**), **24 byte-identical**.
+
+Two passes, both split into batches so parallel workers never collide:
+
+- `src/core/batch_00..15` — 406 functions, the smallest ones, written
+  earlier; each of these keeps the evidence for its verdict in a header
+  comment.
+- `src/core/batch_16..31` — a second pass over 454 functions of 33-128 bytes
+  (`work/audit/batch_NN.txt` lists each worker's assignment), produced by 16
+  parallel workers. 376 of the 454 landed; the remaining 78 were skipped by
+  the workers that ran out of budget, and are still listed as pending.
+  These files cite the listing they came from in their header comment, but
+  they are machine-written transcriptions: `DECOMPILED`, not reviewed.
+
+Every file compiles for SH-2 and defines its symbol: `make verify` reports
+0 errors over 782 files. The percentage counts exactly that.
 
 The 24 byte-identical functions are what running the real compiler bought:
 with `sh-elf-gcc 13` or Cygnus `2.7-96q3` the count is 9, with Hitachi
