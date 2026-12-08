@@ -95,10 +95,17 @@ def scan_sources(src_dir: str) -> dict[int, str]:
 
 def load_report(path: str | None) -> dict[int, str]:
     """Return {address: verdict} from a verify_func.py --report file."""
-    if not path or not os.path.exists(path):
+    if not path or not os.path.exists(path) or not os.path.isfile(path):
         return {}
-    with open(path, encoding="utf-8") as f:
-        data = json.load(f)
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError) as exc:
+        # A truncated or unreadable report must not hide the real numbers;
+        # it just means no measurement backs the MATCHING claims.
+        print("warning: ignoring unusable report %s (%s)" % (path, exc),
+              file=sys.stderr)
+        return {}
     out = {}
     for key, verdict in (data.get("verdicts") or {}).items():
         try:

@@ -453,6 +453,25 @@ class TestCoverage(unittest.TestCase):
             self.assertEqual(len(data["unproven_matching"]), 1)
             self.assertTrue(data["report_used"])
 
+    def test_unusable_report_degrades_instead_of_crashing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            symbols = os.path.join(tmp, "symbols.txt")
+            with open(symbols, "w") as f:
+                f.write("0x06004000 f a 0x10\n")
+            src = os.path.join(tmp, "src")
+            os.makedirs(src)
+            with open(os.path.join(src, "a.c"), "w") as f:
+                f.write("// @func 0x06004000 MATCHING\nvoid a(void) {}\n")
+            bad = os.path.join(tmp, "truncated.json")
+            with open(bad, "w") as f:
+                f.write('{"verdicts": {"0x0600')
+            res = run_tool("coverage.py", "--symbols", symbols, "--src", src,
+                           "--report", bad, "--readme",
+                           os.path.join(tmp, "nope.md"))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("ignoring unusable report", res.stderr)
+            self.assertIn("decompiled to C", res.stdout)
+
     def test_empty_project_is_zero_not_broken(self):
         with tempfile.TemporaryDirectory() as tmp:
             symbols = os.path.join(tmp, "symbols.txt")
