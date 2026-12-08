@@ -1,21 +1,27 @@
 # FireHearth — Makefile
 #
 # Targets:
-#   make test       tooling self-test (synthetic ISO, no game data needed)
-#   make test-ghidra  Ghidra import smoke test (slow, needs pyghidra)
-#   make extract    extract IP.BIN + 1ST_READ.BIN from baserom/<disc>
-#   make check      validate the extracted binary
-#   make ghidra     import into Ghidra and export config/symbols.txt
-#   make split      write asm/ listings from config/symbols.txt
-#   make build      compile src/ with the SH-2 toolchain
-#   make verify     byte-diff build output against baserom/1ST_READ.BIN
-#   make coverage   recompute progress and update README.md
-#   make clean      remove build artifacts and asm/ listings
+#   make test        tooling self-test (synthetic disc, no game data needed)
+#   make test-ghidra Ghidra import smoke test (slow, needs pyghidra)
+#   make versions    list known disc versions
+#   make extract     extract IP.BIN + boot executable from baserom/<disc>
+#   make check       validate the extracted binary and its region
+#   make ghidra      import into Ghidra and export config/symbols.txt
+#   make split       write asm/ listings from config/symbols.txt
+#   make build       compile src/ with the SH-2 toolchain
+#   make verify      byte-diff build output against baserom/<v>/1ST_READ.BIN
+#   make coverage    recompute progress and update README.md
+#   make clean       remove build artifacts and asm/ listings
+#
+# VERSION selects the disc build: usa (default) | japan | undub.
+# The undub shares its executable with usa, so usa is the decompilation
+# target for both; see docs/VERSIONS.md.
 
 PY      ?= python3
+VERSION ?= usa
 DISC    ?= baserom/mkr.cue
-BIN     ?= baserom/1ST_READ.BIN
-IPBIN   ?= baserom/IP.BIN
+BIN     ?= baserom/$(VERSION)/1ST_READ.BIN
+IPBIN   ?= baserom/$(VERSION)/IP.BIN
 BASE    ?= 0x06004000
 
 # Target compiler: Cygnus 2.7-96Q3 sh-elf-gcc or Hitachi SHC. Not shipped.
@@ -30,12 +36,13 @@ LDFLAGS ?= -T config/linker.ld -nostdlib
 SRCS    := $(shell find src -name '*.c' 2>/dev/null | sort)
 OBJS    := $(patsubst src/%.c,build/%.o,$(SRCS))
 
-.PHONY: all help test test-ghidra extract check ghidra split build verify coverage clean
+.PHONY: all help test test-ghidra versions extract check ghidra split \
+        build verify coverage clean
 
 all: check
 
 help:
-	@sed -n "4,12p" Makefile | sed 's/^# \{0,1\}//'
+	@sed -n '4,19p' Makefile | sed 's/^# \{0,1\}//'
 
 # ---------------------------------------------------------------- self-test
 test:
@@ -45,16 +52,21 @@ test:
 test-ghidra:
 	tests/ghidra_smoke.sh
 
+# ----------------------------------------------------------------- versions
+versions:
+	@$(PY) -c 'import json; d=json.load(open("config/versions.json"))["versions"]; [print("%-6s %-42s %s %s" % (k, v.get("label",""), v.get("product",""), v.get("area_codes",""))) for k, v in d.items()]'
+
 # ---------------------------------------------------------------- extraction
 extract:
-	$(PY) tools/extract_disc.py --disc "$(DISC)" --out baserom
+	@test -n "$(DISC)" || { echo "set DISC=baserom/<game>.cue"; exit 2; }
+	$(PY) tools/extract_disc.py --disc "$(DISC)" --version "$(VERSION)"
 
 check:
 	$(PY) tools/check_baserom.py --bin "$(BIN)" --ip "$(IPBIN)" --base "$(BASE)"
 
 # ------------------------------------------------------------------- ghidra
 ghidra:
-	tools/ghidra/bootstrap.sh
+	FIREHEARTH_BIN="$(BIN)" tools/ghidra/bootstrap.sh
 
 # ------------------------------------------------------------------ splitter
 split:
@@ -79,7 +91,7 @@ build: $(OBJS)
 
 verify: build
 	@if command -v objdiff-cli >/dev/null 2>&1; then \
-	  objdiff-cli diff -p . $(BIN) build/1ST_READ.BIN; \
+	  objdiff-cli diff -p . "$(BIN)" build/1ST_READ.BIN; \
 	else \
 	  echo "objdiff-cli not installed; falling back to a byte diff"; \
 	  cmp -l "$(BIN)" build/1ST_READ.BIN | head -20 || true; \

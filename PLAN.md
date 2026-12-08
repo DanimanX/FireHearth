@@ -20,12 +20,12 @@ diferencial contra el binario original, con oráculo dinámico cuando aporte.
 | JDK 21 | Disponible | `/home/danimanx/opt/jdk-21` (Temurin 21.0.13.1) |
 | Python | Disponible | 3.13.5 + `capstone` 5.0.7 (`CS_ARCH_SH`/`CS_MODE_SH2` verificados) |
 | MAME | Disponible | 0.276, driver `saturn` (`sega/saturn.cpp`) + BIOS requeridas |
-| PyGhidra | Disponible vía venv de Taitof3 | `Taitof3Decomp/tools/pyghidra-mcp/.venv` (pyghidra 3.2.0) |
+| PyGhidra | Disponible | venv propio en `tools/.venv` (pyghidra 3.2.0, capstone 5.0.9, py7zr) |
+| Volcados del juego (USA, Japan, Undub) | **Presentes y verificados** | `baserom/*.7z` → extraídos a `baserom/<version>/`; los tres verifican hash (Gate 1) |
 | Toolchain SH (`sh-elf-gcc`, `SHC`) | **Ausente** | Decisión pendiente (§6) |
 | `objdiff` / `asm-differ` | **Ausente** | `make verify` lo detecta y explica |
-| Imagen de disco del juego | **Ausente** | Debe aportarla el usuario en `baserom/` |
 
-**Gate 0:** `make test` en verde sin datos del juego. ✅ (17 tests, 2026-12-08)
+**Gate 0:** `make test` en verde sin datos del juego. ✅ (29 tests, 2026-12-08)
 y `make test-ghidra` (import SH-2 + mapa Saturn + export de símbolos). ✅
 
 ---
@@ -35,20 +35,30 @@ y `make test-ghidra` (import SH-2 + mapa Saturn + export de símbolos). ✅
 1. El usuario coloca su propio volcado en `baserom/` (`.cue`+`.bin`, `.iso`
    o `.chd` convertido a bin/cue). *No se descarga ni distribuye material
    con copyright.*
-2. `make extract DISC=baserom/<juego>.cue` → `tools/extract_disc.py`:
+2. `make extract DISC=baserom/<juego>.cue VERSION=usa|japan|undub` →
+   `tools/extract_disc.py`:
    - resuelve la geometría de sector desde el `.cue`
      (`MODE1/2048`, `MODE1/2352`, `MODE2/2352`) o por sniffing + validación
      del PVD `CD001`;
-   - recorre ISO9660 y extrae `IP.BIN` y `1ST_READ.BIN` a `baserom/`;
-   - imprime cabecera IP (magic `SEGA SEGASATURN`, maker, producto, versión,
-     fecha, región) y SHA-256 de ambos ficheros.
-3. `make check` → valida tamaño, hash, ubicación del magic dentro de
-   `1ST_READ.BIN` y estadísticas SH-2 básicas (densidad de `nop`, `rts`,
-   ramas) para detectar una extracción corrupta antes de tocar Ghidra.
+   - lee `IP.BIN` del **área de sistema** (sectores 0..15), no del ISO9660;
+   - identifica la versión por códigos de área / número de producto y elige
+     el ejecutable de arranque (primer fichero del raíz; aquí se llama `0`);
+   - escribe `baserom/<version>/{IP.BIN,1ST_READ.BIN,extract.json}`;
+   - verifica el SHA-256 del ejecutable contra `config/versions.json` y
+     **termina con error** si no coincide.
+3. `make check VERSION=<v>` → valida tamaño, hash, versión, ubicación del
+   magic dentro del ejecutable y estadísticas SH-2 básicas.
 
-**Gate 1:** `IP.BIN` empieza por `SEGA SEGASATURN`; `1ST_READ.BIN` tiene
-tamaño coherente (≤ 1 MB si se carga íntegro en High Work RAM) y SHA-256
-registrado en `baserom/README.md` (local, no versionado). ⬜
+**Gate 1:** ✅ (2026-12-08) Los tres volcados se extraen, se identifican y
+verifican hash:
+
+| Versión | Producto | Ejecutable | Estado |
+|---|---|---|---|
+| `usa` | `T-12706H` | `a3965f13…` | MATCH |
+| `japan` | `GS-9018` | `f470ea85…` | MATCH |
+| `undub` | `T-12706H` (region-free) | `a3965f13…` | MATCH — idéntico a `usa` |
+
+Detalle y evidencia en [`docs/VERSIONS.md`](docs/VERSIONS.md).
 
 ---
 
@@ -164,8 +174,10 @@ cobertura verificada reportada en README. ⬜
      y posponer el matching.
    La elección se confirma comparando el prólogo y los pools de una función
    conocida (p. ej. el entry) contra el binario.
-2. **Región/versión objetivo** (JP 1995 vs US 1996 de Working Designs):
-   los binarios difieren; fijar una sola para los hashes y símbolos.
+2. **Región/versión objetivo** — resuelto el 2026-12-08: se decompila
+   **`usa`**, que es el mismo ejecutable que el undub (voces JP, texto EN).
+   `japan` queda como objetivo separado, solo si se quiere comparar la
+   localización; requeriría su propio `config/symbols.txt`.
 3. **Alcance**: ¿solo `1ST_READ.BIN` o también overlays/módulos cargados en
    RAM? Los overlays exigen capturarlos en ejecución (Fase 5).
 

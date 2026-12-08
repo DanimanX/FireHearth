@@ -10,12 +10,14 @@ The tool only reads the user's own dump; it never downloads anything.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import struct
 
 SECTOR = 2048
 SATURN_MAGIC = b"SEGA SEGASATURN"
+SYSTEM_AREA_SECTORS = 16          # sectors 0..15 hold IP.BIN on every Saturn disc
 MAX_DIR_DEPTH = 8
 MAX_DIR_ENTRIES = 20000
 
@@ -268,6 +270,10 @@ class Iso9660:
 # IP.BIN header
 # ---------------------------------------------------------------------------
 
+# Field offsets are the documented header layout, except `title`: on every
+# disc checked here the title starts at 0x60, not 0x50 — the 16 bytes at 0x50
+# hold a short tag ('J', 'JE') padded with spaces. Both are reported so a
+# surprise shows up instead of being silently mislabelled.
 IPBIN_FIELDS = [
     (0x10, 16, "maker_id"),
     (0x20, 10, "product_number"),
@@ -276,8 +282,19 @@ IPBIN_FIELDS = [
     (0x38, 8, "device_info"),
     (0x40, 10, "area_codes"),
     (0x4A, 6, "peripherals"),
-    (0x50, 112, "title"),
+    (0x50, 16, "id_field"),
+    (0x60, 96, "title"),
 ]
+
+
+def read_system_area(track: "Track") -> bytes:
+    """Return the 32 KB system area (sectors 0..15) — the real IP.BIN.
+
+    IP.BIN is never an ISO9660 entry: the BIOS reads it straight from the
+    start of the disc, before any filesystem is parsed. Only hand-built test
+    images put it in the directory tree.
+    """
+    return b"".join(track.read_sector(i) for i in range(SYSTEM_AREA_SECTORS))
 
 
 def parse_ipbin(data: bytes) -> dict:
@@ -309,6 +326,7 @@ def format_ipbin(info: dict) -> str:
         "  device info  : %r" % info.get("device_info", ""),
         "  area codes   : %r" % info.get("area_codes", ""),
         "  peripherals  : %r" % info.get("peripherals", ""),
+        "  id field     : %r" % info.get("id_field", ""),
         "  title        : %r" % info.get("title", ""),
     ]
     return "\n".join(lines)
@@ -336,3 +354,104 @@ def open_disc(path: str) -> tuple[Track, str]:
         raw, off, mode = sniff_geometry(path)
         return Track(path, raw, off), mode
     raise DiscError("unsupported image type: %s (use .cue, .iso or .bin)" % path)
+
+
+# ---------------------------------------------------------------------------
+# Boot executable discovery
+# ---------------------------------------------------------------------------
+
+def root_files(iso: "Iso9660") -> list[tuple[str, dict]]:
+    """Return the root directory entries in on-disc order (not recursed)."""
+    data = iso.read_extent(iso.root["extent"], iso.root["size"])
+    out = []
+    pos = 0
+    while pos < len(data):
+        length = data[pos]
+        if length == 0:
+            pos = (pos // SECTOR + 1) * SECTOR
+            continue
+        if pos + length > len(data):
+            break
+        rec = _record(data, pos)
+        pos += length
+        if rec["name"] in (".", ".."):
+            continue
+        out.append((iso_name(rec["name"]), rec))
+    return out
+
+
+def find_boot_executable(iso: "Iso9660", hint: str | None = None) -> tuple[str, dict]:
+    """Locate the boot executable in the ISO root.
+
+    Saturn has no fixed name: the BIOS/loader boots whatever the disc's boot
+    code asks for, and titles use names like ``1ST_READ.BIN`` or, as here,
+    a single ``0``. The reliable convention is *the first file in the root
+    directory*; an explicit ``hint`` from config/versions.json wins when the
+    disc is known.
+    """
+    files = root_files(iso)
+    if hint:
+        wanted = iso_name(hint)
+        for name, rec in files:
+            if name == wanted and not (rec["flags"] & 0x02):
+                return name, rec
+        raise DiscError("boot file %r declared in versions.json is not on this disc" % hint)
+    for name, rec in files:
+        if not (rec["flags"] & 0x02):
+            return name, rec
+    raise DiscError("ISO root has no boot executable")
+
+
+# ---------------------------------------------------------------------------
+# Known versions
+# ---------------------------------------------------------------------------
+
+DEFAULT_VERSIONS = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "config", "versions.json")
+
+
+def load_versions(path: str | None = None) -> dict:
+    path = path or DEFAULT_VERSIONS
+    if not os.path.exists(path):
+        return {}
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f).get("versions", {})
+
+
+def detect_version(ip_info: dict, versions: dict) -> str | None:
+    """Identify the disc from its IP header: exact area codes first, then
+    product number when the area tag was patched (region-free hacks)."""
+    area = (ip_info.get("area_codes") or "").strip()
+    product = (ip_info.get("product_number") or "").strip()
+
+    for key, v in versions.items():
+        if v.get("area_codes", "") == area:
+            return key
+    matches = [k for k, v in versions.items() if v.get("product") == product]
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        # Same product, several builds (retail + fan patch): prefer the one
+        # whose area tag the disc actually carries.
+        raise DiscError(
+            "ambiguous product %r; specify --version (candidates: %s)"
+            % (product, ", ".join(sorted(matches))))
+    return None
+
+
+def resolve_version(key: str | None, ip_info: dict, versions: dict) -> tuple[str, dict]:
+    """Return (key, entry) for an explicit or auto-detected version."""
+    if not versions:
+        raise DiscError("config/versions.json is missing or empty")
+    if key and key != "auto":
+        if key not in versions:
+            raise DiscError("unknown version %r (known: %s)"
+                            % (key, ", ".join(sorted(versions))))
+        return key, versions[key]
+    detected = detect_version(ip_info, versions)
+    if detected is None:
+        raise DiscError(
+            "could not identify this disc from its IP header; pass "
+            "--version with one of: %s" % ", ".join(sorted(versions)))
+    return detected, versions[detected]

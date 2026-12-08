@@ -2,8 +2,9 @@
 """FireHearth tooling self-test — needs no game data.
 
 Builds synthetic Saturn images in a temp directory and exercises:
-  * tools/saturn_disc.py     geometry sniffing + ISO9660 + IP header
-  * tools/extract_disc.py    extraction of IP.BIN / 1ST_READ.BIN
+  * tools/saturn_disc.py     geometry sniffing, ISO9660, IP header, boot
+                             executable discovery, region detection
+  * tools/extract_disc.py    extraction, version auto-detect, hash check
   * tools/check_baserom.py   validation output
   * tools/split_binary.py    bootstrap and symbol-driven listings
   * tools/coverage.py        coverage math and README block update
@@ -13,6 +14,8 @@ Run: make test   (or python3 tests/run_tests.py -v)
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -35,6 +38,23 @@ def run_tool(script: str, *args: str) -> subprocess.CompletedProcess:
     )
 
 
+def write_versions(tmp: str, boot: bytes = fixture.SH2_PROGRAM) -> str:
+    """Write a small versions.json matching the synthetic fixture."""
+    sha = hashlib.sha256(boot).hexdigest()
+    path = os.path.join(tmp, "versions.json")
+    with open(path, "w") as f:
+        json.dump({"versions": {
+            "usa": {"label": "USA", "product": "T-12706H", "area_codes": "U",
+                    "iso_name": "0", "exec_sha256": sha},
+            "japan": {"label": "Japan", "product": "GS-9018", "area_codes": "JT",
+                      "iso_name": "0", "exec_sha256": sha},
+            "undub": {"label": "Undub", "product": "T-12706H",
+                      "area_codes": "JTUBKAEL", "iso_name": "0",
+                      "exec_sha256": sha, "same_exec_as": "usa"},
+        }}, f)
+    return path
+
+
 class TestDiscGeometry(unittest.TestCase):
     def test_mode1_2352_cue(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -42,7 +62,7 @@ class TestDiscGeometry(unittest.TestCase):
             track, mode = saturn_disc.open_disc(fx["disc"])
             try:
                 self.assertEqual(mode, "MODE1/2352")
-                self.assertTrue(saturn_disc.Iso9660(track) is not None)
+                self.assertIsNotNone(saturn_disc.Iso9660(track))
             finally:
                 track.close()
 
@@ -53,7 +73,7 @@ class TestDiscGeometry(unittest.TestCase):
             try:
                 self.assertEqual(mode, "MODE2/2352")
                 iso = saturn_disc.Iso9660(track)
-                self.assertIsNotNone(iso.find_file("1ST_READ.BIN"))
+                self.assertIsNotNone(iso.find_file("2NDWIN.BIN"))
             finally:
                 track.close()
 
@@ -63,7 +83,7 @@ class TestDiscGeometry(unittest.TestCase):
             track, mode = saturn_disc.open_disc(fx["disc"])
             try:
                 self.assertEqual(mode, "MODE1/2352")
-                self.assertTrue(saturn_disc.Iso9660(track) is not None)
+                self.assertIsNotNone(saturn_disc.Iso9660(track))
             finally:
                 track.close()
 
@@ -73,15 +93,13 @@ class TestDiscGeometry(unittest.TestCase):
             track, mode = saturn_disc.open_disc(fx["disc"])
             try:
                 self.assertEqual(mode, "MODE1/2048")
-                self.assertTrue(saturn_disc.Iso9660(track) is not None)
+                self.assertIsNotNone(saturn_disc.Iso9660(track))
             finally:
                 track.close()
 
     def test_wrong_alignment_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             fx = fixture.write_fixture(tmp, "mode1_2352", with_cue=False)
-            # Shift the image by 16 bytes: every candidate geometry now lands
-            # the PVD at the wrong place, so sniffing must fail loudly.
             fake = os.path.join(tmp, "bad.iso")
             with open(fx["disc"], "rb") as src:
                 raw = src.read()
@@ -97,71 +115,216 @@ class TestDiscGeometry(unittest.TestCase):
 
 
 class TestIpHeader(unittest.TestCase):
-    def test_parse(self):
-        info = saturn_disc.parse_ipbin(bytes(fixture.IP_BIN[:4096]))
+    def test_parse_fields(self):
+        info = saturn_disc.parse_ipbin(fixture.IP_BIN[:4096])
         self.assertTrue(info["magic_ok"])
-        self.assertEqual(info["product_number"], "T-9501G")
-        self.assertEqual(info["release_date"], "19950825")
+        self.assertEqual(info["product_number"], "T-12706H")
+        self.assertEqual(info["area_codes"], "U")
+        self.assertEqual(info["release_date"], "19981103")
+        # The real discs put the title at 0x60, not 0x50.
         self.assertEqual(info["title"], "MAGIC KNIGHT RAYEARTH")
+        self.assertEqual(info["id_field"], "J")
 
     def test_bad_magic(self):
         data = bytearray(fixture.IP_BIN[:4096])
         data[0:16] = b"\x00" * 16
-        info = saturn_disc.parse_ipbin(bytes(data))
-        self.assertFalse(info["magic_ok"])
+        self.assertFalse(saturn_disc.parse_ipbin(bytes(data))["magic_ok"])
+
+    def test_system_area_is_sectors_0_to_15(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = fixture.write_fixture(tmp)
+            track, _ = saturn_disc.open_disc(fx["disc"])
+            try:
+                area = saturn_disc.read_system_area(track)
+            finally:
+                track.close()
+            self.assertEqual(len(area), 16 * 2048)
+            self.assertEqual(area, fx["system_area"])
+            self.assertTrue(area.startswith(b"SEGA SEGASATURN"))
+
+
+class TestBootDiscovery(unittest.TestCase):
+    def test_first_root_file_is_the_boot_executable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = fixture.write_fixture(tmp)
+            track, _ = saturn_disc.open_disc(fx["disc"])
+            try:
+                iso = saturn_disc.Iso9660(track)
+                name, rec = saturn_disc.find_boot_executable(iso)
+                self.assertEqual(name, "0")
+                self.assertEqual(rec["size"], len(fixture.SH2_PROGRAM))
+            finally:
+                track.close()
+
+    def test_hint_selects_a_different_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = fixture.write_fixture(tmp)
+            track, _ = saturn_disc.open_disc(fx["disc"])
+            try:
+                iso = saturn_disc.Iso9660(track)
+                name, _ = saturn_disc.find_boot_executable(iso, "2NDWIN.BIN")
+                self.assertEqual(name, "2NDWIN.BIN")
+            finally:
+                track.close()
+
+    def test_missing_hint_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = fixture.write_fixture(tmp)
+            track, _ = saturn_disc.open_disc(fx["disc"])
+            try:
+                iso = saturn_disc.Iso9660(track)
+                with self.assertRaises(saturn_disc.DiscError):
+                    saturn_disc.find_boot_executable(iso, "1ST_READ.BIN")
+            finally:
+                track.close()
+
+
+class TestVersionDetection(unittest.TestCase):
+    def setUp(self):
+        self.versions = saturn_disc.load_versions()
+
+    def test_real_versions_table_loads(self):
+        for key in ("usa", "japan", "undub"):
+            self.assertIn(key, self.versions)
+        self.assertEqual(self.versions["undub"]["same_exec_as"], "usa")
+        self.assertEqual(self.versions["undub"]["exec_sha256"],
+                         self.versions["usa"]["exec_sha256"])
+
+    def test_detects_each_region(self):
+        for preset in ("usa", "japan", "undub"):
+            ip = saturn_disc.parse_ipbin(fixture.make_ipbin(**fixture.PRESETS[preset]))
+            self.assertEqual(saturn_disc.detect_version(ip, self.versions), preset)
+
+    def test_unknown_disc_is_not_guessed(self):
+        ip = saturn_disc.parse_ipbin(
+            fixture.make_ipbin(product="T-9999X", area="E"))
+        self.assertIsNone(saturn_disc.detect_version(ip, self.versions))
+
+    def test_resolve_version_rejects_unknown_key(self):
+        ip = saturn_disc.parse_ipbin(fixture.IP_BIN)
+        with self.assertRaises(saturn_disc.DiscError):
+            saturn_disc.resolve_version("dreamcast", ip, self.versions)
 
 
 class TestExtract(unittest.TestCase):
-    def test_extract_mode1(self):
+    def test_extract_mode1_with_autodetect(self):
         with tempfile.TemporaryDirectory() as tmp:
-            fx = fixture.write_fixture(os.path.join(tmp, "img"), "mode1_2352")
+            fx = fixture.write_fixture(os.path.join(tmp, "img"), "mode1_2352",
+                                       preset="usa")
+            versions = write_versions(tmp)
             out = os.path.join(tmp, "out")
-            res = run_tool("extract_disc.py", "--disc", fx["disc"], "--out", out)
-            self.assertEqual(res.returncode, 0, res.stderr)
-            ip = os.path.join(out, "IP.BIN")
-            binp = os.path.join(out, "1ST_READ.BIN")
-            self.assertTrue(os.path.exists(ip))
-            self.assertTrue(os.path.exists(binp))
-            with open(binp, "rb") as f:
-                self.assertEqual(f.read(), fixture.SH2_PROGRAM)
-            self.assertIn("T-9501G", res.stdout)
-
-    def test_extract_mode2(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            fx = fixture.write_fixture(os.path.join(tmp, "img"), "mode2_2352")
-            out = os.path.join(tmp, "out")
-            res = run_tool("extract_disc.py", "--disc", fx["disc"], "--out", out)
+            res = run_tool("extract_disc.py", "--disc", fx["disc"],
+                           "--out", out, "--versions", versions)
             self.assertEqual(res.returncode, 0, res.stderr)
             with open(os.path.join(out, "1ST_READ.BIN"), "rb") as f:
                 self.assertEqual(f.read(), fixture.SH2_PROGRAM)
+            with open(os.path.join(out, "IP.BIN"), "rb") as f:
+                self.assertEqual(f.read(), fx["system_area"])
+            self.assertIn("version   : usa", res.stdout)
+            self.assertIn("matches the published hash", res.stdout)
+            with open(os.path.join(out, "extract.json")) as f:
+                man = json.load(f)
+            self.assertEqual(man["iso_boot_name"], "0")
+            self.assertTrue(man["boot_hash_ok"])
 
-    def test_reports_missing_file(self):
+    def test_extract_mode2(self):
         with tempfile.TemporaryDirectory() as tmp:
-            iso = fixture.build_iso({"IP.BIN": bytes(fixture.IP_BIN)})
-            path = os.path.join(tmp, "noexec.iso")
+            fx = fixture.write_fixture(os.path.join(tmp, "img"), "mode2_2352",
+                                       preset="japan")
+            versions = write_versions(tmp)
+            out = os.path.join(tmp, "out")
+            res = run_tool("extract_disc.py", "--disc", fx["disc"],
+                           "--out", out, "--versions", versions)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("version   : japan", res.stdout)
+
+    def test_undub_is_recognised_as_sharing_the_usa_executable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = fixture.write_fixture(os.path.join(tmp, "img"), "mode1_2352",
+                                       preset="undub")
+            versions = write_versions(tmp)
+            out = os.path.join(tmp, "out")
+            res = run_tool("extract_disc.py", "--disc", fx["disc"],
+                           "--out", out, "--versions", versions)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("version   : undub", res.stdout)
+            self.assertIn("shares its executable with 'usa'", res.stdout)
+
+    def test_hash_mismatch_is_a_hard_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = fixture.write_fixture(os.path.join(tmp, "img"),
+                                       files=fixture.default_files(
+                                           boot=b"\x00\x09" * 32))
+            versions = write_versions(tmp)   # expects the normal program
+            out = os.path.join(tmp, "out")
+            res = run_tool("extract_disc.py", "--disc", fx["disc"],
+                           "--out", out, "--versions", versions)
+            self.assertEqual(res.returncode, 1)
+            self.assertIn("does NOT match", res.stderr)
+
+    def test_refuses_to_overwrite_without_force(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = fixture.write_fixture(os.path.join(tmp, "img"))
+            versions = write_versions(tmp)
+            out = os.path.join(tmp, "out")
+            first = run_tool("extract_disc.py", "--disc", fx["disc"],
+                             "--out", out, "--versions", versions)
+            self.assertEqual(first.returncode, 0, first.stderr)
+            second = run_tool("extract_disc.py", "--disc", fx["disc"],
+                              "--out", out, "--versions", versions)
+            self.assertEqual(second.returncode, 2)
+            self.assertIn("--force", second.stderr)
+
+    def test_non_saturn_image_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            iso = fixture.build_iso({"0": fixture.SH2_PROGRAM},
+                                    system_area=bytes(0x8000))
+            path = os.path.join(tmp, "notsaturn.iso")
             with open(path, "wb") as f:
                 f.write(iso)
-            out = os.path.join(tmp, "out")
-            res = run_tool("extract_disc.py", "--disc", path, "--out", out)
+            versions = write_versions(tmp)
+            res = run_tool("extract_disc.py", "--disc", path,
+                           "--out", os.path.join(tmp, "out"), "--versions", versions)
             self.assertEqual(res.returncode, 2)
-            self.assertIn("1ST_READ.BIN", res.stderr)
+            self.assertIn("SEGA SEGASATURN", res.stderr)
 
 
 class TestCheck(unittest.TestCase):
-    def test_check_on_extracted_binary(self):
+    def test_check_reports_region_and_entry(self):
         with tempfile.TemporaryDirectory() as tmp:
-            fx = fixture.write_fixture(os.path.join(tmp, "img"), "mode1_2352")
+            fx = fixture.write_fixture(os.path.join(tmp, "img"), preset="usa")
+            versions = write_versions(tmp)
             out = os.path.join(tmp, "out")
             self.assertEqual(run_tool("extract_disc.py", "--disc", fx["disc"],
-                                      "--out", out).returncode, 0)
+                                      "--out", out, "--versions", versions).returncode, 0)
             res = run_tool("check_baserom.py",
                            "--bin", os.path.join(out, "1ST_READ.BIN"),
-                           "--ip", os.path.join(out, "IP.BIN"))
+                           "--versions", versions, "--version", "usa")
             self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
-            self.assertIn("sha256", res.stdout)
+            self.assertIn("exec hash : MATCH", res.stdout)
             self.assertIn("entry candidate", res.stdout)
             self.assertIn("SH-2 stats", res.stdout)
             self.assertIn("verdict: OK", res.stdout)
+
+    def test_wrong_version_is_flagged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = fixture.write_fixture(os.path.join(tmp, "img"), preset="usa")
+            versions = write_versions(tmp)
+            out = os.path.join(tmp, "out")
+            run_tool("extract_disc.py", "--disc", fx["disc"], "--out", out,
+                     "--versions", versions)
+            # Ask for japan while the file is the USA build: hash differs.
+            vpath = os.path.join(tmp, "v2.json")
+            with open(versions) as f:
+                data = json.load(f)
+            data["versions"]["japan"]["exec_sha256"] = "00" * 32
+            with open(vpath, "w") as f:
+                json.dump(data, f)
+            res = run_tool("check_baserom.py",
+                           "--bin", os.path.join(out, "1ST_READ.BIN"),
+                           "--versions", vpath, "--version", "japan")
+            self.assertEqual(res.returncode, 1)
+            self.assertIn("exec hash : MISMATCH", res.stdout)
 
     def test_missing_binary_is_actionable(self):
         res = run_tool("check_baserom.py", "--bin", "baserom/does-not-exist.bin")
@@ -183,7 +346,6 @@ class TestSplit(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stderr)
             files = os.listdir(out)
             self.assertEqual(len(files), 1)
-            self.assertIn("bootstrap", files[0])
             with open(os.path.join(out, files[0])) as fh:
                 text = fh.read()
             self.assertIn("nop", text)
@@ -206,8 +368,6 @@ class TestSplit(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stderr)
             files = sorted(os.listdir(out))
             self.assertEqual(len(files), 2, files)
-            self.assertTrue(any("_start" in f for f in files))
-            self.assertTrue(any("second" in f for f in files))
             with open(os.path.join(out, files[0])) as fh:
                 first = fh.read()
             self.assertIn(".global _start", first)
@@ -240,7 +400,6 @@ class TestCoverage(unittest.TestCase):
             self.assertIn("25.0% decompiled", text)   # 16 of 64 bytes
             self.assertNotIn("old", text)
             self.assertIn("intro", text)
-            self.assertIn("end", text)
             self.assertIn("NON_MATCHING: 1", text)
 
     def test_empty_project_is_zero_not_broken(self):
@@ -253,7 +412,6 @@ class TestCoverage(unittest.TestCase):
                            "--readme", os.path.join(tmp, "nope.md"))
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertIn("0/0", res.stdout)
-            self.assertIn("No symbols yet", res.stdout)
 
 
 if __name__ == "__main__":

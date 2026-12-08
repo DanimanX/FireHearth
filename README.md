@@ -26,11 +26,14 @@ in **Ghidra 12.1.4** (`SuperH:BE:32:SH-2`) feeding an iterative
 matching-decompilation loop, with every recovered function compiled back to
 SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 
-> **Status: scaffolding, tooling verified.** `make test` (17 tests) and the
-> Ghidra import path (`make test-ghidra`) pass on synthetic data. No game
-> binary is present in the repository: the user must supply their own disc
-> image in `baserom/` (see [`baserom/README.md`](baserom/README.md)). Until
-> then every progress metric is zero by construction.
+> **Status: tooling verified, decompilation not started.** `make test`
+> (29 tests) and the Ghidra import path pass. On the owner's own USA dump,
+> Ghidra recovers **1 285 functions** (`200 766` code bytes) reachable from
+> the entry; none has been decompiled yet.
+>
+> No game binary is in the repository: `baserom/` is git-ignored by
+> construction. Supply your own dump and see
+> [`baserom/README.md`](baserom/README.md).
 
 <!-- coverage:start -->
 ### Decompilation progress — Magic Knight Rayearth
@@ -41,30 +44,47 @@ SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 
 | | functions | code bytes | % of code in functions |
 |---|---:|---:|---:|
-| Decompiled to C | 0 / 0 | 0 / 0 | **0.0%** |
+| Decompiled to C | 0 / 1285 | 0 / 200766 | **0.0%** |
 | …of which verified bit-exact | 0 | 0 | 0.0% |
-| **Remaining** | 0 | 0 | **100.0%** |
-
-No symbols yet: run `make ghidra` to import the binary and seed
-`config/symbols.txt`, then `make split`.
+| **Remaining** | 1285 | 200766 | **100.0%** |
 <!-- coverage:end -->
 
 ---
+
+## Disc versions
+
+Two retail builds plus a fan undub are supported. `VERSION=` selects one.
+
+| `VERSION` | Disc | Executable |
+|---|---|---|
+| `usa` | Working Designs, 1998 (`T-12706H`) | `a3965f13…` |
+| `japan` | Sega, 1995 (`GS-9018`) | `f470ea85…` |
+| `undub` | JP voices + English text, region-free | `a3965f13…` — **same as `usa`** |
+
+The undub patches only `IP.BIN` and voice assets (267 `.ADP`, 35 `.CPK`,
+14 `.SND`, `CDDA1`): its boot executable is byte-identical to the USA
+release. So `usa` is the decompilation target for both, and a `MATCHING`
+verification carries over. `japan` is a different build with its own code.
+
+Measured evidence, hashes and how to register a new disc:
+[`docs/VERSIONS.md`](docs/VERSIONS.md) and
+[`config/versions.json`](config/versions.json).
 
 ## Architecture
 
 ```
 baserom/ (user-owned .cue/.bin/.iso)
-   │  tools/extract_disc.py          ISO9660 → IP.BIN + 1ST_READ.BIN
+   │  tools/extract_disc.py          system area → IP.BIN
+   │                                 ISO root    → boot executable
    ▼
-baserom/1ST_READ.BIN (loads at 0x06004000)
+baserom/<version>/1ST_READ.BIN (loads at 0x06004000)
    │  tools/ghidra/bootstrap.sh      Ghidra import + Saturn memory map
    ▼
 Ghidra project ──► config/symbols.txt ──► tools/split_binary.py ──► asm/
    │                                                                    │
    │  (C draft per function)                                           │
    ▼                                                                    ▼
-src/  ──► sh-elf-gcc (target compiler) ──► build/1ST_READ.elf ──► objdiff vs baserom
+src/  ──► sh-elf-gcc (target compiler) ──► build/1ST_READ.elf ──► objdiff vs baserom/<version>
    │
    └──► make coverage ──► README progress block
 ```
@@ -79,7 +99,7 @@ src/  ──► sh-elf-gcc (target compiler) ──► build/1ST_READ.elf ──
 | CD Block | `0x05800000` |
 | VDP1 / VDP2 | `0x05C00000` / `0x05E00000` |
 | SCU (+DSP) | `0x05FE0000` |
-| Boot image | `IP.BIN` → `1ST_READ.BIN` loaded at **`0x06004000`** |
+| Boot image | `IP.BIN` (system area) → boot executable loaded at **`0x06004000`**; on this disc the ISO name is `0` |
 | Cache-through | mirror at `addr | 0x20000000`; resolve with `addr & 0x1FFFFFFF` |
 
 Full map, calling convention and boot chain:
@@ -96,7 +116,7 @@ FireHearth/
 ├── src/                # decompiled C (mirrors asm/)
 ├── include/            # saturn_hw.h, sh2.h, game structs
 ├── tools/              # extractor, splitter, coverage, Ghidra scripts
-├── config/             # saturn_map.json, symbols.txt, splits.txt, linker.ld, objdiff.json
+├── config/             # versions.json, saturn_map.json, symbols.txt, splits.txt, linker.ld
 ├── docs/               # hardware map, disc format, toolchain notes
 ├── tests/              # tooling tests (synthetic ISO, no game data required)
 ├── build/              # objects / ELF / maps (git-ignored)
@@ -109,9 +129,10 @@ FireHearth/
 # 1. Tooling self-test — works with no game data
 make test
 
-# 2. Put your own disc image (cue+bin, iso) in baserom/, then:
-make extract DISC=baserom/mkr.cue
-make check
+# 2. Put your own disc image (cue+bin, iso) in baserom/, then pick a build:
+make versions                       # usa | japan | undub
+make extract DISC=baserom/mkr.cue VERSION=usa
+make check   VERSION=usa
 
 # 3. Import into Ghidra and export the function list
 make ghidra
@@ -158,3 +179,7 @@ Related project: [Taitof3Decomp](https://github.com/DanimanX/Taitof3Decomp), the
 >
 > `assets/banner.png` is an AI-generated illustration made for this
 > repository; it is not extracted from the game and contains no game data.
+>
+> The "undub" build is a fan-made patch of the retail USA disc. It is not
+> created, hosted or distributed by this project; `config/versions.json`
+> only records its executable hash so the tooling can recognise it.

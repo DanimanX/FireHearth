@@ -4,23 +4,34 @@ Coloca aquí tu propio volcado de **Magic Knight Rayearth** (Sega Saturn):
 
 ```
 baserom/
-├── mkr.cue          # opcional, si tu volcado es cue+bin
-├── mkr.bin          # pista de datos (MODE1/2352, MODE1/2048 o MODE2/2352)
-├── IP.BIN           # generado por `make extract`
-└── 1ST_READ.BIN     # generado por `make extract`
+├── mi_juego.cue        # opcional, si tu volcado es cue+bin
+├── mi_juego.bin
+└── usa/                # generado por `make extract`
+    ├── IP.BIN
+    ├── 1ST_READ.BIN
+    └── extract.json
 ```
 
 Pasos:
 
 ```bash
-make extract DISC=baserom/mkr.cue   # o DISC=baserom/mkr.iso
-make check
+make versions                                    # usa | japan | undub
+make extract DISC=baserom/mi_juego.cue VERSION=usa
+make check   VERSION=usa
 ```
+
+También acepta `.iso` y `.bin` sueltos; la geometría se detecta y se valida
+contra el *Primary Volume Descriptor*.
 
 Reglas:
 
 - **Nunca** hagas `git add` de nada dentro de `baserom/`: `.gitignore`
-  excluye todo menos este README y `.gitkeep`.
+  excluye todo menos este README.
 - No se descargan ROMs desde este proyecto; el volcado debe ser tuyo.
-- `make check` imprime el SHA-256; guárdalo en tus notas para fijar la
-  versión exacta (JP 1995 / US 1996) con la que trabajas.
+- `make extract` verifica el SHA-256 del ejecutable contra
+  `config/versions.json` y **falla** si el disco no es el build esperado.
+  Así un volcado corrupto o de otra región no contamina el análisis.
+- `1ST_READ.BIN` es el nombre canónico del proyecto; en el disco el fichero
+  se llama `0`. El nombre real queda en `extract.json`.
+- Qué build usar para jugar y cuál para decompilar:
+  [`../docs/VERSIONS.md`](../docs/VERSIONS.md).

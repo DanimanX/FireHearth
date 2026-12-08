@@ -1,0 +1,54 @@
+{
+  "_comment": [
+    "Known disc versions of Magic Knight Rayearth (Sega Saturn).",
+    "Hashes are of the boot executable as extracted from the ISO (the file",
+    "named '0' on this disc), not of IP.BIN. They were measured from the",
+    "user's own dumps on 2026-12-08; they identify a build, they do not",
+    "contain game data.",
+    "",
+    "The decompilation target is the executable, so 'usa' and 'undub' are",
+    "the same binary: the undub only replaces voice assets (ADP/CPK/SND)",
+    "and patches IP.BIN to be region-free. Japan is a different build and",
+    "needs its own symbols."
+  ],
+  "versions": {
+    "usa": {
+      "label": "USA (Working Designs, 1998)",
+      "product": "T-12706H",
+      "maker": "SEGA TP T-127",
+      "area_codes": "U",
+      "release_date": "19981103",
+      "version_field": "V1.000",
+      "iso_name": "0",
+      "exec_size": 835584,
+      "exec_sha256": "a3965f13d6bea86e5971c55465cc06ded94141ca0e22213eaceba62f0534e6da",
+      "ip_sha256": "8a2537230bb13b212ee1a3f7191bb344f91e8df4a81eb2e4754a213377165198"
+    },
+    "japan": {
+      "label": "Japan (Sega, 1995)",
+      "product": "GS-9018",
+      "maker": "SEGA ENTERPRISES",
+      "area_codes": "JT",
+      "release_date": "19950802",
+      "version_field": "V1.007",
+      "iso_name": "0",
+      "exec_size": 835584,
+      "exec_sha256": "f470ea859de03d396e607f6233d373f2574a2c8718d14c96c5d1e6ad9fbe5442",
+      "ip_sha256": "f456c967aa9a2242a884f9627e5dc81a0eebac32838d69ae9cd290ebb563c931"
+    },
+    "undub": {
+      "label": "Undub (JP voices, EN text, region-free)",
+      "product": "T-12706H",
+      "maker": "SEGA TP T-127",
+      "area_codes": "JTUBKAEL",
+      "release_date": "19981103",
+      "version_field": "V1.000",
+      "iso_name": "0",
+      "same_exec_as": "usa",
+      "exec_size": 835584,
+      "exec_sha256": "a3965f13d6bea86e5971c55465cc06ded94141ca0e22213eaceba62f0534e6da",
+      "ip_sha256": "5932c3127a744871fcfb7c32246642b188611248a84c4e5af77cdd5f4eb9f533",
+      "note": "Fan-patched USA disc: same executable, JP voice assets, region-free IP.BIN."
+    }
+  }
+}
