@@ -3,6 +3,8 @@
 # Targets:
 #   make test        tooling self-test (synthetic disc, no game data needed)
 #   make test-ghidra Ghidra import smoke test (slow, needs pyghidra)
+#   make fingerprint identify which compiler built the binary
+#   make calibrate   build the same corpus with each runnable compiler
 #   make versions    list known disc versions
 #   make extract     extract IP.BIN + boot executable from baserom/<disc>
 #   make check       validate the extracted binary and its region
@@ -10,6 +12,7 @@
 #   make split       write asm/ listings from config/symbols.txt
 #   make build       compile src/ with the SH-2 toolchain
 #   make verify      compile src/ for SH-2 and diff every function
+#                    (CC1=1 uses the original 1996 compiler, not modern gcc)
 #   make inspect     show one function with literals (ADDR=0x06004000)
 #   make coverage    recompute progress and update README.md
 #   make clean       remove build artifacts and asm/ listings
@@ -38,7 +41,7 @@ SRCS    := $(shell find src -name '*.c' 2>/dev/null | sort)
 OBJS    := $(patsubst src/%.c,build/%.o,$(SRCS))
 
 .PHONY: all help test test-ghidra versions extract check ghidra split \
-        build verify inspect coverage clean
+        build verify inspect fingerprint calibrate coverage clean
 
 all: check
 
@@ -93,7 +96,19 @@ build: $(OBJS)
 verify:
 	@if [ ! -x tools/sh-elf/bin/sh-elf-gcc ]; then \
 	  echo "error: no SH-2 toolchain. Run tools/sh-elf/setup.sh" >&2; exit 2; fi
+ifeq ($(CC1),1)
+	$(PY) tools/verify_func.py --all --frontend cygnus --report work/verify_cygnus.json
+else
 	$(PY) tools/verify_func.py --all
+endif
+
+# Which compiler produced the retail binary? Measures code shape.
+fingerprint:
+	$(PY) tools/fingerprint.py --samples 600
+
+# Compile a corpus with every runnable compiler and compare the same signals.
+calibrate:
+	$(PY) tools/calibrate.py
 
 # Show one function's disassembly with literals resolved.
 inspect:

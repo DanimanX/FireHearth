@@ -31,10 +31,14 @@ SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 > C in `src/`, compiled for SH-2 and diffed against the original. **9** are
 > byte-identical, which is the only verdict that proves equivalence.
 >
-> The other 380 compile and run the same operations but are not byte-identical
-> because the original compiler (Cygnus `2.7-96Q3` or Hitachi SHC) is not
-> available; a modern `sh-elf-gcc 13` picks different registers and
-> scheduling. See [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md).
+> Sega's 1996 compiler **is** available now: `GNU C version cygnus-2.7-96q3
+> SOA-960904` is reconstructed and verified upstream, and this repository
+> fetches or builds it (`tools/cc1/`). Diffing against it still yields the
+> same 9 byte-identical functions, because
+> [measured code shape](docs/TOOLCHAIN.md#which-compiler-built-this-game)
+> says this title was built with **Hitachi SHC**, not GNU C: the binary
+> loads literals into `r3` 36% of the time where both GNU compilers use
+> `r1` ~75% of the time. The original SHC build has not been located.
 >
 > No game binary is in the repository: `baserom/` is git-ignored by
 > construction. Supply your own dump and see
@@ -55,7 +59,7 @@ SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 
 NON_MATCHING: 12.
 
-Verifier: 9 byte-identical · 170 need review (DIFFERS) · 0 errors.
+Verifier: 9 byte-identical · 154 need review (DIFFERS) · 0 errors.
 <!-- coverage:end -->
 
 ---
@@ -151,6 +155,10 @@ make split
 
 # 5. Decompile in src/, then track progress
 make coverage
+
+# Optional: diff with Sega's original 1996 compiler instead of modern gcc
+tools/cc1/setup.sh           # or tools/cc1/build_native.sh
+make verify CC1=1
 ```
 
 `make help` lists every target.

@@ -11,10 +11,12 @@
 
 s32 FUN_0600f802(u32 a0)
 {
+    const volatile u8 *table = G_06058160;   /* hoisted: cc1 2.7 crashes on
+                                              * ((u8 *)CONST)[i] in a loop */
     u8 key = (u8)(a0 & 7);
     s32 i = 0;
 
-    while (G_06058160[i] != key)
+    while (table[i] != key)
         i++;
     return i;
 }

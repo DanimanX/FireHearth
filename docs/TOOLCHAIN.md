@@ -64,6 +64,52 @@ make build SH_CC=/path/to/sh-elf-gcc
 
 and the standard goes back to byte-for-byte.
 
+## 1b. The original compiler is available
+
+The claim that the 1995/1996 compiler is unobtainable turns out to be wrong
+for the GNU side: Sega's DTS CD of November 1996 shipped
+**`GNU C version cygnus-2.7-96q3 SOA-960904`**, and
+[`sozud/saturn-compiler-repro`](https://github.com/sozud/saturn-compiler-repro)
+reconstructs it from the released source archive, verifying the result
+against the historical stripped COFF payload
+(`sha256 19f331ec…b239283`). That build is the real compiler, not an
+approximation.
+
+```bash
+tools/cc1/setup.sh            # fetch + verify the x86-64 binary (works anywhere)
+tools/cc1/build_native.sh     # or build it from source for this host
+make verify CC1=1             # diff every function using the original cc1
+```
+
+What this project did:
+
+- fetched `cc1-native64` v1.0.0 and checked its published SHA-256;
+- since this machine is aarch64, it also **built the compiler from source
+  for aarch64** (`tools/cc1/build_native.sh`, 73 lines, source archive
+  checksum-verified). The recipe keeps upstream's `--host=i386-pc-linux` so
+  GCC 2.7's host-wide integer model stays 32-bit, and only swaps the
+  *building* compiler. The aarch64 binary produces **byte-identical
+  assembly** to the x86-64 build on the same input, and is ~7× faster than
+  running that one under qemu-user (0.53 s vs 3.75 s for 20 files;
+  29 s vs ~7 min for the whole tree).
+
+### A reproducible bug in the 1996 compiler
+
+`cc1` segfaults in its delayed-branch scheduler on loops whose body is a
+bare pointer increment. Smallest reproducer:
+
+```c
+typedef unsigned char u8;
+u8 *f(u8 *d) { while (*d) d++; return d; }
+```
+
+Measured at `-O1`, `-O2`, `-O3` (rc 139) and avoided by
+`-fno-delayed-branch` at every level; `-O0` does not crash. Rewriting the
+loop as `for(;;)`, `do/while`, or with a hoisted pointer all still crash, so
+this is a compiler bug rather than a source-shape problem. `tools/
+verify_func.py` retries such files with `-fno-delayed-branch` and marks them
+as degraded (delay slots not filled) instead of failing the batch.
+
 ## 2. Compiler flags
 
 Starting point (adjust per TU until the prologue matches):
@@ -99,6 +145,30 @@ Notes:
    ```
    `make coverage` counts `MATCHING` as verified and `DECOMPILED` as
    decompiled to C.
+
+### Which compiler built this game?
+
+`tools/fingerprint.py` measures code shape, and `tools/calibrate.py` builds
+the same C corpus with each compiler we can run, so the comparison is
+empirical. On 600 functions of the USA executable:
+
+| Signal | Retail binary | gcc-13 | cygnus-2.7-96q3 |
+|---|---|---|---|
+| literal load destination | **r3 36%**, r2 21%, r1 10% | r1 78% | r1 71% |
+| first scratch register | **r3 44%**, r0 36% | r1 42%, r0 58% | r1 32%, r0 64% |
+| `rts` delay-slot fill | 81% | 75% | 77% |
+| r14 frame-pointer prologues | 0 | 0 | 0 |
+
+Neither GNU compiler reproduces the retail register habits: both load
+literals into `r1` in roughly three quarters of cases, while this binary
+does so in one tenth. Hitachi **SHC** is the compiler that allocates `r3`
+first and fills delay slots aggressively, which is what these numbers show.
+
+Consequence for this repository: **verifying against Cygnus is a partial
+oracle.** It is the genuine 1996 Sega toolchain and therefore useful, but if
+the title was built with SHC, byte-identical output is not reachable with it.
+`make verify CC1=1` currently reaches 9 byte-identical functions — the same
+count as modern GCC 13 — which is consistent with that.
 
 ### Measured verdict distribution
 

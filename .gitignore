@@ -64,3 +64,8 @@ tools/sh-elf/sysroot/
 
 # Ghidra decompiler dumps (derived from the game binary)
 work/decomp/
+
+# Original 1996 compiler: fetched or built locally (large binaries)
+tools/cc1/bin/cc1-native*
+tools/cc1/bin/qemu-*
+tools/cc1/x86root/

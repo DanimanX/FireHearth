@@ -8,12 +8,13 @@
 u8 *FUN_06056334(u8 *dst, const u8 *src)
 {
     u8 *d = dst;
+    const u8 *s = src;
     u8 c;
 
     while (*d != 0)
         d++;
     do {
-        c = *src++;
+        c = *s++;
         *d++ = c;
     } while (c != 0);
     return dst;

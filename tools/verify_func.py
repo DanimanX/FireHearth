@@ -76,11 +76,61 @@ def env() -> dict:
     return e
 
 
-def compile_file(src: str, outdir: str) -> tuple[bool, str, str]:
+CC1 = os.path.join(ROOT, "tools", "cc1", "bin", "cc1")
+# Optimisation flags for the original compiler. -fomit-frame-pointer is what
+# the shipping code uses (no r14 frame in the prologues).
+CC1_OPT = ["-quiet", "-O2", "-fomit-frame-pointer", "-m2", "-mb"]
+# Sources that only compiled after disabling the buggy scheduler pass.
+_CC1_DEGRADED: set[str] = set()
+
+
+def cc1_available() -> bool:
+    return os.path.exists(CC1) and os.access(CC1, os.X_OK)
+
+
+def compile_file(src: str, outdir: str,
+                 frontend: str = "gcc") -> tuple[bool, str, str]:
+    """Compile ``src`` to an object.
+
+    frontend="gcc"    modern sh-elf-gcc (approximation)
+    frontend="cygnus" the original 1996 cc1: preprocess with the modern
+                      driver, compile with cygnus-2.7-96q3, assemble with
+                      the modern binutils.
+    """
     obj = os.path.join(outdir, os.path.basename(src) + ".o")
-    proc = subprocess.run([tool("sh-elf-gcc"), *CFLAGS, "-c", src, "-o", obj],
-                          capture_output=True, text=True, env=env())
-    return proc.returncode == 0, obj, (proc.stderr or "").strip()
+    if frontend == "gcc":
+        proc = subprocess.run([tool("sh-elf-gcc"), *CFLAGS, "-c", src, "-o", obj],
+                              capture_output=True, text=True, env=env())
+        return proc.returncode == 0, obj, (proc.stderr or "").strip()
+
+    # cygnus: three explicit stages, as the 1996 toolchain did.
+    base = os.path.join(outdir, os.path.basename(src))
+    pre = base + ".i"
+    asm = base + ".s"
+    stage = subprocess.run([tool("sh-elf-gcc"), *CFLAGS, "-E", src, "-o", pre],
+                           capture_output=True, text=True, env=env())
+    if stage.returncode != 0:
+        return False, obj, (stage.stderr or "").strip()
+    stage = subprocess.run([CC1, *CC1_OPT, pre, "-o", asm],
+                           capture_output=True, text=True, env=env())
+    if stage.returncode != 0:
+        # cc1 2.7 segfaults in its delayed-branch scheduler on some loop
+        # shapes (`while (*p) p++;` is the smallest reproducer, at every
+        # optimisation level). Retrying with -fno-delayed-branch compiles the
+        # same C, but the routine's delay slots will be emitted as `nop`, so
+        # the comparison is only indicative. The caller records that.
+        retry = subprocess.run([CC1, *CC1_OPT, "-fno-delayed-branch", pre,
+                                "-o", asm],
+                               capture_output=True, text=True, env=env())
+        if retry.returncode != 0:
+            return False, obj, (stage.stderr or retry.stderr or "").strip()
+        global _CC1_DEGRADED
+        _CC1_DEGRADED.add(src)
+    stage = subprocess.run([tool("sh-elf-as"), "-o", obj, asm],
+                           capture_output=True, text=True, env=env())
+    if stage.returncode != 0:
+        return False, obj, (stage.stderr or "").strip()
+    return True, obj, ""
 
 
 def section_bytes(obj: str, section: str = ".text") -> bytes:
@@ -101,13 +151,19 @@ def function_symbols(obj: str) -> dict[str, tuple[int, int]]:
     out = {}
     for line in proc.stdout.splitlines():
         parts = line.split()
+        # `nm -S` prints "off size T name", but cygnus-built objects have no
+        # symbol size, so the line is just "off T name".
         if len(parts) >= 4 and parts[2].lower() == "t":
             try:
-                size = int(parts[1], 16)
-                off = int(parts[0], 16)
+                off, size = int(parts[0], 16), int(parts[1], 16)
             except ValueError:
                 continue
             out[parts[3]] = (off, size)
+        elif len(parts) == 3 and parts[1].lower() == "t":
+            try:
+                out[parts[2]] = (int(parts[0], 16), 0)
+            except ValueError:
+                continue
     return out
 
 
@@ -204,8 +260,9 @@ def index_sources(paths: list[str]) -> dict[int, tuple[str, str]]:
 
 
 def verify_one(src: str, addr: int, name: str, size: int, binary: bytes,
-               base: int, outdir: str, state: str = "DECOMPILED") -> dict:
-    ok, obj, err = compile_file(src, outdir)
+               base: int, outdir: str, state: str = "DECOMPILED",
+               frontend: str = "gcc") -> dict:
+    ok, obj, err = compile_file(src, outdir, frontend)
     if not ok:
         return {"addr": addr, "name": name, "verdict": "ERROR",
                 "reason": "compile error", "detail": err.splitlines()[:6],
@@ -226,15 +283,34 @@ def verify_one(src: str, addr: int, name: str, size: int, binary: bytes,
                           % (name, ", ".join(sorted(syms))[:120]),
                 "src": src}
     off, csize = syms[key]
-    ours = section_bytes(obj)[off:off + csize]
+    text = section_bytes(obj)
+    if csize == 0:
+        # cygnus-2.7-96q3 emits no .size directive, so the assembler records
+        # a 0-size NOTYPE symbol. Everything up to the end of .text belongs
+        # to the routine (including any literal pool it carries), which is
+        # exactly the range we want to compare.
+        csize = len(text) - off
+    ours = text[off:off + csize]
     orig = binary[addr - base:addr - base + size]
+
+    # The assembler pads .text to a 4-byte boundary with `nop` (0x0009), and
+    # a function that ends with `rts`/+2 bytes is padded. That padding is not
+    # part of the routine: drop it while we are longer than the original.
+    while (len(ours) > len(orig) and len(ours) - len(orig) >= 2
+           and ours[-2:] in (b"\x00\x09", b"\x00\x00")):
+        ours = ours[:-2]
 
     res = {"addr": addr, "name": name, "src": src,
            "orig_size": size, "our_size": len(ours)}
+    if src in _CC1_DEGRADED:
+        res["cc1_degraded"] = True
 
     if ours == orig:
         res.update(verdict="MATCHING", identical=len(orig),
                    similarity=1.0, instructions=0)
+        if src in _CC1_DEGRADED:
+            res["note"] = "cc1 crashed on this source; compiled with "\
+                          "-fno-delayed-branch"
         return res
 
     def trim(seq):
@@ -314,6 +390,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--symbols", default=os.path.join(ROOT, "config", "symbols.txt"))
     ap.add_argument("--base", default=hex(DEFAULT_BASE))
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--frontend", choices=("gcc", "cygnus"), default="gcc",
+                    help="gcc = modern sh-elf-gcc (default); "
+                         "cygnus = original 1996 cc1 (tools/cc1/setup.sh)")
     ap.add_argument("--report", default=None,
                     help="write a machine-readable verdict map here "
                          "(consumed by tools/coverage.py)")
@@ -336,6 +415,10 @@ def main(argv: list[str] | None = None) -> int:
     except SystemExit as exc:
         print(exc, file=sys.stderr)
         return 2
+    if args.frontend == "cygnus" and not cc1_available():
+        print("error: the original compiler is not installed. Run "
+              "tools/cc1/setup.sh", file=sys.stderr)
+        return 2
 
     symbols = load_symbols(args.symbols)
     index = index_sources(paths)
@@ -353,7 +436,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             name, size = symbols[addr]
             results.append(verify_one(src, addr, name, size, binary, base,
-                                      outdir, state))
+                                      outdir, state, args.frontend))
 
     counts = {}
     for r in results:
@@ -392,6 +475,9 @@ def main(argv: list[str] | None = None) -> int:
             if r.get("detail"):
                 for d in r["detail"]:
                     print("        " + d)
+            if r.get("cc1_degraded"):
+                print("        note: cc1 crashed on this source; compiled "
+                      "with -fno-delayed-branch (delay slots not filled)")
             fd = r.get("first_diff")
             if fd and fd.get("original"):
                 print("        first diff #%d: original %-24r ours %r"
