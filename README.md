@@ -9,6 +9,10 @@
   [![Target](https://img.shields.io/badge/Target-1ST__READ.BIN%20(0x06004000)-15803D?style=flat-square)](#)
 
   **Decompilación de *Magic Knight Rayearth* (魔法騎士レイアース) para Sega Saturn.**
+
+  [![X](https://img.shields.io/badge/X-%40DanimanX-000000?style=flat-square&logo=x&logoColor=white)](https://x.com/DanimanX)
+  [![Web](https://img.shields.io/badge/Web-danimanx.org-1E40AF?style=flat-square&logo=firefoxbrowser&logoColor=white)](https://danimanx.org)
+  [![GitHub](https://img.shields.io/badge/GitHub-DanimanX-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/DanimanX)
 </div>
 
 ---
@@ -130,6 +134,18 @@ matching rules (delay slots, literal pools, SHC temp-register allocation)
 and how to point the build at a locally installed compiler
 (`SH_CC=/path/to/sh-elf-gcc`). A modern `sh-elf-gcc` is enough for readable
 (non-matching) builds.
+
+## Author
+
+**DanimanX** — decompilation, reverse engineering and tooling.
+
+- X: [@DanimanX](https://x.com/DanimanX) — development news and release updates
+- Web: [danimanx.org](https://danimanx.org)
+- GitHub: [@DanimanX](https://github.com/DanimanX)
+- Bugs and technical discussion: [GitHub issues](https://github.com/DanimanX/FireHearth/issues)
+
+Related project: [Taitof3Decomp](https://github.com/DanimanX/Taitof3Decomp), the arcade
+(Taito F3) pipeline this workspace follows.
 
 ## Legal notice
 
