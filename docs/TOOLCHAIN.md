@@ -366,86 +366,138 @@ tools/find_tu_bounds.py --tu 0x06006036 # explain one boundary
 tools/find_tu_bounds.py --write         # regenerate config/splits.txt
 ```
 
-The rule: a word that some function loads PC-relatively and that **no function
-covers** belongs to a pool; the pool runs to the next function; the TU ends
-there.
+The rule, after an audit of its two failure modes (2026-12-08):
+
+1. **Only reachable instructions count as references.** A word that merely
+   *decodes* as `mov.l @(disp,pc)` is not a load. Decoding a symbol's declared
+   extent linearly turned pool data into instructions: about 15% of all loads
+   and 370 pool words existed only that way. The decoder is now a recursive
+   descent that honours delay slots — including the delay slots themselves,
+   whose loads were missed at first (`bra L` / `mov.l @(disp,pc),r2` is a
+   common SHC shape).
+2. **The pool is the referenced words, and nothing else.** The old rule
+   extended each block to the next function, which made one pool look 460
+   bytes long where the image holds two pools separated by 592 bytes of code.
+   The report now
+   prints `referenced_end` (the pool) separately from `end` (the next
+   function). The *cut* still goes at the next function: cutting right after
+   the last referenced word measured 93.8% against 99.9%, because padding and
+   unreferenced words that follow the pool belong to the unit that just ended.
+3. **A boundary must not cut reachable code.** If the address after a pool is
+   reachable from a function that starts before it, the pool is an
+   *intermediate flush* inside one function — SHC emits these for large
+   multi-way `switch` bodies — and not a boundary.
+4. **TUs that read one pool merge.** Reads are clustered by contiguity (gaps
+   of at most 16 bytes are one pool). A pool belongs to exactly one
+   translation unit, so functions on both sides of a cut reading the same
+   cluster mean the cut is wrong.
 
 ### Does the rule describe the actual binary?
 
-For every PC-relative literal load in the image, does its target fall inside
-the TU the rule assigns to the *loading* function?
+For every literal load made by a reachable instruction, does its target fall
+inside the TU the rule assigns to the *loading* function?
 
 ```
-PC-relative literal loads into a pool: 10312
-  pool inside the function's own TU : 10221 (99.1%)
-  pool outside it                   : 91
+literal loads from reachable instructions : 8765
+  target inside the loading TU's range    : 8765 (100.00%)
+  target outside it                       :    0
 ```
 
-99.1 %. The 91 exceptions are functions whose pool reference lands in a later
-TU — mostly jump tables that belong to a different unit, and a handful where a
-symbol boundary in `config/symbols.txt` cuts a routine in half. The rule is a
-description of the image, not a hypothesis about it.
+### The three decoder bugs the audit found
 
-### The 0x06006036 case
+The first version of this measurement reported 24 cross-TU loads out of 10 312
+(and, before that, 91 out of 10 312). Both numbers were artefacts of the
+control-flow walk, not properties of the image. Three bugs, each found by
+disassembling a case that "should not" be reachable:
+
+| Bug | Symptom | Effect |
+|---|---|---|
+| a delay slot was queued but the walk continued past it | after `bra L` the walk kept decoding linearly, straight through the literal pool that follows | 5 194 literals appeared to sit *inside code*, and pool words became fake `mov.l @(disp,pc)` instructions |
+| `bt`/`bf` were given a delay slot | one instruction after every short branch was skipped | functions silently lost a path |
+| a `bra` target was not followed | only `bt`/`bf` followed their target | `FUN_060b8198` reached 20 of its 270 bytes |
+
+The SH-2 rule the walk now implements: `bra`/`braf`/`jmp`/`rts` end a path;
+`bsr`/`bsrf`/`jsr` continue after the slot; **all** of those plus `bt/s`/`bf/s`
+have a delay slot, and the slot is the last instruction of that path; plain
+`bt`/`bf` have none and continue at `+2`. Every static transfer target is
+followed, including `bra`.
+
+After the fix, `FUN_060060e0` reports exactly the 8 literal loads that its
+retail bytes contain, and no literal in the image points into code.
+
+### The 0x060060E0 anomaly, explained
+
+This unit reported displacements of `0x1FC` against `0x90` compiled, and was
+recorded as "a pool ~500 bytes longer than its functions account for". It is
+not a boundary error, and `0x1FC` is not anomalous: the unit
+`[0x060060E0, 0x060064AC)` holds **two pools separated by 592 bytes of code**,
+and 5 of its functions are missing from `config/symbols.txt`.
 
 ```
-$ tools/find_tu_bounds.py --tu 0x06006036
-0x06006036 belongs to tu_06005f54  [0x06005F54, 0x060060E0)  396 bytes
-  function 0x06005F54 FUN_06005f54               98 bytes
-  function 0x06005FB6 FUN_06005fb6               26 bytes
-  function 0x06005FD0 FUN_06005fd0               80 bytes
-  function 0x06006036 FUN_06006036                8 bytes
-  function 0x0600603E FUN_0600603e                8 bytes
-  pool block 0x06006046..0x060060E0 (39 referenced words, 154 bytes to the next function) ...
-  pool block 0x060060DC..0x060060E0 (1 referenced words, 4 bytes to the next function) ...
-    boundary after it: 0x060060E0
-  0x06006038 loads pool word 0x060060DC -> disp @(0xA0,pc)
+[0x060060E0,0x0600614C)  108 B  6 known functions
+[0x0600614C,0x06006154)    8 B  MISSING: leaf, sets global = 1
+[0x06006154,0x0600615C)    8 B  MISSING: leaf, sets global = 2
+[0x0600615C,0x06006166)   10 B  MISSING: leaf, reads global -> boolean
+[0x06006166,0x06006192)   44 B  FUN_06006166 (known)
+[0x06006192,0x060061BA)   40 B  MISSING: wrapper, tail-call to 0x06006166
+[0x060061BA,0x060062E0)  294 B  MISSING: head of a switch function
+[0x060062E0,0x06006338)   88 B  pool A (22 words; 9 referenced by known fns)
+[0x06006338,0x06006400)  200 B  switch body, entered by `bra` from 0x060061F6
+[0x06006400,0x06006462)   98 B  shared epilogue, `rts` at 0x0600645E
+[0x06006462,0x06006464)    2 B  filler
+[0x06006464,0x060064AC)   72 B  pool B (18 words)
+[0x060064AC, ...)               next unit
 ```
 
-The last line is the arithmetic that defines the expectation: the `mov.l` sits
-at `0x06006038`, its aligned PC is `0x0600603C`, the pool word is at
-`0x060060DC`, and `0x060060DC - 0x0600603C = 0xA0` — exactly the displacement
-encoded in the retail `d228`. The pool word is the **last word of the detected
-TU**, which is what the rule predicts.
+The word counts come from scanning every 2-byte offset in the range (the audit
+view). The tool reports 36 B and 8 B for the same pools because it only counts
+words a *known* function references — the rest are read by the missing
+functions.
 
-Compiling the whole 396-byte unit would then show `@(0x4,pc)` becoming
-`@(0xA0,pc)`. That cannot be run yet: three of the five functions in that unit
-(`0x06005F54`, `0x06005FD0` and the tail after `0x0600603E`) are not
-decompiled, so the unit cannot be assembled. The measurement is therefore done
-on the units where every function exists.
+Three facts pin it down:
 
-### What grouping actually buys, measured
+- **No jump table.** There is not one `braf`, `mova` or `bsrf` in the range;
+  the `switch` is a `cmp/eq #N` + `bt` chain with a shared epilogue at
+  `0x06006400`. So the gap is code, never data.
+- **The three leaves are the pointer-only functions.** They have no
+  `sts.l pr,@-r15` and end in `rts` + delay slot, and pool A holds their
+  addresses as data (`0x060062E4 = 0x0600614C`, `0x060062F0 = 0x060061BA`,
+  `0x060062FC = 0x06006154`). A function that is only ever called through a
+  pointer leaves no `bsr` to find it.
+- **Pool A sits inside one function**, and `bra 0x06006338` at `0x060061F6`
+  jumps over it: an intermediate flush, exactly the case the reachability
+  filter refuses to cut at.
 
-24 units in the tree have more than one function and every function
-decompiled. On those, each function was compiled twice — alone, and inside its
-grouped unit — and the displacement sequence compared with retail:
+`0x1FC` is therefore correct: `mov.l` at `0x060060E0`, PC `0x060060E4`, pool at
+`0x060062E0`, `0x7F × 4 = 0x1FC`. The compiled `0x90` comes from compiling
+only the 600 bytes of recovered functions instead of the 972-byte unit —
+missing code, not a missing boundary. Grouping cannot fix it until those five
+functions are written.
 
-| Displacements agreeing with retail | per file | grouped TU |
+### What each refinement is worth
+
+Measured on the image, one change at a time:
+
+| Variant | TUs | pool refs inside own TU |
 |---|---:|---:|
-| exact values, per position | 6 / 88 | **14 / 87** |
-| whole sequence identical | 0 / 45 | 0 / 44 |
+| cuts straight from pool ends, no filters | 484 | 99.93% (6 strays) |
+| + reject a cut whose next function is reachable | 484 | 99.93% (6 strays) |
+| + reject a cut where the pool's own end is reachable | **480** | **100.00%** (0 strays) |
+| + cluster merge (gap 32) | 475 | 100.00% (0 strays) |
 
-Grouping moves the numbers the right way and, on the best-covered units,
-produces retail's displacement exactly:
+The decisive filter is the second reachability test — the one on
+`referenced_end`, not on `end`. It removes 4 cuts, and those 4 are the
+intermediate-flush cases where a pool sits inside a function.
 
-```
-TU 0x060B21E0   FUN_060B21e0  retail [0x18]          per-file [0x4]    per-TU [0x18]   <- exact
-TU 0x060B1C90   FUN_060b1c96  retail [0x24]          per-file [0x1c]   per-TU [0x24]   <- exact
-TU 0x060AA6E8   FUN_060aa6e8  retail [0x34,0x38,0x2c] per-file [0x14,0x14,0xc] per-TU [0x34,0x34,0x2c]
-```
+### The cluster merge is a guard, not a fix
 
-It does not yet make whole units byte-exact, and the reason is visible in the
-table: `FUN_060aa6e8`'s second displacement is `0x38` retail and `0x34`
-grouped — one pool word short. The pool of a unit is filled by all of its
-functions, so a unit is only reproduced exactly when *all* of its functions are
-byte-exact. 0 of 24 units currently are. Grouping is a prerequisite, not a
-substitute, for correct function bodies.
-
-One unit shows the remaining hole plainly: `tu_060060E0` has retail
-displacements of `0x1FC` against `0x90` grouped. Its pool block is ~500 bytes
-longer than the seven recovered functions can account for, so either its
-boundary is wrong or the unit contains data no decompiled function references
-yet. Both are worth checking by hand; neither is settled.
+Merging TUs that read one pool is implemented and kept, but on this image it
+fires **0 times** at `CLUSTER_GAP = 16` and 5 times at 32 — and the metric
+cannot tell the two apart (100.00% either way), because the reachability
+filter already removed those cuts. The value stays at 16 because larger
+windows would glue unrelated pools that happen to be emitted close together,
+and nothing measured justifies that. It is there for images where a pool *is*
+split by a symbol boundary, which this one no longer has after the walk fix.
 
 ### On an aarch64 host (what this machine could not do)
 

@@ -211,11 +211,16 @@ not measure is downgraded automatically instead of being trusted.
    Still open within (b): **which SHC release**, 5.0r32 or a 5.1x —
    `tools/version_signatures.py` finds no compiler marker in the image, so
    this needs a positive hash match on a linked SGL object, not a guess.
-2. ~~**Translation-unit grouping**~~ — **tooled 2026-12-08**:
-   `tools/find_tu_bounds.py` recovers the boundaries from the literal-pool
-   blocks and writes `config/splits.txt` (527 units over the image). The rule
-   is validated against the image rather than assumed: 10 221 of 10 312
-   PC-relative pool references (99.1%) land inside the unit it assigns.
+2. ~~**Translation-unit grouping**~~ — **tooled and audited 2026-12-08**:
+   `tools/find_tu_bounds.py` recovers the boundaries from the literal pools and
+   writes `config/splits.txt` (480 units over the image). The rule is
+   validated against the image rather than assumed: all 8 765 literal loads
+   made by reachable instructions land inside the unit it assigns. Reaching
+   100% took three fixes to the control-flow walk — a delay slot must end its
+   path, plain `bt`/`bf` have no delay slot, and `bra` targets must be
+   followed — plus a filter that refuses to cut where a pool sits inside a
+   function. Audit and attribution in
+   `docs/TOOLCHAIN.md#recovering-the-translation-units`.
    Grouping demonstrated on the 24 fully-decompiled multi-function units:
    per-position displacement agreement with retail rises from 6/88 (one file
    per function) to 14/87, and on the best-covered units the displacement

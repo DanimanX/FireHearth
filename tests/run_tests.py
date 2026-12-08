@@ -636,6 +636,110 @@ class TestTuBounds(unittest.TestCase):
         self.assertEqual(len(tus), 1)
         self.assertEqual(tus[0]["size"], 4)
 
+    def test_pool_word_after_rts_is_not_a_load(self):
+        """A word that only *decodes* as a pc-relative load is not one.
+
+        This is the bug that produced 67 of the 91 phantom cross-TU loads:
+        scanning a symbol's declared extent linearly turns pool data into
+        `mov.l @(disp,pc)` instructions.
+        """
+        import struct
+        # rts / nop / <word that decodes as mov.l @(4,pc),r2> / nop
+        binary = bytes.fromhex("000b0009") + bytes.fromhex("d2010009")
+        funcs = [(0x06004000, 8, "f")]
+        info = self.F.analyse(binary, funcs)
+        self.assertEqual(info[0x06004000]["loads"], [])
+        self.assertEqual(self.F.pool_blocks(binary, funcs, info), [])
+
+    def test_pool_reports_references_separately_from_boundary(self):
+        """`referenced_end` is the pool; `end` is where the next TU starts."""
+        import struct
+        code = bytes.fromhex("d201") + bytes.fromhex("0009")   # load + delay
+        code += bytes.fromhex("0009")                          # padding
+        code += bytes.fromhex("0009")                          # padding
+        code += struct.pack(">I", 0x06083F69)                  # the literal
+        code += bytes.fromhex("0009")                          # padding
+        code += bytes.fromhex("000b0009")                      # next function
+        binary = code.ljust(0x14, b"\0")
+        funcs = [(0x06004000, 8, "f1"), (0x06004010, 4, "f2")]
+        info = self.F.analyse(binary, funcs)
+        blocks = self.F.pool_blocks(binary, funcs, info)
+        self.assertEqual(len(blocks), 1)
+        self.assertEqual(blocks[0]["start"], 0x06004008)
+        self.assertEqual(blocks[0]["referenced_end"], 0x0600400C)
+        self.assertEqual(blocks[0]["end"], 0x06004010)
+
+    def test_intermediate_flush_is_not_a_boundary(self):
+        """`bra` over a pool to code after it = one function, not two TUs."""
+        code = bytearray()
+        code += bytes.fromhex("d201")      # 0x00 mov.l @(4,pc),r2 -> 0x08
+        code += bytes.fromhex("a003")      # 0x02 bra 0x0C
+        code += bytes.fromhex("0009")      # 0x04 delay slot
+        code += bytes.fromhex("0009")      # 0x06 padding
+        code += bytes.fromhex("06083f69")  # 0x08 the literal
+        code += bytes.fromhex("0009")      # 0x0A padding
+        code += bytes.fromhex("000b")      # 0x0C rts
+        code += bytes.fromhex("0009")      # 0x0E delay slot
+        code += bytes.fromhex("000b0009")  # 0x10 next function
+        funcs = [(0x06004000, 0x10, "f1"), (0x06004010, 4, "f2")]
+        payload = self.F.recover_bytes(bytes(code), funcs)
+        # code after the pool (0x0C) is reachable from f1, so no cut at 0x10
+        self.assertEqual(len(payload["tus"]), 1)
+
+    def test_delay_slot_ends_the_path(self):
+        """`bra` + delay slot must not let the walk run into following data.
+
+        This was the bug that made 5 194 literals look like they sat inside
+        code: after the branch the walk kept decoding linearly.
+        """
+        code = bytearray()
+        code += bytes.fromhex("a003")      # 0x00 bra 0x0C
+        code += bytes.fromhex("0009")      # 0x02 delay slot
+        code += bytes.fromhex("d201")      # 0x04 data that decodes as a load
+        code += bytes.fromhex("0009")      # 0x06
+        code += bytes.fromhex("0009")      # 0x08
+        code += bytes.fromhex("0009")      # 0x0A
+        code += bytes.fromhex("000b")      # 0x0C rts
+        code += bytes.fromhex("0009")      # 0x0E delay slot
+        binary = bytes(code)
+        funcs = [(0x06004000, 0x10, "f")]
+        info = self.F.analyse(binary, funcs)[0x06004000]
+        self.assertIn(0x0600400C, info["reached"])
+        self.assertNotIn(0x06004004, info["reached"])
+        self.assertEqual(info["loads"], [])
+
+    def test_call_delay_slot_continues_after_the_call(self):
+        """`bsr` + slot resumes at +4; only tail transfers end the path."""
+        code = bytearray()
+        code += bytes.fromhex("b000")      # 0x00 bsr 0x02
+        code += bytes.fromhex("0009")      # 0x02 delay slot
+        code += bytes.fromhex("e001")      # 0x04 mov #1,r0  (resumes here)
+        code += bytes.fromhex("000b")      # 0x06 rts
+        code += bytes.fromhex("0009")      # 0x08 delay slot
+        funcs = [(0x06004000, 10, "f")]
+        info = self.F.analyse(bytes(code), funcs)[0x06004000]
+        self.assertIn(0x06004006, info["reached"])
+
+    def test_shared_pool_cluster_merges_tus(self):
+        analysis = {
+            0x06004000: {"name": "a", "loads": [(0x06004000, 0x06005000)],
+                         "reached": set()},
+            0x06004100: {"name": "b", "loads": [(0x06004100, 0x06005004)],
+                         "reached": set()},
+        }
+        self.assertEqual(self.F._merge_shared_pools([0x06004100], analysis),
+                         [])
+
+    def test_distant_pools_keep_the_cut(self):
+        analysis = {
+            0x06004000: {"name": "a", "loads": [(0x06004000, 0x06005000)],
+                         "reached": set()},
+            0x06004100: {"name": "b", "loads": [(0x06004100, 0x06007000)],
+                         "reached": set()},
+        }
+        self.assertEqual(self.F._merge_shared_pools([0x06004100], analysis),
+                         [0x06004100])
+
     def test_recovered_addresses_reads_annotations(self):
         with tempfile.TemporaryDirectory() as tmp:
             os.makedirs(os.path.join(tmp, "a"))

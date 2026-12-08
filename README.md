@@ -48,8 +48,9 @@ SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 > The remaining gap is translation-unit layout, not flags: SHC shares one
 > literal pool per unit, so a function compiled alone carries a different
 > `mov.l @(disp,pc)` displacement than it does inside the retail build.
-> `tools/find_tu_bounds.py` recovers those units from the image — 99.1% of the
-> 10 312 pool references land in the unit it predicts
+> `tools/find_tu_bounds.py` recovers those units from the image, and all
+> 8 765 literal loads made by reachable instructions land in the unit it
+> predicts
 > ([method and measurements](docs/TOOLCHAIN.md#recovering-the-translation-units)).
 >
 > Cygnus `2.7-96q3` — the genuine November 1996 Sega DTS compiler — is also
