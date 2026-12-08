@@ -1,0 +1,57 @@
+# ============================================================================
+# FireHearth — never commit copyrighted game data
+# ============================================================================
+baserom/*
+!baserom/README.md
+!baserom/.gitkeep
+
+# Disc images anywhere in the tree
+*.iso
+*.cue
+*.bin
+*.chd
+*.mds
+*.mdf
+*.nrg
+*.zip
+*.7z
+
+# Build artifacts
+build/*
+!build/.gitkeep
+*.o
+*.obj
+*.elf
+*.map
+*.prx
+
+# Ghidra databases contain ROM bytes — never commit
+ghidra_proj/
+*.gpr
+*.rep
+*.lock
+*.lock~
+
+# Python
+__pycache__/
+*.py[cod]
+tools/.venv/
+.venv/
+.pytest_cache/
+
+# Agent / editor / OS noise
+.codewhale/
+.codex/
+.claude/
+.agents/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local dumps and scratch
+work/
+asm/*.s
+asm/_bootstrap.s
+asm/pages/
+tests/__pycache__/

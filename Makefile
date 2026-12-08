@@ -1,0 +1,95 @@
+# FireHearth — Makefile
+#
+# Targets:
+#   make test       tooling self-test (synthetic ISO, no game data needed)
+#   make test-ghidra  Ghidra import smoke test (slow, needs pyghidra)
+#   make extract    extract IP.BIN + 1ST_READ.BIN from baserom/<disc>
+#   make check      validate the extracted binary
+#   make ghidra     import into Ghidra and export config/symbols.txt
+#   make split      write asm/ listings from config/symbols.txt
+#   make build      compile src/ with the SH-2 toolchain
+#   make verify     byte-diff build output against baserom/1ST_READ.BIN
+#   make coverage   recompute progress and update README.md
+#   make clean      remove build artifacts and asm/ listings
+
+PY      ?= python3
+DISC    ?= baserom/mkr.cue
+BIN     ?= baserom/1ST_READ.BIN
+IPBIN   ?= baserom/IP.BIN
+BASE    ?= 0x06004000
+
+# Target compiler: Cygnus 2.7-96Q3 sh-elf-gcc or Hitachi SHC. Not shipped.
+SH_CC   ?=
+SH_AS   ?= $(dir $(SH_CC))sh-elf-as
+SH_LD   ?= $(dir $(SH_CC))sh-elf-ld
+SH_OBJCOPY ?= $(dir $(SH_CC))sh-elf-objcopy
+CFLAGS  ?= -m2 -mb -O2 -fomit-frame-pointer -fno-builtin -nostdlib \
+           -Iinclude -ffreestanding -Wall
+LDFLAGS ?= -T config/linker.ld -nostdlib
+
+SRCS    := $(shell find src -name '*.c' 2>/dev/null | sort)
+OBJS    := $(patsubst src/%.c,build/%.o,$(SRCS))
+
+.PHONY: all help test test-ghidra extract check ghidra split build verify coverage clean
+
+all: check
+
+help:
+	@sed -n "4,12p" Makefile | sed 's/^# \{0,1\}//'
+
+# ---------------------------------------------------------------- self-test
+test:
+	$(PY) tests/run_tests.py
+
+# Slow: starts a JVM. Verifies the Ghidra import path with a synthetic binary.
+test-ghidra:
+	tests/ghidra_smoke.sh
+
+# ---------------------------------------------------------------- extraction
+extract:
+	$(PY) tools/extract_disc.py --disc "$(DISC)" --out baserom
+
+check:
+	$(PY) tools/check_baserom.py --bin "$(BIN)" --ip "$(IPBIN)" --base "$(BASE)"
+
+# ------------------------------------------------------------------- ghidra
+ghidra:
+	tools/ghidra/bootstrap.sh
+
+# ------------------------------------------------------------------ splitter
+split:
+	$(PY) tools/split_binary.py --bin "$(BIN)" --symbols config/symbols.txt \
+	  --out asm --base "$(BASE)"
+
+# -------------------------------------------------------------------- build
+build/%.o: src/%.c
+	@mkdir -p $(dir $@)
+	@if [ -z "$(SH_CC)" ]; then \
+	  echo "error: no SH-2 toolchain configured. Set SH_CC=/path/to/sh-elf-gcc"; \
+	  echo "       see docs/TOOLCHAIN.md"; exit 2; fi
+	$(SH_CC) $(CFLAGS) -c $< -o $@
+
+build: $(OBJS)
+	@if [ -z "$(SH_CC)" ]; then \
+	  echo "error: no SH-2 toolchain configured (SH_CC); nothing to link" >&2; \
+	  exit 2; fi
+	$(SH_CC) $(LDFLAGS) $(OBJS) -o build/1ST_READ.elf
+	$(SH_OBJCOPY) -O binary build/1ST_READ.elf build/1ST_READ.BIN
+	@echo "built: build/1ST_READ.elf  build/1ST_READ.BIN"
+
+verify: build
+	@if command -v objdiff-cli >/dev/null 2>&1; then \
+	  objdiff-cli diff -p . $(BIN) build/1ST_READ.BIN; \
+	else \
+	  echo "objdiff-cli not installed; falling back to a byte diff"; \
+	  cmp -l "$(BIN)" build/1ST_READ.BIN | head -20 || true; \
+	  echo "note: install objdiff (cargo install objdiff-cli) for per-function diffs"; \
+	fi
+
+# ----------------------------------------------------------------- coverage
+coverage:
+	$(PY) tools/coverage.py --update-readme
+
+clean:
+	rm -rf build/*.o build/*.elf build/*.BIN build/*.map
+	rm -f asm/*.s

@@ -1,0 +1,13 @@
+# FireHearth symbols — Magic Knight Rayearth (Sega Saturn)
+#
+# Format: ADDRESS KIND NAME [SIZE]
+#   KIND: f = function, d = data.  ADDRESS is hexadecimal (0x optional).
+#   SIZE is optional; when omitted, the next symbol bounds the range.
+#
+# Seeded by tools/ghidra/export_symbols.py after `make ghidra`.
+# Keep this file sorted by address so the splitter can derive function ends.
+#
+# Example (do not uncomment until verified against the real binary):
+# 0x06004000 f _start
+# 0x0600412C f vdp1_init
+# 0x06005000 d g_game_state

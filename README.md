@@ -1,0 +1,127 @@
+# FireHearth — Magic Knight Rayearth (Sega Saturn) Decompilation Project
+
+Static decompilation and reverse-engineering workspace for **Magic Knight
+Rayearth** on the **Sega Saturn** (Hitachi SH-2, big-endian, 1995).
+
+The project follows the same closed-loop methodology as
+[Taitof3Decomp](../../Taitof3Decomp): static analysis in **Ghidra 12.1.4**
+(`SuperH:BE:32:SH-2`) feeding an iterative
+matching-decompilation loop, with every recovered function compiled back to
+SH-2 machine code and diffed against the original `1ST_READ.BIN`.
+
+> **Status: scaffolding.** The tooling, hardware map and build/verification
+> pipeline are in place. No game binary is present in the repository: the
+> user must supply their own disc image in `baserom/` (see
+> [`baserom/README.md`](baserom/README.md)). Until then every progress metric
+> is zero by construction.
+
+<!-- coverage:start -->
+### Decompilation progress — Magic Knight Rayearth
+
+**0.0% decompiled · 100.0% remaining**
+
+`........................................`
+
+| | functions | code bytes | % of code in functions |
+|---|---:|---:|---:|
+| Decompiled to C | 0 / 0 | 0 / 0 | **0.0%** |
+| …of which verified bit-exact | 0 | 0 | 0.0% |
+| **Remaining** | 0 | 0 | **100.0%** |
+
+No symbols yet: run `make ghidra` to import the binary and seed
+`config/symbols.txt`, then `make split`.
+<!-- coverage:end -->
+
+---
+
+## Architecture
+
+```
+baserom/ (user-owned .cue/.bin/.iso)
+   │  tools/extract_disc.py          ISO9660 → IP.BIN + 1ST_READ.BIN
+   ▼
+baserom/1ST_READ.BIN (loads at 0x06004000)
+   │  tools/ghidra/bootstrap.sh      Ghidra import + Saturn memory map
+   ▼
+Ghidra project ──► config/symbols.txt ──► tools/split_binary.py ──► asm/
+   │                                                                    │
+   │  (C draft per function)                                           │
+   ▼                                                                    ▼
+src/  ──► sh-elf-gcc (target compiler) ──► build/1ST_READ.elf ──► objdiff vs baserom
+   │
+   └──► make coverage ──► README progress block
+```
+
+## Target hardware
+
+| Component | Detail |
+|---|---|
+| Main CPUs | 2 × Hitachi **SH7604** (SH-2), 32-bit RISC, big-endian, 16-bit opcodes, delay slots |
+| Sound CPU | MC68EC000 + SCSP (512 KB sound RAM) |
+| Work RAM | Low 1 MB @ `0x00200000`, High 1 MB @ `0x06000000` |
+| CD Block | `0x05800000` |
+| VDP1 / VDP2 | `0x05C00000` / `0x05E00000` |
+| SCU (+DSP) | `0x05FE0000` |
+| Boot image | `IP.BIN` → `1ST_READ.BIN` loaded at **`0x06004000`** |
+| Cache-through | mirror at `addr | 0x20000000`; resolve with `addr & 0x1FFFFFFF` |
+
+Full map, calling convention and boot chain:
+[`docs/SATURN_HW_MAP.md`](docs/SATURN_HW_MAP.md).
+
+## Repository layout
+
+```
+FireHearth/
+├── baserom/            # user-owned disc image + extracted binaries (git-ignored)
+├── asm/                # disassembled SH-2, split by translation unit
+│   └── nonmatchings/   # routines not yet byte-exact
+├── src/                # decompiled C (mirrors asm/)
+├── include/            # saturn_hw.h, sh2.h, game structs
+├── tools/              # extractor, splitter, coverage, Ghidra scripts
+├── config/             # saturn_map.json, symbols.txt, splits.txt, linker.ld, objdiff.json
+├── docs/               # hardware map, disc format, toolchain notes
+├── tests/              # tooling tests (synthetic ISO, no game data required)
+├── build/              # objects / ELF / maps (git-ignored)
+└── PLAN.md             # phase-by-phase master plan
+```
+
+## Quick start
+
+```bash
+# 1. Tooling self-test — works with no game data
+make test
+
+# 2. Put your own disc image (cue+bin, iso) in baserom/, then:
+make extract DISC=baserom/mkr.cue
+make check
+
+# 3. Import into Ghidra and export the function list
+make ghidra
+
+# 4. Disassemble the recovered functions
+make split
+
+# 5. Decompile in src/, then track progress
+make coverage
+```
+
+`make help` lists every target.
+
+## Toolchain
+
+Matching output requires the compiler the game was built with (Cygnus
+`2.7-96Q3` `sh-elf-gcc` or Hitachi `SHC 5.0/5.1`), which this repository
+does **not** ship. See [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md) for the
+matching rules (delay slots, literal pools, SHC temp-register allocation)
+and how to point the build at a locally installed compiler
+(`SH_CC=/path/to/sh-elf-gcc`). A modern `sh-elf-gcc` is enough for readable
+(non-matching) builds.
+
+## Legal notice
+
+> [!IMPORTANT]
+> This project contains no game code, ROMs, or assets. *Magic Knight
+> Rayearth* is © CLAMP / Kodansha / Sega. All target binaries must be
+> dumped by the end user from their own legally acquired disc, exclusively
+> for preservation, study and research. Do not commit disc images or
+> extracted binaries: `baserom/` is git-ignored by construction.

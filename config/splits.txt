@@ -1,0 +1,12 @@
+# FireHearth splits — translation-unit boundaries inside 1ST_READ.BIN
+#
+# Format: START SIZE NAME
+#   START/SIZE in hexadecimal bytes, relative to the load address (0x06004000).
+#   One line per translation unit; the splitter emits asm/<name>.s.
+#
+# Empty by default: `make split` then falls back to the symbol list in
+# config/symbols.txt (one .s per function).
+#
+# Example:
+# 0x00000000 0x00002000 boot
+# 0x00002000 0x00004000 title
