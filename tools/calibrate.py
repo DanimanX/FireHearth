@@ -8,9 +8,16 @@ of an anecdote: if the retail binary looks like the corpus built by compiler
 X, it was probably built by X.
 
 Usage
-  tools/calibrate.py                    # all available compilers
-  tools/calibrate.py --compilers gcc    # one of: gcc, cygnus
+  tools/calibrate.py                    # corpus shape per compiler
+  tools/calibrate.py --matrix           # whole-tree matrix vs the ROM
+  tools/calibrate.py --compilers gcc    # one of: gcc, cygnus, shc
   tools/calibrate.py --json
+
+``--matrix`` answers the question that decides the project: for each
+compiler (and each real SHC flag combination), how many of the decompiled
+functions become byte-identical, what register does it load literals into,
+and what share of `rts` slots does it fill. The retail binary's own numbers
+are printed alongside as the target.
 """
 
 from __future__ import annotations
@@ -66,6 +73,13 @@ u32  c_call_ret(void) { return getter() + 1; }
 """
 
 
+SHC_MATRIX = [
+    ("shc -O1 -speed", ["-cpu=sh2", "-endian=big", "-optimize=1", "-speed"]),
+    ("shc -O1 -size",  ["-cpu=sh2", "-endian=big", "-optimize=1", "-size"]),
+    ("shc -O0",        ["-cpu=sh2", "-endian=big", "-optimize=0"]),
+]
+
+
 def build(compiler: str, outdir: str) -> str:
     """Compile CORPUS with ``compiler`` and return the object path."""
     src = os.path.join(outdir, "corpus.c")
@@ -93,11 +107,117 @@ def analyse_object(obj: str) -> dict:
     return fingerprint.analyse(text, funcs, len(funcs))
 
 
+def shc_available() -> bool:
+    exe = os.path.join(ROOT, "tools", "bin", "shc.sh")
+    if not (os.path.exists(exe) and os.access(exe, os.X_OK)):
+        return False
+    proc = subprocess.run([exe, "--check"], capture_output=True, text=True)
+    return proc.returncode == 0
+
+
+def compile_with(compiler: str, flags: list[str], src: str,
+                 outdir: str) -> tuple[bool, str, str]:
+    """Compile one file with a named compiler/flag set into an object."""
+    if compiler == "shc":
+        asm = os.path.join(outdir, os.path.basename(src) + ".s")
+        shc = os.path.join(ROOT, "tools", "bin", "shc.sh")
+        # SHC wants a Windows-style path for -object; the wrapper translates.
+        proc = subprocess.run([shc, *flags, "-object=" + asm, src],
+                              capture_output=True, text=True)
+        if proc.returncode != 0 or not os.path.exists(asm):
+            return False, "", (proc.stderr or proc.stdout or "").strip()
+        obj = os.path.join(outdir, os.path.basename(src) + ".o")
+        proc = subprocess.run([V.tool("sh-elf-as"), "-o", obj, asm],
+                              capture_output=True, text=True, env=V.env())
+        return (proc.returncode == 0), obj, (proc.stderr or "").strip()
+    return V.compile_file(src, outdir, compiler)
+
+
+def matrix(binary: bytes, symbols: dict, srcs: list[str],
+           entries: list[tuple[str, str, list[str]]]) -> list[dict]:
+    """Compile the whole tree with each entry and measure against the ROM."""
+    import tempfile
+
+    out = []
+    for label, compiler, flags in entries:
+        row = {"label": label, "compiler": compiler, "functions": 0,
+               "identical": 0, "identical_bytes": 0, "errors": 0,
+               "pool_load_dst": {}, "rts_fill": 0.0, "rts_total": 0}
+        if compiler == "shc" and not shc_available():
+            row["skipped"] = "SHC runtime unavailable (see docs/TOOLCHAIN.md)"
+            out.append(row)
+            continue
+        stats = collections.Counter()
+        rts_total = rts_filled = 0
+        with tempfile.TemporaryDirectory() as tmp:
+            for src in srcs:
+                ok, obj, err = compile_with(compiler, flags, src, tmp)
+                if not ok:
+                    row["errors"] += 1
+                    continue
+                text = V.section_bytes(obj)
+                syms = V.function_symbols(obj)
+                offs = sorted(s[0] for s in syms.values())
+                for name, (off, size) in syms.items():
+                    if size == 0:
+                        nxt = next((o for o in offs if o > off), len(text))
+                        size = nxt - off
+                    our = text[off:off + size]
+                    addr = None
+                    for a, (n, _sz) in symbols.items():
+                        if n == name.lstrip("_"):
+                            addr = a
+                            break
+                    if addr is None:
+                        continue
+                    row["functions"] += 1
+                    orig = binary[addr - BASE:addr - BASE + symbols[addr][1]]
+                    while (len(our) > len(orig) and len(our) - len(orig) >= 2
+                           and our[-2:] in (b"\x00\x09", b"\x00\x00")):
+                        our = our[:-2]
+                    if our == orig:
+                        row["identical"] += 1
+                        row["identical_bytes"] += len(orig)
+                    # register + delay-slot habits of the produced code
+                    from capstone import Cs, CS_ARCH_SH, CS_MODE_BIG_ENDIAN, CS_MODE_SH2
+                    md = Cs(CS_ARCH_SH, CS_MODE_SH2 | CS_MODE_BIG_ENDIAN)
+                    md.skipdata = True
+                    insns = list(md.disasm(our, 0))
+                    for i, ins in enumerate(insns):
+                        if ins.mnemonic == "mov.l":
+                            lhs = ins.op_str.split(",")[0]
+                            if lhs.startswith("0x"):
+                                dst = ins.op_str.rsplit(",", 1)[-1].strip()
+                                stats[dst] += 1
+                        if ins.mnemonic == "rts":
+                            rts_total += 1
+                            if i + 1 < len(insns) and insns[i + 1].mnemonic != "nop":
+                                rts_filled += 1
+        total_dst = sum(stats.values())
+        row["pool_load_dst"] = {
+            r: round(100.0 * n / total_dst, 1)
+            for r, n in sorted(stats.items(), key=lambda kv: -kv[1])[:4]
+        } if total_dst else {}
+        row["rts_total"] = rts_total
+        row["rts_fill"] = round(100.0 * rts_filled / rts_total, 1) if rts_total else 0.0
+        out.append(row)
+        print("  %-16s %3d/%3d identical, pool->%s, rts fill %.0f%%"
+              % (label, row["identical"], row["functions"],
+                 row["pool_load_dst"], row["rts_fill"]), flush=True)
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--compilers", default="gcc,cygnus")
+    ap.add_argument("--matrix", action="store_true",
+                    help="run the whole src/ tree through every compiler and "
+                         "measure byte-identical functions against the ROM")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+
+    if args.matrix:
+        return run_matrix(args)
 
     wanted = [c.strip() for c in args.compilers.split(",") if c.strip()]
     results = {}
@@ -129,6 +249,46 @@ def main(argv: list[str] | None = None) -> int:
         print("%-8s %-22s %-8.0f%% %-9.0f%% %-8d %s" % (
             name, top, s["delay_slot_fill_pct"], s["shared_pool_pct"],
             s["framepointer_prologues"], s["verdict"]))
+    return 0
+
+
+def run_matrix(args) -> int:
+    bin_path = os.path.join(ROOT, "baserom", "usa", "1ST_READ.BIN")
+    sym_path = os.path.join(ROOT, "config", "symbols.txt")
+    if not os.path.exists(bin_path):
+        print("error: %s missing (extract the disc first)" % bin_path,
+              file=sys.stderr)
+        return 2
+    with open(bin_path, "rb") as f:
+        binary = f.read()
+    symbols = V.load_symbols(sym_path)
+    srcs = sorted(glob.glob(os.path.join(ROOT, "src", "**", "*.c"),
+                            recursive=True))
+    print("%d source files, %d symbols in the table" % (len(srcs), len(symbols)))
+
+    entries = [("gcc-13", "gcc", []), ("cygnus-2.7-96q3", "cygnus", [])]
+    entries += [("shc", "shc", flags) for _, flags in SHC_MATRIX]
+    rows = matrix(binary, symbols, srcs,
+                  [(label, comp, flags) for label, comp, flags in entries])
+
+    # The retail binary's own numbers, the target to match.
+    funcs = [(a, s) for a, (n, s) in sorted(symbols.items())][:600]
+    retail = fingerprint.analyse(binary, [(a, "", s) for a, s in funcs],
+                                 len(funcs))
+    print()
+    print("%-18s %-14s %-10s %s" % ("compiler", "identical", "rts fill", "pool loads"))
+    for r in rows:
+        if r.get("skipped"):
+            print("%-18s %s" % (r["label"], r["skipped"]))
+            continue
+        print("%-18s %3d/%-10d %-10.0f%% %s"
+              % (r["label"], r["identical"], r["functions"], r["rts_fill"],
+                 r["pool_load_dst"]))
+    print("%-18s %-14s %-10.0f%% %s" % ("RETAIL BINARY", "-",
+                                        retail["delay_slot_fill_pct"],
+                                        retail["pool_load_dst_pct"]))
+    if args.json:
+        print(json.dumps({"matrix": rows, "retail": retail}, indent=2))
     return 0
 
 

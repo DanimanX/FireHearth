@@ -5,6 +5,8 @@
 #   make test-ghidra Ghidra import smoke test (slow, needs pyghidra)
 #   make fingerprint identify which compiler built the binary
 #   make calibrate   build the same corpus with each runnable compiler
+#   make matrix      compile all of src/ with every compiler, diff vs the ROM
+#   make signatures  look for compiler/library/version fingerprints
 #   make versions    list known disc versions
 #   make extract     extract IP.BIN + boot executable from baserom/<disc>
 #   make check       validate the extracted binary and its region
@@ -41,7 +43,8 @@ SRCS    := $(shell find src -name '*.c' 2>/dev/null | sort)
 OBJS    := $(patsubst src/%.c,build/%.o,$(SRCS))
 
 .PHONY: all help test test-ghidra versions extract check ghidra split \
-        build verify inspect fingerprint calibrate coverage clean
+        build verify inspect fingerprint calibrate matrix signatures \
+        coverage clean
 
 all: check
 
@@ -109,6 +112,14 @@ fingerprint:
 # Compile a corpus with every runnable compiler and compare the same signals.
 calibrate:
 	$(PY) tools/calibrate.py
+
+# Whole tree through each compiler: identical-function count, register habits.
+matrix:
+	$(PY) tools/calibrate.py --matrix
+
+# What compiler/library/version evidence is in the retail binary.
+signatures:
+	$(PY) tools/version_signatures.py
 
 # Show one function's disassembly with literals resolved.
 inspect:

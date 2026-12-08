@@ -38,7 +38,13 @@ SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 > [measured code shape](docs/TOOLCHAIN.md#which-compiler-built-this-game)
 > says this title was built with **Hitachi SHC**, not GNU C: the binary
 > loads literals into `r3` 36% of the time where both GNU compilers use
-> `r1` ~75% of the time. The original SHC build has not been located.
+> `r1` ~75% of the time, and fills 81% of `rts` delay slots against 51%.
+>
+> SHC ships as 32-bit Windows PE. On an **x86-64 host** it runs natively
+> under wine32 — `tools/shc/setup.sh` then `python3 tools/calibrate.py
+> --matrix`. On this ARM host every emulation route was tried and failed;
+> the measurements are in
+> [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md#on-an-aarch64-host-what-this-machine-could-not-do).
 >
 > No game binary is in the repository: `baserom/` is git-ignored by
 > construction. Supply your own dump and see
@@ -159,6 +165,10 @@ make coverage
 # Optional: diff with Sega's original 1996 compiler instead of modern gcc
 tools/cc1/setup.sh           # or tools/cc1/build_native.sh
 make verify CC1=1
+
+# Optional: the SHC route (x86-64 host; on ARM see docs/TOOLCHAIN.md)
+tools/shc/setup.sh
+python3 tools/calibrate.py --matrix
 ```
 
 `make help` lists every target.

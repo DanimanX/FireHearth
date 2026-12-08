@@ -69,3 +69,10 @@ work/decomp/
 tools/cc1/bin/cc1-native*
 tools/cc1/bin/qemu-*
 tools/cc1/x86root/
+
+# SHC binaries and its wine prefix
+tools/shc/bin/
+tools/.wine/
+tools/wine/wine64
+tools/wine/wine-preloader
+tools/box64/

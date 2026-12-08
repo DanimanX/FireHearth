@@ -110,6 +110,103 @@ this is a compiler bug rather than a source-shape problem. `tools/
 verify_func.py` retries such files with `-fno-delayed-branch` and marks them
 as degraded (delay slots not filled) instead of failing the batch.
 
+## 1c. Hitachi SHC: how to run it, and where it runs
+
+SHC ships as 32-bit Windows PE executables (`shc.exe`, `shcgen.exe`,
+`shcasm.exe`, `asmsh.exe`, `asmsh.exe`), not as ELF binaries and not as
+source. `tools/shc/setup.sh` fetches release `shc-v5.0r32` from the decomp.me
+compiler archive and verifies its SHA-256
+(`21f26227…d713fdf5`); `tools/bin/shc.sh` runs it from Unix.
+
+### On an x86-64 host (the straightforward case)
+
+wine32 executes the PE **natively** — no emulation layer, no qemu, no
+proot, no box64. That is the supported path and it is three commands:
+
+```bash
+sudo dpkg --add-architecture i386 && sudo apt update
+sudo apt install wine32:i386
+tools/shc/setup.sh                  # fetch + verify SHC
+tools/bin/shc.sh --check            # should report wine + wine32 present
+```
+
+Then the calibration matrix runs the real compiler:
+
+```bash
+python3 tools/calibrate.py --matrix
+```
+
+The matrix compiles the whole `src/` tree with gcc-13, with cygnus-2.7-96q3
+and with each real SHC flag combination, and prints, per compiler:
+
+- how many functions come out **byte-identical** to the retail binary,
+- the destination register distribution of PC-relative literal loads,
+- the share of `rts` with a real instruction in the delay slot.
+
+The retail binary's own numbers are printed last as the target to hit.
+
+```
+$ python3 tools/calibrate.py --matrix        # on this ARM host, SHC skipped
+compiler           identical   rts fill   pool loads
+gcc-13               9/403      51%        {'r1': 57.4, 'r2': 14.5, ...}
+cygnus-2.7-96q3      9/403      52%        {'r1': 53.7, 'r2': 15.4, ...}
+shc                  skipped: SHC runtime unavailable on aarch64
+RETAIL BINARY         -         81%        {'r3': 35.7, 'r2': 21.2, 'r1': 9.9, ...}
+```
+
+### On an aarch64 host (what this machine could not do)
+
+The PE has to be emulated, and nothing here worked end to end. Measured,
+one attempt per row, so the next person does not repeat them:
+
+| Approach | Result |
+|---|---|
+| `qemu-i386` + unpacked i386 wine | wine starts (`wine-10.0`), but cannot start `wineboot`: its loader `execve`s itself and qemu cannot run the result (`Exec format error`) |
+| native `wine-preloader` shell wrapper around qemu | wine re-execs itself again, then fails with `could not exec the wine loader` |
+| `unshare -Ur -m` + bind-mounted sysroot so wine's compiled-in `/usr/lib/.../wine` exists | wine starts and finds its module directory; dies at the same loader re-exec |
+| `WINELOADERNOEXEC=1` | no observable effect in wine 10 (the variable is gone; `grep` finds no reference in the loader) |
+| Debian `wine64` (amd64) + qemu-x86_64, i386-windows DLLs present | `wineserver doesn't support the 8664 architecture` — it is told the server arch is 64-bit but refuses the client |
+| `box64` + amd64 wine 10 | wine 10.0 responds to `--version`; `wineboot` still ends with the same wineserver architecture error |
+| `proot -R -q qemu` | `SIGSEGV` inside proot on both i386 and amd64 sysroots |
+
+What would settle it: an x86-64 host (any of the above is unnecessary there),
+or a box64 build with its 32-bit half (`box86`) together with a wine version
+that still accepts `WINELOADER`. Neither was available here.
+
+### Which SHC release?
+
+`tools/version_signatures.py` searches the retail image for evidence:
+
+```
+$ tools/version_signatures.py
+toolchain markers
+  SEGA             1 hit(s) at 0xA4B54
+SHC object-container magic
+  none (no verbatim SHC object inside the image)
+library entry-point symbols left in the image
+  prefix SP2    19 symbol(s): SP2INITIAL, SP2SETGOURTBL, SP2SETLOOKUPTBL, ...
+```
+
+Three things follow, and no more than three:
+
+1. **No compiler marker survives.** No `SHC`, `Hitachi`, `SOA-`, `cygnus`,
+   `GNU C`, `gcc2_compiled`, `asmsh`, `shcgen` or `shcasm` string anywhere in
+   the 835 584 bytes. The image is stripped, so this rules nothing in or out;
+   it does mean a version cannot be read off the binary.
+2. **No SHC object container is embedded.** No `LTOFF`, `FFOTL` or `R0FF`
+   magic, so no intermediate object was shipped verbatim.
+3. **SGL is statically linked.** 19 `SP2*` entry points are present by name
+   (`SP2INITIAL`, `SP2SETCHAR`, `SP2LOCALCOORD`, `SP2USERCLIP`, …). That is
+   the Sega Graphics Library, which is what the compiler-version question
+   really depends on: SGL's own build date constrains the SHC release more
+   than the game code does.
+
+Given the measured code shape (r3-first register allocation, 81% delay-slot
+fill) the compiler is SHC-family. Pinning 5.0r32 versus 5.1x needs a
+positive hash match of the linked SGL object against a known SHC build, which
+requires SHC to run first. Until then, `config/versions.json` does not claim
+a compiler release, and the README does not either.
+
 ## 2. Compiler flags
 
 Starting point (adjust per TU until the prologue matches):
