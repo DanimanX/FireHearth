@@ -37,15 +37,20 @@ SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 > 32-bit Windows PE) executes under `wine` on this x86-64 host, driven by
 > `tools/shc/cc.py`; `make verify SHC=1` puts it through the project's
 > verifier. Measured against 9 byte-identical functions for *both* GNU
-> compilers, SHC reaches **24** and fills **73%** of `rts` delay slots where
-> retail fills 81% and the GNU compilers 51%. That settles the compiler
+> compilers, SHC reaches **24** and fills **74%** of `rts` delay slots where
+> retail fills 81% and the GNU compilers 51%; over all 402 comparable
+> functions its literal loads land in `r3` 41% of the time against retail's
+> 36%, where both GNU compilers use `r1` more than half the time. That
+> settles the compiler
 > question this repository was built to answer:
 > [the title was built with SHC, not GNU C](docs/TOOLCHAIN.md#which-compiler-built-this-game).
 >
 > The remaining gap is translation-unit layout, not flags: SHC shares one
 > literal pool per unit, so a function compiled alone carries a different
-> `mov.l @(disp,pc)` displacement than it does inside the retail build
-> ([measured example](docs/TOOLCHAIN.md#what-still-does-not-match-and-why-it-is-the-pool)).
+> `mov.l @(disp,pc)` displacement than it does inside the retail build.
+> `tools/find_tu_bounds.py` recovers those units from the image — 99.1% of the
+> 10 312 pool references land in the unit it predicts
+> ([method and measurements](docs/TOOLCHAIN.md#recovering-the-translation-units)).
 >
 > Cygnus `2.7-96q3` — the genuine November 1996 Sega DTS compiler — is also
 > fetched and runnable (`tools/cc1/`), and remains useful as a second opinion.
@@ -72,7 +77,7 @@ NON_MATCHING: 12.
 > 1 function(s) are marked `MATCHING` but the verifier measured otherwise;
 > they are counted as unverified.
 
-Verifier: 24 byte-identical · 26 need review (DIFFERS) · 177 errors.
+Verifier: 24 byte-identical · 48 need review (DIFFERS) · 1 errors.
 <!-- coverage:end -->
 
 ---
@@ -179,6 +184,9 @@ make verify CC1=1            # 9 byte-identical functions
 
 # How close is each compiler, over the whole tree?
 python3 tools/calibrate.py --matrix
+
+# Recover the original translation-unit boundaries from the image
+make tu-bounds
 ```
 
 `make help` lists every target.
@@ -201,9 +209,12 @@ so it installs without root on Debian, Arch, Fedora or anything else with
 `curl`. A modern `sh-elf-gcc` alone is enough for readable (non-matching)
 builds; `SH_CC=/path/to/sh-elf-gcc` points `make build` at any other one.
 
-Known limit: SHC compiles 226 of the 406 files into objects that
-`elfcnv.exe` can convert, so 177 have no byte verdict yet
-([why](docs/TOOLCHAIN.md#sysrof--elf-elfcnvexes-three-quirks)).
+Every file now gets a verdict: SHC's own object converter (`elfcnv.exe`)
+refuses relocated objects, so `tools/shc/cc.py` can also take SHC's
+**assembly** output, translate it (`tools/shc/shc_asm.py`) and assemble it with
+`sh-elf-as`. That covers 405 of 406 files; the last one uses GCC inline
+assembly, which SHC does not have
+([details](docs/TOOLCHAIN.md#getting-an-object-out-of-shc-two-routes)).
 
 ## Repository language
 

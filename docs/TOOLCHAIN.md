@@ -179,14 +179,63 @@ Those six `inline`s and two `long long`s come from `include/sh2.h`, whose
 Neither is used by any function in `src/` (`grep` finds no caller), so
 stripping them changes no compiled function — checked, not assumed.
 
-### SYSROF → ELF: `elfcnv.exe`, and its three quirks
+### Getting an object out of SHC: two routes
 
-SHC writes Hitachi SYSROF objects. The `elfcnv.exe` that ships with it
-converts them:
+SHC writes Hitachi SYSROF objects. There are two ways to turn them into
+something a Linux tool can read, and they do not cover the same files.
+
+**Route `object`** — `elfcnv.exe`, the converter that ships with SHC:
 
 ```
 shc.exe  ->  tu.o (SYSROF)  ->  elfcnv.exe  ->  tu.elf (ELF32, EM_SH)
 ```
+
+**Route `as`** — ask SHC for assembly instead and assemble it with GNU as:
+
+```
+shc.exe -code=asmcode -> tu.src (Hitachi syntax)
+  -> tools/shc/shc_asm.py (translate)  -> tu.s (GNU syntax)
+  -> sh-elf-as                         -> tu.o (ELF32, EM_SH, relocations)
+```
+
+`tools/shc/cc.py` implements both (`--route object|as`) and the verifier uses
+`as` by default (`SHC_ROUTE=object` to switch back).
+
+#### Why the second route exists: `elfcnv.exe` cannot relocate
+
+`Unknown relocation type` is fatal for any object that references an external
+symbol or another section's address — that is, for almost everything that
+calls another function or touches a global. Measured on this tree: **226 of
+406** files convert through `elfcnv`, **177** do not. The `as` route has no
+such limit: `sh-elf-as` is a real assembler.
+
+| Route | files with a verdict | ERROR |
+|---|---:|---:|
+| `object` (`elfcnv`) | 226 | 177 |
+| `as` (GNU as) | **405** | **1** |
+
+The single remaining error is a source-level incompatibility, not a toolchain
+one: `FUN_0602cde0.c` uses GCC inline assembly (`__asm__("stc vbr,%0")`) and
+SHC has no such construct. `make verify` with the GNU front end reports that
+function normally, so it is not lost.
+
+#### Proof the two routes agree
+
+Before trusting the `as` route, every one of the 406 files was compiled both
+ways and the `.text` bytes compared:
+
+| Outcome | Files |
+|---|---:|
+| byte-identical between routes | 185 |
+| differ only by GNU as's trailing alignment `nop` (`0009`) | 44 |
+| no `elfcnv` object to compare (the 177) | 176 |
+| SHC rejects the source (inline asm) | 1 |
+
+Zero differences other than the padding nop. The verifier strips trailing
+`nop`s anyway, so an `as`-route verdict and an `object`-route verdict mean the
+same thing.
+
+#### Two quirks of `elfcnv.exe` that still matter
 
 1. **It exits 1 when it succeeds.** `ELFCNV successful` is printed and the
    process still returns 1, so the exit status is useless; `cc.py` tests for
@@ -197,12 +246,29 @@ shc.exe  ->  tu.o (SYSROF)  ->  elfcnv.exe  ->  tu.elf (ELF32, EM_SH)
    (`not r6,r3` for `67 63`). `tools/verify_func.py --frontend shc` therefore
    disassembles SHC objects with capstone in big-endian mode. Before that fix
    the verifier reported 202 DIFFERS; after it, 26.
-3. **It cannot convert most relocatable objects.** `Unknown relocation type`
-   is fatal for any object that references an external symbol or another
-   section's address. Measured on the current tree: **226 of 406** source
-   files convert, **177** do not, and 3 are documented stubs. Every SHC number
-   below is measured on those 226 — exactly the subset whose bytes can be
-   compared at all.
+
+The `as` route does not have either quirk: GNU as writes a proper big-endian
+EM_SH object.
+
+### What the Hitachi linker would have offered, and why it is not used
+
+The package also ships `LNK.EXE` (H-series linkage editor) and `rof2bin.exe`
+(SYSROF → binary). Both were tried, and neither replaces the route above:
+
+- `LNK.EXE` reads its subcommands from **stdin** and needs a terminating
+  `EXIT` line; without it the link aborts with `** 326 CANNOT READ`. With it,
+  `INPUT tu.OBJ` / `OUTPUT out.abs` links and produces a SYSROF *module*.
+- That module is not a relocation-free artifact: `elfcnv.exe` rejects it
+  (`Invalid input file format`), and `rof2bin.exe` dies with
+  `cannot open file \s6o` on every argument form tried — it mangles the file
+  name, which looks like a DOS-era path handling bug under wine rather than a
+  usage error.
+- Linking also requires a **complete** picture of the image: undefined symbols
+  from functions not yet decompiled stop the link (`UNDEFINED SYMBOL`), so it
+  cannot be used while 95 % of the code is still missing.
+
+The `as` route needs none of that, so that is what the project uses. The
+`LNK.EXE` findings are recorded here so nobody repeats the experiment.
 
 ### Speed: wine start-up is 3.8 s per process when output goes to a pipe
 
@@ -226,10 +292,10 @@ python3 tools/calibrate.py --matrix
 ```
 compiler           identical   samecode rts fill  pool loads
   gcc-13             9/403 identical (  9 same code), pool->{'r1': 57.4, ...}, rts fill 51%
-  cygnus-2.7-96q3    9/403 identical (  9 same code), pool->{'r1': 53.7, ...}, rts fill 52%
-  shc               24/226 identical ( 24 same code), pool->{'r3': 28.1, ...}, rts fill 73%
-  shc               24/225 identical ( 24 same code), pool->{'r3': 29.3, ...}, rts fill 73%
-  shc                3/225 identical (  3 same code), pool->{'r3': 32.2, ...}, rts fill  0%
+  cygnus-2.7-96q3    9/403 identical (  9 same code), pool->{'r1': 54.2, ...}, rts fill 48%
+  shc               24/402 identical ( 24 same code), pool->{'r3': 40.7, ...}, rts fill 74%
+  shc               24/402 identical ( 24 same code), pool->{'r3': 41.2, ...}, rts fill 74%
+  shc                3/402 identical (  3 same code), pool->{'r3': 47.1, ...}, rts fill  0%
 compiler           identical   samecode rts fill  pool loads
 RETAIL BINARY      -              81        % {'r3': 35.7, 'r2': 21.2, 'r1': 9.9, ...}
 ```
@@ -238,20 +304,32 @@ The three SHC rows are `-O1 -speed`, `-O1 -size` and `-O0`. Two things follow:
 
 - **SHC is the compiler family.** 24 byte-identical functions against 9 for
   both GNU compilers, and `-O0` collapses to 3 with an `rts` delay-slot fill
-  of 0% where the retail binary fills 81%. The `-O1` rows also move the
-  literal-load destination towards retail's `r3` habit (28.1% versus ~10% for
-  both GNU compilers).
+  of 0% where the retail binary fills 81%.
 - **The flag sweep is flat.** `-size`, `-inline`, `-noloop` and `-macsave=0`
   produce identical counts on a 120-file subset (19/85 each), so the remaining
   difference is not an optimisation flag: it is translation-unit layout.
+
+The register habit is now measurable over the whole tree, and it lands almost
+on top of retail:
+
+| literal load destination | retail | SHC `-O1 -speed` |
+|---|---:|---:|
+| `r3` | 35.7% | 40.7% |
+| `r2` | 21.2% | 23.2% |
+| `r1` | 9.9% | 9.6% |
+| `rts` delay-slot fill | 81% | 74% |
+
+(The same numbers on the 226 `elfcnv`-comparable subset alone were `r3` 28.1%
+/ `r2` 24.6% / `r1` 14.5% — the subset biased every SHC figure. This is why
+the `as` route mattered for the measurement, not only for coverage.)
 
 `tools/verify_func.py --frontend shc` puts the same measurement through the
 project's own verifier, which is the number the README quotes:
 
 ```
 $ make verify SHC=1
-summary: CLOSE=35, DIFFERS=26, ERROR=177, MATCHING=24, PARTIAL=141, STUB=3
-byte-identical: 24/406 (5.9%) · needs review (DIFFERS): 26
+summary: CLOSE=49, DIFFERS=48, ERROR=1, MATCHING=24, PARTIAL=281, STUB=3
+byte-identical: 24/406 (5.9%) · needs review (DIFFERS): 48
 ```
 
 Of those 24, **16 are byte-identical only under SHC** and 8 match under every
@@ -275,6 +353,99 @@ follow it. Compiled alone, the pool sits 4 bytes ahead. To match, the sources
 must be grouped into the **original translation units**, not one file per
 function. `calibrate.py` reports such cases as *same code* separately from
 *identical bytes*, so the two questions stay apart.
+
+## 1d. Recovering the translation units
+
+The displacement is not a guess: every PC-relative literal load names its pool
+address outright, and capstone resolves it. So the pool blocks visible in the
+image give the boundaries away.
+
+```bash
+tools/find_tu_bounds.py                 # report
+tools/find_tu_bounds.py --tu 0x06006036 # explain one boundary
+tools/find_tu_bounds.py --write         # regenerate config/splits.txt
+```
+
+The rule: a word that some function loads PC-relatively and that **no function
+covers** belongs to a pool; the pool runs to the next function; the TU ends
+there.
+
+### Does the rule describe the actual binary?
+
+For every PC-relative literal load in the image, does its target fall inside
+the TU the rule assigns to the *loading* function?
+
+```
+PC-relative literal loads into a pool: 10312
+  pool inside the function's own TU : 10221 (99.1%)
+  pool outside it                   : 91
+```
+
+99.1 %. The 91 exceptions are functions whose pool reference lands in a later
+TU — mostly jump tables that belong to a different unit, and a handful where a
+symbol boundary in `config/symbols.txt` cuts a routine in half. The rule is a
+description of the image, not a hypothesis about it.
+
+### The 0x06006036 case
+
+```
+$ tools/find_tu_bounds.py --tu 0x06006036
+0x06006036 belongs to tu_06005f54  [0x06005F54, 0x060060E0)  396 bytes
+  function 0x06005F54 FUN_06005f54               98 bytes
+  function 0x06005FB6 FUN_06005fb6               26 bytes
+  function 0x06005FD0 FUN_06005fd0               80 bytes
+  function 0x06006036 FUN_06006036                8 bytes
+  function 0x0600603E FUN_0600603e                8 bytes
+  pool block 0x06006046..0x060060E0 (39 referenced words, 154 bytes to the next function) ...
+  pool block 0x060060DC..0x060060E0 (1 referenced words, 4 bytes to the next function) ...
+    boundary after it: 0x060060E0
+  0x06006038 loads pool word 0x060060DC -> disp @(0xA0,pc)
+```
+
+The last line is the arithmetic that defines the expectation: the `mov.l` sits
+at `0x06006038`, its aligned PC is `0x0600603C`, the pool word is at
+`0x060060DC`, and `0x060060DC - 0x0600603C = 0xA0` — exactly the displacement
+encoded in the retail `d228`. The pool word is the **last word of the detected
+TU**, which is what the rule predicts.
+
+Compiling the whole 396-byte unit would then show `@(0x4,pc)` becoming
+`@(0xA0,pc)`. That cannot be run yet: three of the five functions in that unit
+(`0x06005F54`, `0x06005FD0` and the tail after `0x0600603E`) are not
+decompiled, so the unit cannot be assembled. The measurement is therefore done
+on the units where every function exists.
+
+### What grouping actually buys, measured
+
+24 units in the tree have more than one function and every function
+decompiled. On those, each function was compiled twice — alone, and inside its
+grouped unit — and the displacement sequence compared with retail:
+
+| Displacements agreeing with retail | per file | grouped TU |
+|---|---:|---:|
+| exact values, per position | 6 / 88 | **14 / 87** |
+| whole sequence identical | 0 / 45 | 0 / 44 |
+
+Grouping moves the numbers the right way and, on the best-covered units,
+produces retail's displacement exactly:
+
+```
+TU 0x060B21E0   FUN_060B21e0  retail [0x18]          per-file [0x4]    per-TU [0x18]   <- exact
+TU 0x060B1C90   FUN_060b1c96  retail [0x24]          per-file [0x1c]   per-TU [0x24]   <- exact
+TU 0x060AA6E8   FUN_060aa6e8  retail [0x34,0x38,0x2c] per-file [0x14,0x14,0xc] per-TU [0x34,0x34,0x2c]
+```
+
+It does not yet make whole units byte-exact, and the reason is visible in the
+table: `FUN_060aa6e8`'s second displacement is `0x38` retail and `0x34`
+grouped — one pool word short. The pool of a unit is filled by all of its
+functions, so a unit is only reproduced exactly when *all* of its functions are
+byte-exact. 0 of 24 units currently are. Grouping is a prerequisite, not a
+substitute, for correct function bodies.
+
+One unit shows the remaining hole plainly: `tu_060060E0` has retail
+displacements of `0x1FC` against `0x90` grouped. Its pool block is ~500 bytes
+longer than the seven recovered functions can account for, so either its
+boundary is wrong or the unit contains data no decompiled function references
+yet. Both are worth checking by hand; neither is settled.
 
 ### On an aarch64 host (what this machine could not do)
 

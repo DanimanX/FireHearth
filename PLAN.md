@@ -211,17 +211,27 @@ not measure is downgraded automatically instead of being trusted.
    Still open within (b): **which SHC release**, 5.0r32 or a 5.1x —
    `tools/version_signatures.py` finds no compiler marker in the image, so
    this needs a positive hash match on a linked SGL object, not a guess.
-2. **Translation-unit grouping** (now the main blocker for byte-exact work).
-   SHC pools literals per TU, so a function compiled alone carries a
-   different `mov.l @(disp,pc)` displacement than in the retail build
-   (measured on `0x06006036`: `@(0xA0,pc)` retail versus `@(0x4,pc)` alone).
-   Recovering the original file boundaries — by running the pool addresses
-   of each region backwards — is the next real step.
-3. **`elfcnv.exe` coverage**: 177 of 406 source files compile with SHC but
-   cannot be converted to ELF (`Unknown relocation type`), so no byte verdict
-   is possible for them. Options: link TUs with SHC's own `LNK.EXE` into an
-   absolute module, or compare SHC's `-code=asmcode` text against the
-   disassembly (weaker evidence; must never be reported as `MATCHING`).
+2. ~~**Translation-unit grouping**~~ — **tooled 2026-12-08**:
+   `tools/find_tu_bounds.py` recovers the boundaries from the literal-pool
+   blocks and writes `config/splits.txt` (527 units over the image). The rule
+   is validated against the image rather than assumed: 10 221 of 10 312
+   PC-relative pool references (99.1%) land inside the unit it assigns.
+   Grouping demonstrated on the 24 fully-decompiled multi-function units:
+   per-position displacement agreement with retail rises from 6/88 (one file
+   per function) to 14/87, and on the best-covered units the displacement
+   becomes retail's exact value (`0x060B21E0`: `@(0x4,pc)` -> `@(0x18,pc)`).
+   Still open: **no unit is byte-exact yet**, because a unit's pool is filled
+   by all of its functions and most units have functions that are only
+   `DECOMPILED`. Remaining work is body accuracy, not layout.
+3. ~~**`elfcnv.exe` coverage**~~ — **solved 2026-12-08.** `LNK.EXE` was tried
+   and does not help (needs `EXIT` on stdin, produces a SYSROF module that
+   `elfcnv`/`rof2bin` reject, and fails on not-yet-decompiled symbols). What
+   works is not linking at all: SHC emits assembly (`-code=asmcode`),
+   `tools/shc/shc_asm.py` translates it to GNU syntax, `sh-elf-as` assembles
+   it. Verified equivalent to the `elfcnv` route on all 226 shared objects
+   (185 identical, 44 differing only by GNU as's trailing `nop`), and it
+   covers 405 of 406 files. The one exception uses GCC inline assembly, which
+   SHC has no syntax for.
 4. **Target region/version** — settled 2026-12-08: decompile **`usa`**,
    which is the same executable as the undub (JP voices, EN text). `japan`
    stays as a separate target, only if localization is being compared; it

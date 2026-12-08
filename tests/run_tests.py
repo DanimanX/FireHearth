@@ -545,5 +545,106 @@ class TestShcDriver(unittest.TestCase):
                 self.assertEqual(fh.read(), bytes.fromhex("e300000b2432"))
 
 
+class TestShcAsmTranslate(unittest.TestCase):
+    """SHC assembly -> GNU as syntax, checked on the project's own tree."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(ROOT, "tools", "shc"))
+        import shc_asm
+        cls.t = shc_asm
+
+    def test_directives_are_translated(self):
+        src = "\n".join([
+            "          .IMPORT     _g",
+            "          .EXPORT     _f",
+            "          .SECTION    P,CODE,ALIGN=4",
+            "_f:",
+            "          MOV.L       L1+2,R3 ; pool",
+            "          RTS",
+            "L1:",
+            "          .RES.W      1",
+            "          .DATA.L     H'06083F69",
+            "          .END",
+        ])
+        out = self.t.translate(src)
+        self.assertIn(".extern     _g", out)
+        self.assertIn(".global     _f", out)
+        self.assertIn(".section .text", out)
+        self.assertIn(".space 2", out)      # .RES.W 1 is one 16-bit slot
+        self.assertIn(".long     0x06083F69", out)
+        self.assertIn("MOV.L       L1+2,R3", out)      # instructions untouched
+        self.assertNotIn("; pool", out)                 # SHC comments dropped
+        self.assertIn(".end", out)
+
+    def test_res_directive_widths(self):
+        out = self.t.translate(".RES.L 2\n.RES.W 3\n.RES.B 5\n")
+        self.assertIn(".space 8", out)
+        self.assertIn(".space 6", out)
+        self.assertIn(".space 5", out)
+
+    def test_data_sections_and_alignment(self):
+        out = self.t.translate(".SECTION D,DATA,ALIGN=4\n.SECTION B,BSS\n")
+        self.assertIn(".section .data", out)
+        self.assertIn(".align 2", out)
+        self.assertIn(".section .bss", out)
+
+    def test_crlf_input_is_normalised(self):
+        out = self.t.translate(".SECTION P,CODE\r\n_f:\r\n RTS\r\n")
+        self.assertNotIn("\r", out)
+
+
+class TestTuBounds(unittest.TestCase):
+    """The translation-unit boundary rule, on a synthetic SH-2 image."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import find_tu_bounds as F
+        cls.F = F
+
+    def test_pool_block_ends_at_next_function(self):
+        """A referenced word outside every function marks the previous TU."""
+        import struct
+        base = 0x06004000
+        # f1 at +0: mov.l @(pool,pc),r2 ; rts ; nop   (pool 4 bytes ahead)
+        # pool at +8: word 0x06083F69
+        # f2 at +12: rts ; nop
+        code = bytearray()
+        code += bytes.fromhex("d201")          # mov.l @(0x4,pc),r2
+        code += bytes.fromhex("000b")          # rts
+        code += bytes.fromhex("0009")          # nop
+        code += struct.pack(">I", 0x06083F69)  # the literal
+        code += bytes.fromhex("000b0009")      # f2
+        binary = bytes(code)
+        funcs = [(base, 4, "f1"), (base + 12, 4, "f2")]
+        blocks = self.F.pool_blocks(binary, funcs)
+        self.assertEqual(len(blocks), 1)
+        self.assertEqual(blocks[0]["start"], base + 8)
+        self.assertEqual(blocks[0]["end"], base + 12)
+        self.assertEqual(blocks[0]["users"], ["f1"])
+        tus = self.F.boundaries(binary, funcs, blocks)
+        self.assertEqual(len(tus), 2)
+        self.assertEqual([t["start"] for t in tus], [base, base + 12])
+
+    def test_no_pool_means_one_unit(self):
+        binary = bytes.fromhex("000b0009")
+        funcs = [(0x06004000, 4, "f")]
+        blocks = self.F.pool_blocks(binary, funcs)
+        self.assertEqual(blocks, [])
+        tus = self.F.boundaries(binary, funcs, blocks)
+        self.assertEqual(len(tus), 1)
+        self.assertEqual(tus[0]["size"], 4)
+
+    def test_recovered_addresses_reads_annotations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "a"))
+            with open(os.path.join(tmp, "a", "x.c"), "w") as f:
+                f.write("// @func 0x06005410 MATCHING\n")
+            found = self.F.recovered_addresses(tmp)
+            self.assertEqual(found, {0x06005410:
+                                     os.path.join(tmp, "a", "x.c")})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -39,6 +39,21 @@ SHC_DIR = os.environ.get("SHC_DIR") or os.path.join(ROOT, "tools", "shc", "bin")
 PREFIX = os.environ.get("SHC_PREFIX") or os.path.join(ROOT, "tools", ".wine")
 GCC = os.path.join(ROOT, "tools", "sh-elf", "bin", "sh-elf-gcc")
 INCLUDE = os.path.join(ROOT, "include")
+AS = os.path.join(ROOT, "tools", "sh-elf", "bin", "sh-elf-as")
+
+# How SHC's output becomes an ELF object.
+#
+#   "object" — shc.exe writes a SYSROF object, elfcnv.exe converts it. Fast,
+#              but elfcnv rejects any object with a relocation, which is 177
+#              of the 406 files in this tree.
+#   "as"     — shc.exe writes *assembly* (-code=asmcode), shc_asm.py
+#              translates it to GNU as syntax, sh-elf-as assembles it. Works
+#              for every file SHC itself accepts.
+#
+# Verified equivalent: on the 226 objects elfcnv can convert, the two routes
+# produce identical .text bytes except for GNU as's trailing alignment nop.
+ROUTES = ("object", "as")
+DEFAULT_ROUTE = "object"
 
 # Constructs SHC cannot parse, and the text that replaces them.
 UNSUPPORTED = [
@@ -168,8 +183,47 @@ def to_elf(sysrof: str, out: str, env: dict) -> None:
 
 def build(src: str, out: str, shc_flags: list[str] | None = None,
           includes: list[str] | None = None, defines: list[str] | None = None,
-          keep: str | None = None) -> dict:
+          keep: str | None = None, route: str = DEFAULT_ROUTE) -> dict:
     """Compile ``src`` to the ELF object ``out``. Returns a small report."""
+    return build_tu([src], out, shc_flags, includes, defines, keep, route)
+
+
+def build_tu(sources: list[str], out: str,
+             shc_flags: list[str] | None = None,
+             includes: list[str] | None = None,
+             defines: list[str] | None = None,
+             keep: str | None = None,
+             route: str = DEFAULT_ROUTE) -> dict:
+    """Compile several C files as ONE translation unit.
+
+    SHC pools literals per translation unit, so a function only reproduces the
+    retail displacement when it is compiled together with the other functions
+    of its original unit. The sources are concatenated in the order given
+    (callers pass them in ROM address order) into a single file, with the
+    repeated ``#include`` lines removed.
+
+    ``route`` selects how the object is produced; see :data:`ROUTES`.
+    """
+    if route not in ROUTES:
+        raise ShcError("unknown route %r (expected one of %s)"
+                       % (route, ", ".join(ROUTES)))
+    tu_tmp = None
+    if len(sources) == 1:
+        combined = sources[0]
+    else:
+        chunks = ['#include "sh2.h"\n']
+        for path in sources:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+            text = re.sub(r"^[ \t]*#include[^\n]*\n", "", text,
+                          flags=re.MULTILINE)
+            chunks.append("/* ---- %s ---- */\n%s"
+                          % (os.path.basename(path), text))
+        tu_tmp = tempfile.mkdtemp(prefix="shc-tu-")
+        combined = os.path.join(tu_tmp, "tu.c")
+        with open(combined, "w", encoding="utf-8") as f:
+            f.write("\n".join(chunks))
+
     shc_flags = list(shc_flags or [])
     includes = list(includes or [])
     defines = list(defines or [])
@@ -178,8 +232,7 @@ def build(src: str, out: str, shc_flags: list[str] | None = None,
     try:
         raw_i = os.path.join(tmp, "tu.raw.i")
         i_file = os.path.join(tmp, "tu.i")
-        sysrof = os.path.join(tmp, "tu.o")
-        preprocess(src, raw_i, includes, defines, env)
+        preprocess(combined, raw_i, includes, defines, env)
         with open(raw_i, encoding="utf-8", errors="replace") as f:
             text = f.read()
         text, adapted = sanitize(text)
@@ -187,13 +240,45 @@ def build(src: str, out: str, shc_flags: list[str] | None = None,
             f.write(text)
         if keep:
             shutil.copyfile(i_file, keep)
-        compile_shc(i_file, sysrof, shc_flags, env)
         os.makedirs(os.path.dirname(os.path.abspath(out)) or ".", exist_ok=True)
-        to_elf(sysrof, out, env)
-        return {"src": src, "object": out, "adapted": adapted,
-                "shc_flags": shc_flags}
+        if route == "as":
+            compile_via_as(i_file, out, shc_flags, env)
+        else:
+            sysrof = os.path.join(tmp, "tu.o")
+            compile_shc(i_file, sysrof, shc_flags, env)
+            to_elf(sysrof, out, env)
+        return {"src": sources, "object": out, "adapted": adapted,
+                "shc_flags": shc_flags, "route": route}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+        if tu_tmp:
+            shutil.rmtree(tu_tmp, ignore_errors=True)
+
+
+def compile_via_as(i_file: str, obj: str, shc_flags: list[str],
+                   env: dict) -> None:
+    """Ask SHC for assembly, translate it, and assemble with GNU as.
+
+    This is the route that works for every file SHC accepts: unlike
+    ``elfcnv.exe``, ``sh-elf-as`` handles relocations.
+    """
+    if not os.path.exists(AS):
+        raise ShcError("%s not found (run tools/sh-elf/setup.sh)" % AS)
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import shc_asm
+
+    src = os.path.join(os.path.dirname(i_file), "tu.src")
+    compile_shc(i_file, src, shc_flags + ["-code=asmcode"], env)
+    with open(src, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    gas = os.path.join(os.path.dirname(i_file), "tu.s")
+    with open(gas, "w", encoding="utf-8") as f:
+        f.write(shc_asm.translate(text))
+    proc = subprocess.run([AS, "-o", obj, gas], capture_output=True,
+                          text=True)
+    if proc.returncode != 0:
+        raise ShcError("sh-elf-as failed:\n%s" % (proc.stderr or "").strip())
 
 
 def check() -> int:
@@ -251,10 +336,14 @@ def main(argv: list[str] | None = None) -> int:
     srcs: list[str] = []
     shc_flags: list[str] = []
     keep = None
+    route = DEFAULT_ROUTE
     i = 0
     while i < len(argv):
         a = argv[i]
-        if a in ("-o", "--output"):
+        if a == "--route":
+            i += 1
+            route = argv[i]
+        elif a in ("-o", "--output"):
             i += 1
             out = argv[i]
         elif a == "--keep-i":
@@ -276,7 +365,8 @@ def main(argv: list[str] | None = None) -> int:
               file=sys.stderr)
         return 2
     try:
-        report = build(srcs[0], out, shc_flags, includes, keep=keep)
+        report = build(srcs[0], out, shc_flags, includes, keep=keep,
+                       route=route)
     except ShcError as exc:
         print(str(exc), file=sys.stderr)
         return 1

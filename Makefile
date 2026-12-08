@@ -7,6 +7,7 @@
 #   make calibrate   build the same corpus with each runnable compiler
 #   make matrix      compile all of src/ with every compiler, diff vs the ROM
 #   make signatures  look for compiler/library/version fingerprints
+#   make tu-bounds   recover translation-unit boundaries (SHC literal pools)
 #   make versions    list known disc versions
 #   make extract     extract IP.BIN + boot executable from baserom/<disc>
 #   make check       validate the extracted binary and its region
@@ -45,7 +46,7 @@ OBJS    := $(patsubst src/%.c,build/%.o,$(SRCS))
 
 .PHONY: all help test test-ghidra versions extract check ghidra split \
         build verify inspect fingerprint calibrate matrix signatures \
-        coverage clean
+        tu-bounds coverage clean
 
 all: check
 
@@ -119,6 +120,10 @@ calibrate:
 # Whole tree through each compiler: identical-function count, register habits.
 matrix:
 	$(PY) tools/calibrate.py --matrix
+
+# Recover translation units: a TU ends where a literal-pool block ends.
+tu-bounds:
+	$(PY) tools/find_tu_bounds.py
 
 # What compiler/library/version evidence is in the retail binary.
 signatures:

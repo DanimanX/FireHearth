@@ -84,6 +84,10 @@ CC1_OPT = ["-quiet", "-O2", "-fomit-frame-pointer", "-m2", "-mb"]
 # SHC flags for the verifier: the combination the calibration matrix found
 # closest to the retail code shape (see docs/TOOLCHAIN.md).
 SHC_FLAGS = ["-optimize=1", "-speed"]
+# How SHC's output becomes an ELF object: "as" asks SHC for assembly and
+# assembles it with sh-elf-as, which handles relocations where elfcnv.exe
+# cannot (177 of 406 files). See tools/shc/cc.py:ROUTES.
+SHC_ROUTE = os.environ.get("SHC_ROUTE", "as")
 # Sources that only compiled after disabling the buggy scheduler pass.
 _CC1_DEGRADED: set[str] = set()
 
@@ -109,7 +113,7 @@ def compile_file(src: str, outdir: str,
         sys.path.insert(0, os.path.join(ROOT, "tools", "shc"))
         import cc as shc_cc
         try:
-            shc_cc.build(src, obj, SHC_FLAGS)
+            shc_cc.build(src, obj, SHC_FLAGS, route=SHC_ROUTE)
         except shc_cc.ShcError as exc:
             return False, obj, str(exc)
         return True, obj, ""

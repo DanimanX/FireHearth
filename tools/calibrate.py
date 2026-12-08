@@ -95,16 +95,31 @@ def build(compiler: str, outdir: str) -> str:
     return obj
 
 
+import re as _re
+
+# Labels that are not functions: SHC names its literal-pool slots `L<n>`, and
+# GNU as keeps them as local symbols. Bounding a size-0 function at the next
+# symbol would cut it off at its own pool, understating every SHC function
+# (this cost 5 byte-identical results before it was noticed).
+POOL_LABEL = _re.compile(r"^_?L\d+$")
+
+
+def _is_function_name(name: str) -> bool:
+    return not POOL_LABEL.match(name)
+
+
 def analyse_object(obj: str) -> dict:
     """Run the fingerprint metrics over one object file."""
     text = V.section_bytes(obj)
     symbols = V.function_symbols(obj)
+    bounds = sorted(o for n, (o, _s) in symbols.items() if _is_function_name(n))
     funcs = []
     for name, (off, size) in symbols.items():
+        if not _is_function_name(name):
+            continue
         if size == 0:
-            # cygnus objects carry no .size; bound by the next symbol
-            nxt = min((o for o in (s[0] for s in symbols.values()) if o > off),
-                      default=len(text))
+            # cygnus/SHC objects carry no .size; bound by the next function
+            nxt = min((o for o in bounds if o > off), default=len(text))
             size = nxt - off
         funcs.append((BASE + off, name, size))
     return fingerprint.analyse(text, funcs, len(funcs))
@@ -130,7 +145,12 @@ def compile_with(compiler: str, flags: list[str], src: str,
         # object it returns already holds SHC's own assembled bytes.
         shc = os.path.join(ROOT, "tools", "shc", "cc.py")
         obj = os.path.join(outdir, os.path.basename(src) + ".o")
-        proc = subprocess.run([sys.executable, shc, *flags, src, "-o", obj],
+        # --route as: SHC emits assembly, sh-elf-as assembles it. That route
+        # covers every file SHC accepts, where elfcnv.exe covers only the 226
+        # whose objects carry no relocation.
+        route = os.environ.get("SHC_ROUTE", "as")
+        proc = subprocess.run([sys.executable, shc, *flags, "--route", route,
+                               src, "-o", obj],
                               capture_output=True, text=True)
         if proc.returncode != 0 or not os.path.exists(obj):
             return False, "", (proc.stderr or proc.stdout or "").strip()
@@ -185,8 +205,11 @@ def matrix(binary: bytes, symbols: dict, srcs: list[str],
                     continue
                 text = V.section_bytes(obj)
                 syms = V.function_symbols(obj)
-                offs = sorted(s[0] for s in syms.values())
+                offs = sorted(o for n, (o, _s) in syms.items()
+                              if _is_function_name(n))
                 for name, (off, size) in syms.items():
+                    if not _is_function_name(name):
+                        continue
                     if size == 0:
                         nxt = next((o for o in offs if o > off), len(text))
                         size = nxt - off
