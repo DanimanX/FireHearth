@@ -1,37 +1,37 @@
-# baserom/ — material del usuario (NO se versiona)
+# baserom/ — user-supplied material (NEVER committed)
 
-Coloca aquí tu propio volcado de **Magic Knight Rayearth** (Sega Saturn):
+Put your own dump of **Magic Knight Rayearth** (Sega Saturn) here:
 
 ```
 baserom/
-├── mi_juego.cue        # opcional, si tu volcado es cue+bin
-├── mi_juego.bin
-└── usa/                # generado por `make extract`
+├── my_game.cue         # optional, if your dump is cue+bin
+├── my_game.bin
+└── usa/                # created by `make extract`
     ├── IP.BIN
     ├── 1ST_READ.BIN
     └── extract.json
 ```
 
-Pasos:
+Steps:
 
 ```bash
-make versions                                    # usa | japan | undub
-make extract DISC=baserom/mi_juego.cue VERSION=usa
+make versions                                   # usa | japan | undub
+make extract DISC=baserom/my_game.cue VERSION=usa
 make check   VERSION=usa
 ```
 
-También acepta `.iso` y `.bin` sueltos; la geometría se detecta y se valida
-contra el *Primary Volume Descriptor*.
+Bare `.iso` and `.bin` files also work; the geometry is detected and
+validated against the *Primary Volume Descriptor*.
 
-Reglas:
+Rules:
 
-- **Nunca** hagas `git add` de nada dentro de `baserom/`: `.gitignore`
-  excluye todo menos este README.
-- No se descargan ROMs desde este proyecto; el volcado debe ser tuyo.
-- `make extract` verifica el SHA-256 del ejecutable contra
-  `config/versions.json` y **falla** si el disco no es el build esperado.
-  Así un volcado corrupto o de otra región no contamina el análisis.
-- `1ST_READ.BIN` es el nombre canónico del proyecto; en el disco el fichero
-  se llama `0`. El nombre real queda en `extract.json`.
-- Qué build usar para jugar y cuál para decompilar:
+- **Never** `git add` anything inside `baserom/`: `.gitignore` excludes
+  everything except this README.
+- This project does not download ROMs; the dump must be yours.
+- `make extract` checks the executable's SHA-256 against
+  `config/versions.json` and **fails** if the disc is not the expected
+  build, so a corrupt or wrong-region dump cannot contaminate the analysis.
+- `1ST_READ.BIN` is the project's canonical name; on the disc the file is
+  called `0`. The real name is kept in `extract.json`.
+- Which build to play and which to decompile:
   [`../docs/VERSIONS.md`](../docs/VERSIONS.md).

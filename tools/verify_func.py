@@ -1,0 +1,415 @@
+#!/usr/bin/env python3
+"""Compile decompiled C for SH-2 and compare it against the original binary.
+
+For every function defined in the given sources this tool:
+
+  1. compiles the file with the SH-2 compiler (``sh-elf-gcc -m2 -mb -O2``),
+  2. extracts the bytes that function produced in ``.text``,
+  3. compares them with the same-range bytes of the reference binary,
+  4. reports an instruction-level similarity when they differ.
+
+Verdicts
+  MATCHING    identical bytes
+  CLOSE       same length, same operations (register numbering differs)
+  PARTIAL     recognisable overlap; review the first difference
+  DIFFERS     compiles, but too little similarity to be trusted
+  ERROR       does not compile, or the expected symbol is missing
+  STUB        a documented NON_MATCHING stub that defines no body on purpose
+
+Only ERROR is a hard failure. MATCHING is the only verdict that *proves*
+equivalence; CLOSE/PARTIAL/DIFFERS are review aids, not certificates. This
+tool compares bytes and instruction streams — it cannot prove that the C
+means what the original meant.
+
+Usage
+  tools/verify_func.py src/boot/_start.c
+  tools/verify_func.py src/boot/            # whole directory
+  tools/verify_func.py --all                # everything in src/
+  tools/verify_func.py --json --all
+"""
+
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+DEFAULT_BIN = os.path.join(ROOT, "baserom", "usa", "1ST_READ.BIN")
+DEFAULT_BASE = 0x06004000
+TOOLCHAIN = os.path.join(ROOT, "tools", "sh-elf", "bin")
+CFLAGS = ["-m2", "-mb", "-O2", "-fomit-frame-pointer", "-fno-builtin",
+          "-nostdlib", "-ffreestanding", "-I", os.path.join(ROOT, "include")]
+
+ANNOT = re.compile(r"@func\s+0x([0-9A-Fa-f]+)\s+(\w+)")
+SYMBOL = re.compile(r"^0x([0-9A-Fa-f]+)\s+f\s+(\S+)\s+0x([0-9A-Fa-f]+)\s*$")
+
+
+def load_symbols(path: str) -> dict[int, tuple[str, int]]:
+    out = {}
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            m = SYMBOL.match(line.split("#")[0].strip())
+            if m:
+                out[int(m.group(1), 16)] = (m.group(2), int(m.group(3), 16))
+    return out
+
+
+def tool(name: str) -> str:
+    path = os.path.join(TOOLCHAIN, name)
+    if os.path.exists(path):
+        return path
+    raise SystemExit(
+        "error: %s not found. Run tools/sh-elf/setup.sh to fetch the SH-2 "
+        "toolchain." % path)
+
+
+def env() -> dict:
+    e = dict(os.environ)
+    e["PATH"] = TOOLCHAIN + os.pathsep + e.get("PATH", "")
+    return e
+
+
+def compile_file(src: str, outdir: str) -> tuple[bool, str, str]:
+    obj = os.path.join(outdir, os.path.basename(src) + ".o")
+    proc = subprocess.run([tool("sh-elf-gcc"), *CFLAGS, "-c", src, "-o", obj],
+                          capture_output=True, text=True, env=env())
+    return proc.returncode == 0, obj, (proc.stderr or "").strip()
+
+
+def section_bytes(obj: str, section: str = ".text") -> bytes:
+    raw = os.path.join(obj + "." + section.strip(".") + ".bin")
+    proc = subprocess.run([tool("sh-elf-objcopy"), "-O", "binary",
+                           "--only-section=" + section, obj, raw],
+                          capture_output=True, text=True, env=env())
+    if proc.returncode != 0 or not os.path.exists(raw):
+        return b""
+    with open(raw, "rb") as f:
+        return f.read()
+
+
+def function_symbols(obj: str) -> dict[str, tuple[int, int]]:
+    """Return {name: (offset_in_text, size)} for defined functions."""
+    proc = subprocess.run([tool("sh-elf-nm"), "-S", "--defined-only", obj],
+                          capture_output=True, text=True, env=env())
+    out = {}
+    for line in proc.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 4 and parts[2].lower() == "t":
+            try:
+                size = int(parts[1], 16)
+                off = int(parts[0], 16)
+            except ValueError:
+                continue
+            out[parts[3]] = (off, size)
+    return out
+
+
+def disassemble(data: bytes, base: int) -> list[str]:
+    try:
+        from capstone import Cs, CS_ARCH_SH, CS_MODE_BIG_ENDIAN, CS_MODE_SH2
+    except ImportError:
+        return []
+    md = Cs(CS_ARCH_SH, CS_MODE_SH2 | CS_MODE_BIG_ENDIAN)
+    md.skipdata = True
+    out = []
+    for insn in md.disasm(data, base):
+        out.append((insn.mnemonic + " " + insn.op_str).strip())
+    return out
+
+
+def disassemble_objdump(obj: str, start: int, size: int) -> list[str]:
+    """Disassemble [start, start+size) of the object with objdump.
+
+    objdump knows which words GCC emitted as data (literal pools), so it will
+    not turn a pool entry into a fake instruction the way a flat decoder
+    does.
+    """
+    proc = subprocess.run([tool("sh-elf-objdump"), "-d", "--section=.text", obj],
+                          capture_output=True, text=True, env=env())
+    out = []
+    # Bytes are two hex digits followed by whitespace; the mnemonic never is.
+    # `(?:[0-9a-f]{2}\s+)+` used to swallow short mnemonics such as `bf`,
+    # `bt`, `nop` when the tab immediately followed the hex pair.
+    line_re = re.compile(r"^\s*([0-9a-f]+):\s+(?:[0-9a-f]{2}[ \t]+)+(.*)$")
+    for line in proc.stdout.splitlines():
+        m = line_re.match(line)
+        if not m:
+            continue
+        off = int(m.group(1), 16)
+        if off < start or off >= start + size:
+            continue
+        text = m.group(2).strip()
+        if not text or text.startswith(".word") or text.startswith(".byte"):
+            out.append(".data")
+            continue
+        # drop the symbolic comment objdump appends (! 6083f69)
+        text = re.sub(r"\s*!.*$", "", text)
+        text = re.sub(r"^[0-9a-f]+ <[^>]+>\s*", "", text)
+        out.append(text.strip())
+    return out
+
+
+def normalise_insns(insns: list[str]) -> list[str]:
+    """Blank out absolute addresses and register numbers.
+
+    A different compiler picks different scratch registers; that is not a
+    semantic difference. Register *classes* are kept (r0, r15, pr stay
+    literal because they carry meaning).
+    """
+    keep = {"r0", "r15", "pr", "sr", "gbr", "mach", "macl", "vbr"}
+    out = []
+    for i in insns:
+        i = re.sub(r"0x[0-9a-fA-F]{4,8}", "ADDR", i)
+        # objdump renders a pool target as `18 <_FUN_x+0x18>` or `c <sym>`,
+        # i.e. an unprefixed hex offset plus a bracketed address expression.
+        i = re.sub(r"\b[0-9a-f]{1,4}\s*<[^>]*>", "ADDR", i)
+        i = re.sub(r"(?<=\s)[0-9a-f]{1,4}(?=[,\s]|$)", "ADDR", i)
+
+        def reg(m):
+            r = m.group(0)
+            return r if r in keep else "rN"
+
+        i = re.sub(r"\br(?:[1-9]|1[0-4])\b", reg, i)
+        i = re.sub(r"\s+", " ", i).strip()
+        out.append(i)
+    return out
+
+
+def mnemonic_of(insn: str) -> str:
+    return insn.split(" ", 1)[0] if insn else ""
+
+
+def index_sources(paths: list[str]) -> dict[int, tuple[str, str]]:
+    """Map annotation address -> (source file, declared state)."""
+    out = {}
+    files = []
+    for p in paths:
+        if os.path.isdir(p):
+            files += glob.glob(os.path.join(p, "**", "*.c"), recursive=True)
+        else:
+            files.append(p)
+    for f in sorted(set(files)):
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+        for addr, state in ANNOT.findall(text):
+            out[int(addr, 16)] = (f, state)
+    return out
+
+
+def verify_one(src: str, addr: int, name: str, size: int, binary: bytes,
+               base: int, outdir: str, state: str = "DECOMPILED") -> dict:
+    ok, obj, err = compile_file(src, outdir)
+    if not ok:
+        return {"addr": addr, "name": name, "verdict": "ERROR",
+                "reason": "compile error", "detail": err.splitlines()[:6],
+                "src": src}
+    syms = function_symbols(obj)
+    # sh-elf assembles a leading underscore on C symbols (SH ABI), so the
+    # object name is _NAME while symbols.txt has NAME.
+    key = name if name in syms else "_" + name
+    if key not in syms:
+        if state == "NON_MATCHING":
+            # A documented stub: the file carries the evidence that this
+            # address is not a coherent function and deliberately defines
+            # nothing. Not an error, and not progress.
+            return {"addr": addr, "name": name, "verdict": "STUB",
+                    "reason": "documented stub (no body by design)", "src": src}
+        return {"addr": addr, "name": name, "verdict": "ERROR",
+                "reason": "no %r symbol in the object (have: %s)"
+                          % (name, ", ".join(sorted(syms))[:120]),
+                "src": src}
+    off, csize = syms[key]
+    ours = section_bytes(obj)[off:off + csize]
+    orig = binary[addr - base:addr - base + size]
+
+    res = {"addr": addr, "name": name, "src": src,
+           "orig_size": size, "our_size": len(ours)}
+
+    if ours == orig:
+        res.update(verdict="MATCHING", identical=len(orig),
+                   similarity=1.0, instructions=0)
+        return res
+
+    def trim(seq):
+        """Drop trailing nops: GCC pads .text to a 4-byte boundary, and the
+        literal pool that follows a function decodes as junk."""
+        while seq and seq[-1] in ("nop", ".byte 0x00", ".data"):
+            seq.pop()
+        return seq
+
+    raw_a = disassemble(orig, addr)
+    raw_b = disassemble_objdump(obj, off, csize) or disassemble(ours, base)
+    a = normalise_insns(trim(list(raw_a)))
+    b = normalise_insns(trim(list(raw_b)))
+    raw_a, raw_b = a, b
+
+    import difflib
+
+    # GCC emits a per-function literal pool *inside* the symbol's extent,
+    # so `ours` can be longer than the original even when the code matches.
+    # The original is the reference: compare against its instruction count
+    # and report anything we emit past the end separately, instead of
+    # scoring pool words as extra instructions.
+    extra_tail = max(0, len(b) - len(a))
+    if extra_tail:
+        b = b[:len(a)]
+    longest = max(len(a), len(b)) or 1
+    # Longest common subsequence, not positional comparison: a different
+    # compiler may reorder independent instructions without changing meaning.
+    mnem_same = sum(blk.size for blk in
+                    difflib.SequenceMatcher(None,
+                                            [mnemonic_of(x) for x in a],
+                                            [mnemonic_of(x) for x in b],
+                                            autojunk=False).get_matching_blocks())
+    full_same = sum(blk.size for blk in
+                    difflib.SequenceMatcher(None, a, b,
+                                            autojunk=False).get_matching_blocks())
+    # Half the weight on "same operation", half on "same operation on the
+    # same kind of operand".
+    sim = 0.5 * (mnem_same / longest) + 0.5 * (full_same / longest)
+
+    if extra_tail:
+        res["extra_tail"] = extra_tail
+    res.update(instructions=len(a), our_instructions=len(b),
+               similarity=round(sim, 3),
+               mnemonic_match=round(mnem_same / longest, 3),
+               operand_match=round(full_same / longest, 3),
+               byte_identical=sum(1 for x, y in zip(orig, ours) if x == y))
+
+    same_ops = mnem_same == longest and full_same == longest
+    if len(a) == len(b) and same_ops:
+        res["verdict"] = "CLOSE"
+        if raw_a != raw_b:
+            res["note"] = "identical operations; only register numbering differs"
+    elif mnem_same == longest and len(a) == len(b):
+        # Same instructions in a different order: same semantics, different
+        # scheduling. Report as PARTIAL but flag it.
+        res["verdict"] = "PARTIAL"
+        res["note"] = "same operations, different order"
+    elif sim >= 0.5:
+        res["verdict"] = "PARTIAL"
+    else:
+        res["verdict"] = "DIFFERS"
+
+    diff = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), None)
+    if diff is not None:
+        res["first_diff"] = {"insn": diff,
+                             "original": a[diff] if diff < len(a) else None,
+                             "ours": b[diff] if diff < len(b) else None}
+    return res
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("paths", nargs="*", help="source files or directories")
+    ap.add_argument("--all", action="store_true", help="verify every src/**/*.c")
+    ap.add_argument("--bin", default=DEFAULT_BIN)
+    ap.add_argument("--symbols", default=os.path.join(ROOT, "config", "symbols.txt"))
+    ap.add_argument("--base", default=hex(DEFAULT_BASE))
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--report", default=None,
+                    help="write a machine-readable verdict map here "
+                         "(consumed by tools/coverage.py)")
+    ap.add_argument("--quiet", action="store_true", help="only print failures")
+    args = ap.parse_args(argv)
+
+    paths = list(args.paths)
+    if args.all or not paths:
+        paths = [os.path.join(ROOT, "src")]
+
+    base = int(args.base, 16)
+    if not os.path.exists(args.bin):
+        print("error: %s not found (extract a disc first)" % args.bin, file=sys.stderr)
+        return 2
+    with open(args.bin, "rb") as f:
+        binary = f.read()
+
+    try:
+        tool("sh-elf-gcc")
+    except SystemExit as exc:
+        print(exc, file=sys.stderr)
+        return 2
+
+    symbols = load_symbols(args.symbols)
+    index = index_sources(paths)
+    if not index:
+        print("no @func annotations found in the given paths", file=sys.stderr)
+        return 2
+
+    results = []
+    with tempfile.TemporaryDirectory() as outdir:
+        for addr, (src, state) in sorted(index.items()):
+            if addr not in symbols:
+                results.append({"addr": addr, "name": "?", "src": src,
+                                "verdict": "ERROR",
+                                "reason": "address not in symbols.txt"})
+                continue
+            name, size = symbols[addr]
+            results.append(verify_one(src, addr, name, size, binary, base,
+                                      outdir, state))
+
+    counts = {}
+    for r in results:
+        counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
+
+    if args.report:
+        report = {
+            "binary": os.path.abspath(args.bin),
+            "checked": len(results),
+            "counts": counts,
+            "verdicts": {("0x%08X" % r["addr"]): r["verdict"] for r in results},
+        }
+        os.makedirs(os.path.dirname(os.path.abspath(args.report)), exist_ok=True)
+        with open(args.report, "w", encoding="utf-8") as f:
+            json.dump(report, f, indent=2)
+            f.write("\n")
+
+    if args.json:
+        print(json.dumps({"counts": counts, "results": results}, indent=2))
+    else:
+        for r in results:
+            if args.quiet and r["verdict"] in ("MATCHING", "CLOSE", "PARTIAL"):
+                continue
+            line = "%-8s 0x%08X %-22s %-9s" % (
+                r["verdict"], r["addr"], r["name"], r["src"].replace(ROOT + "/", ""))
+            extra = ""
+            if r["verdict"] == "MATCHING":
+                extra = "%d bytes" % r["identical"]
+            elif "similarity" in r:
+                extra = "%.0f%% (mnem %.0f%%, operands %.0f%%) of %d insns" % (
+                    100 * r["similarity"], 100 * r.get("mnemonic_match", 0),
+                    100 * r.get("operand_match", 0), r["instructions"])
+            elif r.get("reason"):
+                extra = r["reason"]
+            print(line + " " + extra)
+            if r.get("detail"):
+                for d in r["detail"]:
+                    print("        " + d)
+            fd = r.get("first_diff")
+            if fd and fd.get("original"):
+                print("        first diff #%d: original %-24r ours %r"
+                      % (fd["insn"], fd["original"], fd["ours"]))
+        print()
+        print("summary: " + ", ".join("%s=%d" % (k, v)
+                                      for k, v in sorted(counts.items())))
+        total = sum(counts.values())
+        if total:
+            print("byte-identical: %d/%d (%.1f%%) · needs review (DIFFERS): %d"
+                  % (counts.get("MATCHING", 0), total,
+                     100.0 * counts.get("MATCHING", 0) / total,
+                     counts.get("DIFFERS", 0)))
+            print("note: only MATCHING proves equivalence; the other verdicts "
+                  "are review aids.")
+
+    return 0 if counts.get("ERROR", 0) == 0 else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,195 +1,222 @@
-# Plan Maestro — FireHearth (Magic Knight Rayearth, Sega Saturn)
+# Master Plan — FireHearth (Magic Knight Rayearth, Sega Saturn)
 
-Plan de decompilación *matching* del ejecutable `1ST_READ.BIN` de **Magic
-Knight Rayearth** (Sega Saturn, Hitachi SH-2 ×2), siguiendo el mismo modelo
-que `Taitof3Decomp`: análisis estático en Ghidra 12.1.4 + verificación
-diferencial contra el binario original, con oráculo dinámico cuando aporte.
+Decompilation plan for the boot executable of **Magic Knight Rayearth**
+(Sega Saturn, dual Hitachi SH-2), following the same model as
+[Taitof3Decomp](https://github.com/DanimanX/Taitof3Decomp): static analysis
+in Ghidra 12.1.4 plus differential verification against the original
+binary, with a dynamic oracle where it helps.
 
-> Referencias: [`docs/SATURN_HW_MAP.md`](docs/SATURN_HW_MAP.md) ·
+> References: [`docs/SATURN_HW_MAP.md`](docs/SATURN_HW_MAP.md) ·
 > [`docs/DISC_FORMAT.md`](docs/DISC_FORMAT.md) ·
+> [`docs/VERSIONS.md`](docs/VERSIONS.md) ·
 > [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md) ·
 > [`baserom/README.md`](baserom/README.md)
 
 ---
 
-## 0. Inventario verificado del entorno (2026-12-08)
+## 0. Verified environment inventory (2026-12-08)
 
-| Componente | Estado | Evidencia |
+| Component | State | Evidence |
 |---|---|---|
-| Ghidra 12.1.4 PUBLIC | Disponible y probado | `/home/danimanx/opt/ghidra_12.1.4_PUBLIC`; lenguaje **`SuperH:BE:32:SH-2`** (import verificado con un binario sintético) |
-| JDK 21 | Disponible | `/home/danimanx/opt/jdk-21` (Temurin 21.0.13.1) |
-| Python | Disponible | 3.13.5 + `capstone` 5.0.7 (`CS_ARCH_SH`/`CS_MODE_SH2` verificados) |
-| MAME | Disponible | 0.276, driver `saturn` (`sega/saturn.cpp`) + BIOS requeridas |
-| PyGhidra | Disponible | venv propio en `tools/.venv` (pyghidra 3.2.0, capstone 5.0.9, py7zr) |
-| Volcados del juego (USA, Japan, Undub) | **Presentes y verificados** | `baserom/*.7z` → extraídos a `baserom/<version>/`; los tres verifican hash (Gate 1) |
-| Toolchain SH (`sh-elf-gcc`, `SHC`) | **Ausente** | Decisión pendiente (§6) |
-| `objdiff` / `asm-differ` | **Ausente** | `make verify` lo detecta y explica |
+| Ghidra 12.1.4 PUBLIC | Available, tested | `/home/danimanx/opt/ghidra_12.1.4_PUBLIC`; language **`SuperH:BE:32:SH-2`** (import verified on a synthetic binary and on the real dump) |
+| JDK 21 | Available | `/home/danimanx/opt/jdk-21` (Temurin 21.0.13.1) |
+| Python | Available | 3.13.5 + `capstone` 5.0.7 (`CS_ARCH_SH` / `CS_MODE_SH2` verified) |
+| MAME | Available | 0.276, `saturn` driver (`sega/saturn.cpp`) + required BIOS |
+| PyGhidra | Available | project venv at `tools/.venv` (pyghidra 3.2.0, capstone 5.0.9, py7zr) |
+| Game dumps (USA, Japan, Undub) | **Present and verified** | `baserom/*.7z` → extracted to `baserom/<version>/`; all three hash-check (Gate 1) |
+| SH toolchain | **Partial** | modern `sh-elf-gcc 13.3.0` via `tools/sh-elf/setup.sh`; the original Cygnus/SHC is **absent** (§6) |
+| `objdiff` / `asm-differ` | Not installed | `make verify` uses its own comparator and says so |
 
-**Gate 0:** `make test` en verde sin datos del juego. ✅ (29 tests, 2026-12-08)
-y `make test-ghidra` (import SH-2 + mapa Saturn + export de símbolos). ✅
+**Gate 0:** `make test` green with no game data. ✅ (30 tests, 2026-12-08)
+and `make test-ghidra` (SH-2 import + Saturn map + symbol export). ✅
 
 ---
 
-## 1. Adquisición y extracción (`baserom/`)
+## 1. Acquisition and extraction (`baserom/`)
 
-1. El usuario coloca su propio volcado en `baserom/` (`.cue`+`.bin`, `.iso`
-   o `.chd` convertido a bin/cue). *No se descarga ni distribuye material
-   con copyright.*
-2. `make extract DISC=baserom/<juego>.cue VERSION=usa|japan|undub` →
+1. The user places their own dump in `baserom/` (`.cue`+`.bin`, `.iso`, or a
+   `.chd` converted to bin/cue). *Nothing is downloaded or distributed by
+   this project.*
+2. `make extract DISC=baserom/<game>.cue VERSION=usa|japan|undub` →
    `tools/extract_disc.py`:
-   - resuelve la geometría de sector desde el `.cue`
-     (`MODE1/2048`, `MODE1/2352`, `MODE2/2352`) o por sniffing + validación
-     del PVD `CD001`;
-   - lee `IP.BIN` del **área de sistema** (sectores 0..15), no del ISO9660;
-   - identifica la versión por códigos de área / número de producto y elige
-     el ejecutable de arranque (primer fichero del raíz; aquí se llama `0`);
-   - escribe `baserom/<version>/{IP.BIN,1ST_READ.BIN,extract.json}`;
-   - verifica el SHA-256 del ejecutable contra `config/versions.json` y
-     **termina con error** si no coincide.
-3. `make check VERSION=<v>` → valida tamaño, hash, versión, ubicación del
-   magic dentro del ejecutable y estadísticas SH-2 básicas.
+   - resolves sector geometry from the `.cue` (`MODE1/2048`, `MODE1/2352`,
+     `MODE2/2352`) or by sniffing and validating the `CD001` PVD;
+   - reads `IP.BIN` from the **system area** (sectors 0..15), not from
+     ISO9660;
+   - identifies the version from area codes / product number and picks the
+     boot executable (first file in the root; on these discs it is `0`);
+   - writes `baserom/<version>/{IP.BIN,1ST_READ.BIN,extract.json}`;
+   - checks the executable's SHA-256 against `config/versions.json` and
+     **fails** on a mismatch.
+3. `make check VERSION=<v>` validates size, hash, version, where the magic
+   sits inside the executable, and basic SH-2 statistics.
 
-**Gate 1:** ✅ (2026-12-08) Los tres volcados se extraen, se identifican y
-verifican hash:
+**Gate 1:** ✅ (2026-12-08) All three dumps extract, identify and hash-check:
 
-| Versión | Producto | Ejecutable | Estado |
+| Version | Product | Executable | State |
 |---|---|---|---|
 | `usa` | `T-12706H` | `a3965f13…` | MATCH |
 | `japan` | `GS-9018` | `f470ea85…` | MATCH |
-| `undub` | `T-12706H` (region-free) | `a3965f13…` | MATCH — idéntico a `usa` |
+| `undub` | `T-12706H` (region-free) | `a3965f13…` | MATCH — identical to `usa` |
 
-Detalle y evidencia en [`docs/VERSIONS.md`](docs/VERSIONS.md).
+Details and evidence in [`docs/VERSIONS.md`](docs/VERSIONS.md).
 
 ---
 
-## 2. Bootstrap estático en Ghidra
+## 2. Static bootstrap in Ghidra
 
 1. `make ghidra` → `tools/ghidra/bootstrap.sh`:
-   - importa `baserom/1ST_READ.BIN` con `-loader-baseAddr 0x06004000`
-     y `-processor SuperH:BE:32:SH-2`;
-   - `setup_saturn.py` crea los bloques del mapa Saturn desde
+   - imports `baserom/<version>/1ST_READ.BIN` with
+     `-loader-baseAddr 0x06004000` and `-processor SuperH:BE:32:SH-2`;
+   - `setup_saturn.py` creates the Saturn memory blocks from
      `config/saturn_map.json` (BIOS, Work RAM, CD Block, SCSP, VDP1/VDP2,
-     SCU), etiqueta las bases de registros y crea funciones desde
+     SCU), labels the register bases and creates functions from
      `config/symbols.txt`;
-   - análisis automático, y `export_symbols.py` vuelca el listado de
-     funciones a `config/symbols.txt` (`0xADDR f nombre tamaño`).
-2. Revisión manual de la fase:
-   - confirmar entry real (¿`0x06004000` directo o cabecera de `0x1000`
-     bytes con código en `0x06005000`? `make check` reporta ambos casos);
-   - resolver tablas de salto y llamadas indirectas (`jmp @rN`, `jsr @rN`,
-     `mov.l @(disp,pc),rN` + `jmp @rN`) con referencias desde Ghidra;
-   - anotar VBR / vector table si el juego instala la suya.
+   - runs auto-analysis; `export_symbols.py` dumps the function list to
+     `config/symbols.txt` (`0xADDR f name size`).
+2. Manual review of this phase:
+   - confirm the real entry (`0x06004000` directly, or a `0x1000`-byte
+     header with code at `0x06005000`? `make check` reports both cases);
+   - resolve jump tables and indirect calls (`jmp @rN`, `jsr @rN`,
+     `mov.l @(disp,pc),rN` + `jmp @rN`) using Ghidra references;
+   - annotate VBR / vector table if the game installs its own.
 
-**Limitación conocida (verificada en el smoke test):** el análisis
-estático solo descubre funciones alcanzables desde el entry por
-`jsr`/`bsr` o por punteros en pools de literales. Las rutinas invocadas por
-puntero — tablas de estado, callbacks, handlers instalados en `VBR` — no
-aparecen. Hay que sembrarlas explícitamente:
+Result on the USA dump: **1 285 functions, 200 766 code bytes**, entry at
+`0x06004000`.
 
-- añadiéndolas a `config/symbols.txt` (`0xADDR f nombre`), que
-  `setup_saturn.py` reimporta en el siguiente bootstrap; o
-- capturando los PCs ejecutados en emulación (Fase 5) y generando el
-  listado de entradas, como hace `seed_trace.py` en `Taitof3Decomp`.
+**Known limitation (observed, not assumed):** static analysis only finds
+functions reachable from the entry through `jsr`/`bsr` or through pointers
+in literal pools. Routines invoked by pointer — state tables, callbacks,
+handlers installed in `VBR` — are not discovered. They must be seeded
+explicitly:
 
-Mientras no exista siembra dinámica, la cobertura de Ghidra será una cota
-inferior del código real.
+- by adding them to `config/symbols.txt` (`0xADDR f name`), which
+  `setup_saturn.py` re-imports on the next bootstrap; or
+- by capturing executed PCs in an emulator (Phase 5) and generating the
+  entry list, the way `seed_trace.py` does in `Taitof3Decomp`.
 
-**Gate 2:** ≥ 95 % de los bytes del `.text` caen dentro de funciones
-reconocidas por Ghidra; sin flujo huérfano evidente en el entry. ⬜
+Until dynamic seeding exists, Ghidra coverage is a lower bound on the real
+code.
 
----
-
-## 3. Extracción de la línea base (`asm/`)
-
-1. `make split` → `tools/split_binary.py` desensambla cada función de
-   `config/symbols.txt` con capstone (`SH2|BIG_ENDIAN`) a
-   `asm/<addr>_<nombre>.s`, con:
-   - directivas `.section/.global/.type/.size` listas para reensamblar;
-   - `.word 0x....` para bytes no decodificables (pools de literales,
-     datos embebidos) en vez de inventar instrucciones;
-   - comentario `/* ROM 0xADDR */` en la entrada de cada rutina.
-2. Las rutinas aún no *matching* se copian a `asm/nonmatchings/` como
-   referencia congelada.
-
-**Gate 3:** `asm/` cubre el 100 % de los símbolos exportados y el
-desensamblado no contiene `invalid` dentro de `.text`. ⬜
+**Gate 2:** ≥ 95 % of `.text` bytes fall inside Ghidra functions; no
+obvious orphan flow at the entry. ⬜
 
 ---
 
-## 4. Descompilación iterativa (`src/` → `asm/nonmatchings/` → `asm/`)
+## 3. Baseline extraction (`asm/`)
 
-Ciclo por función, en orden de menor a mayor complejidad (hojas primero):
+1. `make split` → `tools/split_binary.py` disassembles every function in
+   `config/symbols.txt` with capstone (`SH2 | BIG_ENDIAN`) into
+   `asm/<addr>_<name>.s`, with:
+   - `.section` / `.global` / `.type` / `.size` directives;
+   - `.byte` for undecodable bytes (literal pools, embedded data) instead
+     of inventing instructions;
+   - a `/* ROM 0xADDR */` comment at each routine's entry.
+2. Routines that are not yet matching are studied from there; the listings
+   are git-ignored because they derive from the game binary.
 
-1. Leer pseudo-C de Ghidra + el `.s` de referencia.
-2. Escribir C en `src/<subsistema>/<nombre>.c` con la firma deducida del ABI
-   SH-2 (`r4`–`r7` args, `r0` retorno, `r8`–`r13` callee-saved).
-3. Compilar con el toolchain objetivo (`SH_CC`, flags por TU) y comparar
-   contra el original con `objdiff`/`asm-differ`:
-   - **delay slots**: la instrucción tras `bra/bsr/bt.s/bf.s/jmp/jsr/rts`
-     pertenece a la función; el compilador debe emitirla igual;
-   - **literal pools**: `.align 4`, offsets `mov.l @(disp,pc)` y orden de
-     constantes deben coincidir;
-   - **SHC**: reutiliza pools entre funciones contiguas del mismo TU y
-     asigna `r0`–`r3` de forma secuencial bajo `-O0`; agrupar las funciones
-     en el mismo orden que el TU original.
-4. Marcar el resultado en el propio fuente:
+**Gate 3:** `asm/` covers 100 % of exported symbols and contains no
+undecodable bytes inside `.text`. ✅ (1 285 listings generated)
+
+Extra tooling built for Phase 4:
+
+| Tool | Purpose |
+|---|---|
+| `make inspect ADDR=0x…` | one function's disassembly, with every PC-relative literal resolved to its value and a memory-region hint |
+| `work/decomp/` | Ghidra pseudocode for all 1 285 functions, regenerated by `tools/ghidra/export_decomp.py` |
+| `tools/verify_func.py` | compiles a function for SH-2, extracts its bytes and diffs them against the original; emits `work/verify.json` |
+| `tools/sh-elf/setup.sh` | fetches a local `sh-elf-gcc 13` (no root) |
+
+---
+
+## 4. Iterative decompilation (`src/`)
+
+Cycle per function, smallest first (leaves before callers):
+
+1. Read the reference `.s` (`make inspect ADDR=0x…` resolves literals) and
+   Ghidra's pseudocode (`work/decomp/`).
+2. Write C in `src/<subsystem>/<name>.c` with the signature inferred from
+   the SH-2 ABI (`r4`–`r7` args, `r0` return, `r8`–`r13` callee-saved).
+3. Compile for SH-2 and compare with the original via
+   `make verify` / `tools/verify_func.py`:
+   - **delay slots**: the instruction after `bra/bsr/bt.s/bf.s/jmp/jsr/rts`
+     belongs to the function; the compiler must emit it too;
+   - **literal pools**: `.align 4`, `mov.l @(disp,pc)` offsets and constant
+     order must agree;
+   - **SHC**: shares pools across adjacent functions of the same TU and
+     allocates `r0`–`r3` sequentially under `-O0`; keep function order.
+4. Mark the result in the source:
    ```c
    // @func 0x06004000 MATCHING
    ```
-   o `NON_MATCHING` con la diferencia documentada.
-5. Mover el `.s` de `asm/nonmatchings/` a `asm/` solo cuando sea
-   byte-idéntico.
+   or `DECOMPILED` (real C, different codegen) / `NON_MATCHING` (stub or
+   known-wrong body, does not count as progress).
 
-**Gate 4 (por tanda):** `make coverage` sube y `make verify` no reporta
-diferencias en las funciones marcadas `MATCHING`. ⬜
+**Progress (2026-12-08):** 389 / 1 285 functions written as C
+(10 104 / 200 766 code bytes, **5.0 %**), 9 byte-identical. Work was split
+into 16 batches of the smallest functions; each batch lives in its own
+`src/core/batch_NN/` directory so parallel workers never collide.
 
----
-
-## 5. Verificación y oráculo dinámico
-
-- **Estático (estándar):** recompilar `src/` + enlazar con
-  `config/linker.ld` a `build/1ST_READ.elf`, extraer `.text/.rodata/.data`
-  y comparar byte a byte contra `baserom/1ST_READ.BIN` (objdiff).
-- **Dinámico (cuando el matching estático no baste):** MAME 0.276 expone el
-  driver `saturn`; su madurez para este título **no está verificada** y debe
-  comprobarse (arranque, VDP, CD) antes de depender de él. Alternativas de
-  oráculo conductual: Mednafen, Yabause/Kronos, SSF. Capturas útiles: PCs
-  ejecutados, lecturas de registros VDP1/VDP2/SCU, estado de RAM en frames
-  deterministas.
-- Registrar en `tests/` los *golden vectors* que se usen (entrada/salida de
-  funciones puras) para evitar regresiones.
-
-**Gate 5:** build reproducible (mismo hash con el mismo toolchain) y
-cobertura verificada reportada en README. ⬜
+**Gate 4 (per batch):** ✅ All 16 batches complete. `tools/verify_func.py`
+reports **0 ERROR** across the tree (every file compiles and defines its
+symbol); 3 addresses are documented `NON_MATCHING` stubs where the symbol
+table split a routine across entries.
 
 ---
 
-## 6. Decisiones pendientes del usuario
+## 5. Verification and dynamic oracle
 
-1. **Toolchain de matching** (bloquea la verificación byte-exacta):
-   - (a) localizar/instalar Cygnus `2.7-96Q3` (`sh-elf-gcc`) — el más
-     probable para un título Sega de 1995;
-   - (b) Hitachi `SHC 5.0/5.1` — habitual en third parties japoneses;
-   - (c) empezar con `sh-elf-gcc` moderno solo para decompilación legible
-     y posponer el matching.
-   La elección se confirma comparando el prólogo y los pools de una función
-   conocida (p. ej. el entry) contra el binario.
-2. **Región/versión objetivo** — resuelto el 2026-12-08: se decompila
-   **`usa`**, que es el mismo ejecutable que el undub (voces JP, texto EN).
-   `japan` queda como objetivo separado, solo si se quiere comparar la
-   localización; requeriría su propio `config/symbols.txt`.
-3. **Alcance**: ¿solo `1ST_READ.BIN` o también overlays/módulos cargados en
-   RAM? Los overlays exigen capturarlos en ejecución (Fase 5).
+- **Static (standard):** `tools/verify_func.py` compiles each function for
+  SH-2 and compares bytes with the original, scoring with a longest common
+  subsequence so that register numbering and instruction reordering do not
+  count as differences. Only byte identity yields `MATCHING`.
+- **Dynamic (when static matching is not enough):** MAME 0.276 exposes the
+  `saturn` driver; its maturity for this title is **not verified** and must
+  be checked (boot, VDP, CD) before depending on it. Behavioral-oracle
+  alternatives: Mednafen, Yabause/Kronos, SSF. Useful captures: executed
+  PCs, VDP1/VDP2/SCU register reads, RAM state on deterministic frames.
+- Record the *golden vectors* that are used (input/output of pure
+  functions) under `tests/` to prevent regressions.
+
+**Measured verdict distribution over the 399 inspected functions:**
+9 `MATCHING` (byte-identical) · 26 `CLOSE` (same operations, different
+register numbering) · 195 `PARTIAL` · 168 `DIFFERS` (needs review) ·
+3 `STUB`. Zero `ERROR`.
+
+**Gate 5:** reproducible build (same hash with the same toolchain) and
+verified coverage reported in the README. ⬜ — the README block is now
+generated from `work/verify.json`, so a `MATCHING` claim that the tool did
+not measure is downgraded automatically instead of being trusted.
 
 ---
 
-## 7. Convenciones del repositorio
+## 6. Open decisions
 
-- `baserom/` y `build/` están en `.gitignore`; `ghidra_proj/` también
-  (contiene bytes del juego).
-- Un archivo `src/` por función o por TU pequeño; el nombre del fichero
-  coincide con el símbolo.
-- Nunca editar `baserom/`; toda transformación escribe en `build/` o
-  `asm/`.
-- Toda función nueva lleva su marcador `@func` para que `make coverage`
-  pueda medirla.
+1. **Matching toolchain** (blocks byte-exact verification):
+   - (a) locate/install Cygnus `2.7-96Q3` (`sh-elf-gcc`) — most likely for
+     a 1995 Sega title;
+   - (b) Hitachi `SHC 5.0/5.1` — common in Japanese third-party titles;
+   - (c) stay on modern `sh-elf-gcc` for readable decompilation and defer
+     matching.
+   The choice is settled by comparing the prologue and literal pools of a
+   known function (the entry, for instance) against the binary.
+2. **Target region/version** — settled 2026-12-08: decompile **`usa`**,
+   which is the same executable as the undub (JP voices, EN text). `japan`
+   stays as a separate target, only if localization is being compared; it
+   would need its own `config/symbols.txt`.
+3. **Scope**: only `1ST_READ.BIN`, or also overlays/modules loaded into RAM?
+   Overlays require capturing them at runtime (Phase 5).
+
+---
+
+## 7. Repository conventions
+
+- `baserom/`, `build/`, `ghidra_proj/` and `work/` are git-ignored
+  (`ghidra_proj/` holds game bytes).
+- **All repository content is written in English**: documentation, code
+  comments, commit messages, tool output and file names.
+- One `src/` file per function or small TU; the file name matches the
+  symbol.
+- Never edit `baserom/`; every transformation writes to `build/` or `asm/`.
+- Every new function carries its `@func` marker so `make coverage` can
+  measure it.

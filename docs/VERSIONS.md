@@ -1,87 +1,85 @@
-# Versiones del disco
+# Disc versions
 
-Magic Knight Rayearth salió dos veces y circula además un parche de fans. El
-proyecto trabaja con las tres, pero **decompila un solo binario**.
+Magic Knight Rayearth shipped twice, and a fan patch is also in circulation.
+The project handles all three but **decompiles a single binary**.
 
-| `VERSION` | Disco | Producto | Área | Ejecutable SHA-256 |
+| `VERSION` | Disc | Product | Area | Executable SHA-256 |
 |---|---|---|---|---|
 | `usa` | USA — Working Designs, 1998-11-03 | `T-12706H` | `U` | `a3965f13…4e6da` |
 | `japan` | Japan — Sega, 1995-08-02 | `GS-9018` | `JT` | `f470ea85…fbe5442` |
 | `undub` | Undub — JP voices, EN text, region-free | `T-12706H` | `JTUBKAEL` | `a3965f13…4e6da` |
 
-Tabla completa y hashes íntegros en [`config/versions.json`](../config/versions.json).
+Full table and complete hashes: [`config/versions.json`](../config/versions.json).
 
-## 1. El undub comparte el ejecutable con USA
+## 1. The undub shares its executable with USA
 
-Se compararon los tres volcados archivo por archivo. Resultado medido:
+All three dumps were compared file by file. Measured result:
 
-- `undub` y `usa` tienen el **mismo** fichero de arranque, byte a byte
-  (`a3965f13…`, 835 584 bytes). El undub no cambia código.
-- Solo difiere en:
-  - `IP.BIN` (parche region-free: áreas `JTUBKAEL` en vez de `U`),
-  - 267 `.ADP` (voces),
-  - 35 `.CPK` (Cinepak con audio),
+- `undub` and `usa` have the **same** boot file, byte for byte
+  (`a3965f13…`, 835 584 bytes). The undub changes no code.
+- They differ only in:
+  - `IP.BIN` (region-free patch: areas `JTUBKAEL` instead of `U`),
+  - 267 `.ADP` (voice),
+  - 35 `.CPK` (Cinepak with audio),
   - 14 `.SND`,
-  - `CDDA1` (pista de audio),
-  - `STAGE05/ST05.BIN` y `STAGE40/ST40.BIN`, con 482 y 11 bytes distintos
-    respectivamente, todos después de `0x7C000`; los primeros `0x1000` bytes
-    son idénticos, así que no es código.
-- El resto de los 3 498 archivos comunes son idénticos.
+  - `CDDA1` (audio track),
+  - `STAGE05/ST05.BIN` and `STAGE40/ST40.BIN`, with 482 and 11 differing
+    bytes respectively, all after `0x7C000`; the first `0x1000` bytes are
+    identical, so it is not code.
+- The remaining 3 498 common files are identical.
 
-Consecuencia práctica: **`usa` y `undub` son el mismo objetivo de
-decompilación**. Un `MATCHING` verificado contra `usa` vale para el undub, y
-las voces japonesas del undub no afectan al análisis estático.
+Practical consequence: **`usa` and `undub` are the same decompilation
+target**. A `MATCHING` verified against `usa` holds for the undub, and the
+undub's Japanese voices do not affect static analysis.
 
-`japan` es otro build (otro producto, otra fecha, otro `IP.BIN`, otro
-ejecutable). Necesita su propio `config/symbols.txt`; no mezclar.
+`japan` is a different build (different product, date, `IP.BIN` and
+executable). It needs its own `config/symbols.txt`; do not mix them.
 
-## 2. Qué versión usar para qué
+## 2. Which version to use for what
 
-| Uso | Versión |
+| Use | Version |
 |---|---|
-| Jugar con voces japonesas y texto inglés | `undub` |
-| Decompilar y verificar `MATCHING` | `usa` (idéntico al undub) |
-| Comparar la localización (texto/cinemáticas) | `japan` vs `usa` |
-| Ejecutar en hardware/emulador PAL o JP | `undub` (region-free) |
+| Play with Japanese voices and English text | `undub` |
+| Decompile and verify `MATCHING` | `usa` (identical to the undub) |
+| Compare the localisation (text/cutscenes) | `japan` vs `usa` |
+| Run on PAL or JP hardware/emulators | `undub` (region-free) |
 
-El usuario elige. El tooling no descarga nada: se le pide su propio volcado
-en `baserom/` (`.cue`, `.iso` o `.bin`).
+The user decides. The tooling downloads nothing: it asks for your own dump in
+`baserom/` (`.cue`, `.iso` or `.bin`).
 
-## 3. Uso
+## 3. Usage
 
 ```bash
-make versions                                   # ver las conocidas
-make extract DISC=baserom/mi_juego.cue VERSION=usa
+make versions                                   # list known versions
+make extract DISC=baserom/my_game.cue VERSION=usa
 make check   VERSION=usa
-make extract DISC=baserom/mi_juego.cue VERSION=undub
-make check   VERSION=undub                      # informa "shares with usa"
+make extract DISC=baserom/my_game.cue VERSION=undub
+make check   VERSION=undub                      # reports "shares with usa"
 ```
 
-`--version auto` (lo que hace `make extract` si no se indica otra cosa) lee
-el `IP.BIN` y deduce la versión por sus códigos de área, con el número de
-producto como respaldo. Si el disco no está en la tabla, el extractor
-termina con error en vez de adivinar.
+`--version auto` (what `make extract` does by default) reads `IP.BIN` and
+infers the version from its area codes, falling back to the product number.
+If the disc is not in the table, the extractor fails instead of guessing.
 
-Cada extracción escribe:
+Each extraction writes:
 
 ```
 baserom/<version>/
-├── IP.BIN          área de sistema (sectores 0..15)
-├── 1ST_READ.BIN    ejecutable de arranque
-└── extract.json    procedencia: disco, versión, nombre ISO real, hashes
+├── IP.BIN          system area (sectors 0..15)
+├── 1ST_READ.BIN    boot executable
+└── extract.json    provenance: disc, version, real ISO name, hashes
 ```
 
-`1ST_READ.BIN` es el **nombre canónico del proyecto**: en estos discos el
-fichero se llama `0` en el ISO9660 (ver [`DISC_FORMAT.md`](DISC_FORMAT.md)).
-El nombre real queda registrado en `extract.json` y en la salida del
-extractor.
+`1ST_READ.BIN` is the **project's canonical name**: on these discs the file
+is called `0` in ISO9660 (see [`DISC_FORMAT.md`](DISC_FORMAT.md)). The real
+name is recorded in `extract.json` and in the extractor's output.
 
-## 4. Cómo añadir una versión nueva
+## 4. Adding a new version
 
-1. Extrae el disco con `--version auto`; si falla, es que no está en la
-   tabla.
-2. Añade una entrada a `config/versions.json` con `product`, `area_codes`,
-   `iso_name`, `exec_size`, `exec_sha256` y `ip_sha256`.
-3. `make check VERSION=<nueva>` debe decir `exec hash : MATCH`.
-4. Si el ejecutable coincide con otro ya conocido, pon `same_exec_as` y no
-   dupliques símbolos.
+1. Extract the disc with `--version auto`; if that fails, it is not in the
+   table.
+2. Add an entry to `config/versions.json` with `product`, `area_codes`,
+   `iso_name`, `exec_size`, `exec_sha256` and `ip_sha256`.
+3. `make check VERSION=<new>` must report `exec hash : MATCH`.
+4. If the executable matches one already known, set `same_exec_as` and do
+   not duplicate symbols.

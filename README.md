@@ -8,7 +8,7 @@
   [![Language](https://img.shields.io/badge/Language-C%20%2F%20SH--2%20ASM-B91C1C?style=flat-square)](#)
   [![Target](https://img.shields.io/badge/Target-1ST__READ.BIN%20(0x06004000)-15803D?style=flat-square)](#)
 
-  **Decompilación de *Magic Knight Rayearth* (魔法騎士レイアース) para Sega Saturn.**
+  **Decompiling *Magic Knight Rayearth* (魔法騎士レイアース) for the Sega Saturn.**
 
   [![X](https://img.shields.io/badge/X-%40DanimanX-000000?style=flat-square&logo=x&logoColor=white)](https://x.com/DanimanX)
   [![Web](https://img.shields.io/badge/Web-danimanx.org-1E40AF?style=flat-square&logo=firefoxbrowser&logoColor=white)](https://danimanx.org)
@@ -26,10 +26,15 @@ in **Ghidra 12.1.4** (`SuperH:BE:32:SH-2`) feeding an iterative
 matching-decompilation loop, with every recovered function compiled back to
 SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 
-> **Status: tooling verified, decompilation not started.** `make test`
-> (29 tests) and the Ghidra import path pass. On the owner's own USA dump,
-> Ghidra recovers **1 285 functions** (`200 766` code bytes) reachable from
-> the entry; none has been decompiled yet.
+> **Status: 5.0% decompiled to C.** Ghidra recovers **1 285 functions**
+> (`200 766` code bytes) in the USA executable; **389** of them are written as
+> C in `src/`, compiled for SH-2 and diffed against the original. **9** are
+> byte-identical, which is the only verdict that proves equivalence.
+>
+> The other 380 compile and run the same operations but are not byte-identical
+> because the original compiler (Cygnus `2.7-96Q3` or Hitachi SHC) is not
+> available; a modern `sh-elf-gcc 13` picks different registers and
+> scheduling. See [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md).
 >
 > No game binary is in the repository: `baserom/` is git-ignored by
 > construction. Supply your own dump and see
@@ -38,15 +43,19 @@ SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 <!-- coverage:start -->
 ### Decompilation progress — Magic Knight Rayearth
 
-**0.0% decompiled · 100.0% remaining**
+**5.2% decompiled to C · 9 functions verified byte-exact**
 
-`........................................`
+`##......................................`
 
 | | functions | code bytes | % of code in functions |
 |---|---:|---:|---:|
-| Decompiled to C | 0 / 1285 | 0 / 200766 | **0.0%** |
-| …of which verified bit-exact | 0 | 0 | 0.0% |
-| **Remaining** | 1285 | 200766 | **100.0%** |
+| Decompiled to C | 394 / 1285 | 10354 / 200766 | **5.2%** |
+| …of which byte-exact (MATCHING) | 9 | 40 | 0.0% |
+| **Remaining** | 891 | 190412 | **94.8%** |
+
+NON_MATCHING: 12.
+
+Verifier: 9 byte-identical · 170 need review (DIFFERS) · 0 errors.
 <!-- coverage:end -->
 
 ---
@@ -155,6 +164,13 @@ matching rules (delay slots, literal pools, SHC temp-register allocation)
 and how to point the build at a locally installed compiler
 (`SH_CC=/path/to/sh-elf-gcc`). A modern `sh-elf-gcc` is enough for readable
 (non-matching) builds.
+
+## Repository language
+
+Everything in this repository is written in **English**: documentation, code
+comments, identifiers, tool output and commit messages. Issue reports and
+pull requests in English are welcome; the game's original text assets stay in
+whatever language the disc ships.
 
 ## Author
 

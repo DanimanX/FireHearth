@@ -1,84 +1,141 @@
-# Toolchain y reglas de *matching*
+# Toolchain and *matching* rules
 
-## 1. Compiladores objetivo
+## 1. Target compilers
 
-Un build es *matching* solo si reproduce el binario original byte a byte.
-Para ello hace falta el compilador con el que se construyó el juego:
+A build is *matching* only if it reproduces the original binary byte for
+byte. That requires the compiler the game was built with:
 
-1. **Cygnus `2.7-96Q3`** — `sh-elf-gcc` / `cc1-native`, el SDK oficial de
-   Sega para Saturn. Es el candidato más probable para un título Sega de
-   1995.
-2. **Hitachi SHC `v5.0` / `v5.1`** — habitual en third parties japoneses
-   (Capcom, Psikyo, Sega AM). Particularidades:
-   - comparte *literal pools* entre funciones contiguas del mismo TU;
-   - bajo `-O0` asigna registros temporales (`r0`–`r3`) de forma secuencial
-     a través de las funciones del TU, así que el orden de las funciones en
-     el fichero importa;
-   - genera prólogos/epílogos distintos de GCC.
+1. **Cygnus `2.7-96Q3`** — `sh-elf-gcc` / `cc1-native`, Sega's official
+   Saturn SDK compiler. The most likely candidate for a 1995 Sega title.
+2. **Hitachi SHC `v5.0` / `v5.1`** — common in Japanese third-party titles
+   (Capcom, Psikyo, Sega AM). Particularities:
+   - it shares *literal pools* across adjacent functions of the same TU;
+   - under `-O0` it allocates temporary registers (`r0`–`r3`) sequentially
+     across the functions of a TU, so function order in the file matters;
+   - its prologues/epilogues differ from GCC's.
 
-Este repositorio **no** incluye ninguno de los dos (son propietarios y no
-redistribuibles). El build se configura por variable de entorno:
+This repository ships **neither** (they are proprietary and not
+redistributable), and neither is installed on the development machine.
+
+### What is available: a local GCC 13 for SH-2
+
+`tools/sh-elf/setup.sh` downloads the Debian packages `gcc-sh-elf`,
+`binutils-sh-elf` and `libnewlib-sh-elf-dev`, unpacks them under
+`tools/sh-elf/` (no root needed) and creates the aliases this GCC looks
+for. Measured result: `sh-elf-gcc 13.3.0`, working `-m2 -mb`.
+
+**It is not the game's compiler.** It targets the real SH-2 and performs
+the same operations, but picks different registers and a different
+instruction order. Measured on two trivial functions from the game:
+
+| Function | Original | GCC 13 | Result |
+|---|---|---|---|
+| `0x06005410` (`*p = 0`) | `mov #0,r3` / `rts` / `mov.l r3,@r4` | `mov #0,r1` / `rts` / `mov.l r1,@r4` | same operations, different register |
+| `0x06006036` (`byte = 0`) | `mov` / `mov.l` / `rts` / `mov.b` | `mov.l` / `mov` / `mov.b` / `rts` | same operations, different order |
+
+The project therefore keeps two separate states and **never** conflates
+them:
+
+- `MATCHING` — identical bytes. Only reachable with the original compiler.
+- `DECOMPILED` — C written from the disassembly, compiles for SH-2, and was
+  reviewed by hand; the available compiler does not reproduce the encoding.
+- `NON_MATCHING` — a stub or a body known to be wrong. Does **not** count
+  as decompiled.
+
+`tools/verify_func.py` is the mechanical arbiter: it compiles each function,
+extracts its bytes and compares them with the original using a longest
+common subsequence (so register numbering and instruction reordering do not
+count as differences). It keeps register constants (`r0`, `r15`, `pr`,
+`gbr`, `sr`) literal because those do change semantics.
 
 ```bash
-make build SH_CC=/ruta/a/sh-elf-gcc
-make verify SH_CC=/ruta/a/sh-elf-gcc
+tools/sh-elf/setup.sh          # once, ~100 MB
+make verify                    # compile and compare every function in src/
+make inspect ADDR=0x06004000   # disassembly with literals resolved
 ```
 
-Si no hay compilador objetivo, se puede usar un `sh-elf-gcc` moderno para
-obtener código legible; el resultado se marca `NON_MATCHING`.
+### With the original compiler
 
-## 2. Flags de compilación
+If a Cygnus `2.7-96Q3` or an SHC 5.x shows up, point the build at it:
 
-Punto de partida (ajustar por TU hasta que el prólogo coincida):
+```bash
+make build SH_CC=/path/to/sh-elf-gcc
+```
+
+and the standard goes back to byte-for-byte.
+
+## 2. Compiler flags
+
+Starting point (adjust per TU until the prologue matches):
 
 ```
 -m2 -mb -O2 -fomit-frame-pointer -fno-builtin -nostdlib
 ```
 
-Notas:
+Notes:
 
-- `-m2` selecciona SH-2; `-mb` big-endian.
-- El SDK usa a menudo `-O2`/`-O3`; las funciones pequeñas pueden necesitar
-  `-O1`.
-- Evitar `-mrelax`/`-fPIC` salvo que el binario las use.
-- El orden de las secciones y de las funciones dentro del TU debe replicar
-  el original (los pools se comparten).
+- `-m2` selects SH-2; `-mb` selects big-endian.
+- The SDK often used `-O2`/`-O3`; small functions may need `-O1`.
+- Avoid `-mrelax`/`-fPIC` unless the binary uses them.
+- Section and function order inside a TU must mirror the original (pools are
+  shared).
 
-## 3. Reglas de verificación
+## 3. Verification rules
 
-1. **Delay slots:** la instrucción que sigue a `bra`, `bsr`, `bt/s`,
-   `bf/s`, `jmp`, `jsr`, `rts` pertenece a la función. Si el compilador
-   emite un `nop` donde el original ejecuta trabajo útil (o viceversa), la
-   función no está matcheada aunque el resto coincida.
-2. **Pools de literales:** `.align 4`, orden de constantes y offsets
-   `mov.l @(disp,pc)` deben coincidir. Un literal reordenado desplaza todo
-   el pool y rompe el match.
-3. **Punteros de función y jump tables:** se emiten como `.long` y deben
-   apuntar a las mismas direcciones.
-4. **Cada función se compara por separado** (objdiff / asm-differ), no por
-   fichero completo, para aislar la primera divergencia.
-5. **Marcadores en `src/`:**
+1. **Delay slots:** the instruction after `bra`, `bsr`, `bt/s`, `bf/s`,
+   `jmp`, `jsr`, `rts` belongs to the function. If the compiler emits a
+   `nop` where the original does useful work (or vice versa), the function
+   is not matched even if everything else lines up.
+2. **Literal pools:** `.align 4`, constant order and `mov.l @(disp,pc)`
+   offsets must agree. A reordered literal shifts the whole pool and breaks
+   the match.
+3. **Function pointers and jump tables:** emitted as `.long` and must point
+   at the same addresses.
+4. **Compare each function separately**, not whole files, so the first
+   divergence is isolated.
+5. **Markers in `src/`:**
    ```c
    // @func 0x06004000 MATCHING
    ```
-   `make coverage` cuenta solo los `MATCHING` como verificados.
+   `make coverage` counts `MATCHING` as verified and `DECOMPILED` as
+   decompiled to C.
 
-## 4. Herramientas de diff
+### Measured verdict distribution
 
-- **objdiff** (Rust) — recomendado; `config/objdiff.json` ya apunta a
-  `baserom/1ST_READ.BIN` y `build/1ST_READ.elf`. Instalación típica:
-  `cargo install objdiff-cli` (requiere red).
-- **asm-differ** (Python) — alternativa; comparar el `.s` generado por
-  `objdump` del objeto recompilado contra `asm/`.
-- `make verify` detecta si `objdiff` está en `PATH` y, si no, explica cómo
-  instalarlo en vez de fingir una verificación.
+Over the 399 functions inspected on 2026-12-08:
 
-## 5. Estrategia recomendada para empezar
+| Verdict | Count | Meaning |
+|---|---:|---|
+| `MATCHING` | 9 | byte-identical — the only proof of equivalence |
+| `CLOSE` | 26 | same operations in the same order, different register numbers |
+| `PARTIAL` | 195 | recognisable overlap |
+| `DIFFERS` | 168 | low similarity; reviewer attention required |
+| `STUB` | 3 | documented `NON_MATCHING` where the symbol table split a routine |
+| `ERROR` | 0 | every file compiles and defines its symbol |
 
-1. Compilar una función hoja trivial (p. ej. un *getter*) con ambos
-   compiladores candidatos y comparar el prólogo y los pools contra el
-   binario. Eso decide Cygnus vs SHC sin decompilar nada.
-2. Fijar el TU de arranque (`_start`, init de VDP/SCU) y validar la
-   convención de llamada observada.
-3. Seguir con hojas → utilidades → subsistemas, manteniendo cada función
-   en un `.c` pequeño y con su marcador `@func`.
+Two artefacts inflate `DIFFERS` and were fixed in the tool while measuring:
+GCC emits a per-function literal pool inside the symbol's extent (now trimmed
+before scoring), and `objdump` renders pool targets as `18 <sym+0x18>`
+without a `0x` prefix (now normalised to `ADDR`). A short symbol extent in
+`config/symbols.txt` — several entries end mid-routine and leave a dead pool
+inside the range — still costs points and cannot be fixed from C.
+
+## 4. Diff tools
+
+- **objdiff** (Rust) — recommended; `config/objdiff.json` already points at
+  the reference binary and the linked ELF. Typical install:
+  `cargo install objdiff-cli` (needs network).
+- **asm-differ** (Python) — alternative; compare the `objdump` output of the
+  rebuilt object against `asm/`.
+- The built-in `tools/verify_func.py` needs nothing beyond the local SH
+  toolchain and reports per-function verdicts; `make verify` uses it.
+
+## 5. Recommended starting strategy
+
+1. Compile a trivial leaf function (a getter, say) with both candidate
+   compilers and compare prologue and pools against the binary. That
+   decides Cygnus vs SHC without decompiling anything.
+2. Fix the boot TU (`_start`, VDP/SCU init) and confirm the observed calling
+   convention.
+3. Work leaves → utilities → subsystems, keeping each function in a small
+   `.c` with its `@func` marker.

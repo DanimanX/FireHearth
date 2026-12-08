@@ -15,14 +15,14 @@
 #ifndef FIREHEARTH_SATURN_HW_H
 #define FIREHEARTH_SATURN_HW_H
 
-#include <stdint.h>
+#include "sh2.h"
 
 /* ------------------------------------------------------------------ */
 /* Address translation                                                */
 /* ------------------------------------------------------------------ */
 
 #define SAT_CACHE_THROUGH 0x20000000u          /* OR into a physical address */
-#define SAT_PHYS(addr)    ((uint32_t)(addr) & 0x1FFFFFFFu)
+#define SAT_PHYS(addr)    ((u32)(addr) & 0x1FFFFFFFu)
 #define SAT_CACHED(addr)  (SAT_PHYS(addr) | SAT_CACHE_THROUGH)
 
 /* ------------------------------------------------------------------ */
@@ -65,7 +65,7 @@
 /* VDP1 registers (16-bit, word-addressed)                            */
 /* ------------------------------------------------------------------ */
 
-#define VDP1_REG(off)        (*(volatile uint16_t *)(VDP1_REGS_BASE + (off)))
+#define VDP1_REG(off)        (*(volatile u16 *)(VDP1_REGS_BASE + (off)))
 #define VDP1_TVMR            0x00u             /* (verify) */
 #define VDP1_FBCR            0x02u
 #define VDP1_PTMR            0x04u
@@ -79,7 +79,7 @@
 /* VDP2 registers (16-bit, word-addressed)                            */
 /* ------------------------------------------------------------------ */
 
-#define VDP2_REG(off)        (*(volatile uint16_t *)(VDP2_REGS_BASE + (off)))
+#define VDP2_REG(off)        (*(volatile u16 *)(VDP2_REGS_BASE + (off)))
 #define VDP2_TVMD            0x00u             /* (verify) */
 #define VDP2_EXTEN           0x02u
 #define VDP2_TVSTAT          0x04u
@@ -93,7 +93,7 @@
 /* SCU registers (32-bit)                                             */
 /* ------------------------------------------------------------------ */
 
-#define SCU_REG(off)         (*(volatile uint32_t *)(SCU_REGS_BASE + (off)))
+#define SCU_REG(off)         (*(volatile u32 *)(SCU_REGS_BASE + (off)))
 #define SCU_D0R              0x00u             /* (verify) */
 #define SCU_D0W              0x04u
 #define SCU_D0C              0x08u

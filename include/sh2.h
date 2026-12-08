@@ -18,14 +18,23 @@
 #ifndef FIREHEARTH_SH2_H
 #define FIREHEARTH_SH2_H
 
-#include <stdint.h>
+/* No <stdint.h>: the original SDK had its own typedefs and the target
+ * build is -ffreestanding, so keep the types self-contained. */
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned long  u32;
+typedef signed char    s8;
+typedef signed short   s16;
+typedef signed long    s32;
 
-typedef uint8_t  u8;
-typedef uint16_t u16;
-typedef uint32_t u32;
-typedef int8_t   s8;
-typedef int16_t  s16;
-typedef int32_t  s32;
+/* 64-bit pairs, used by fixed-point multiply/divide helpers. */
+typedef unsigned long long u64;
+typedef signed long long   s64;
+
+
+typedef u8  vu8;
+typedef u16 vu16;
+typedef u32 vu32;
 
 /* Unaligned access is not supported by the SH-2 bus for these widths;
  * keep MMIO and struct access naturally aligned. */

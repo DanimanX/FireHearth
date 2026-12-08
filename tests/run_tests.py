@@ -392,15 +392,66 @@ class TestCoverage(unittest.TestCase):
             with open(readme, "w") as f:
                 f.write("intro\n<!-- coverage:start -->\nold\n<!-- coverage:end -->\nend\n")
             res = run_tool("coverage.py", "--symbols", symbols, "--src", src,
-                           "--readme", readme, "--update-readme")
+                           "--readme", readme, "--update-readme",
+                           "--report", os.path.join(tmp, "no-report.json"))
             self.assertEqual(res.returncode, 0, res.stderr)
-            self.assertIn("functions : 1/3", res.stdout)
+            self.assertIn("decompiled to C : 1/3 functions", res.stdout)
+            self.assertIn("verified MATCHING: 1 functions", res.stdout)
             with open(readme) as fh:
                 text = fh.read()
-            self.assertIn("25.0% decompiled", text)   # 16 of 64 bytes
+            self.assertIn("25.0% decompiled to C", text)   # 16 of 64 bytes
+            self.assertIn("1 functions verified byte-exact", text)
             self.assertNotIn("old", text)
             self.assertIn("intro", text)
             self.assertIn("NON_MATCHING: 1", text)
+            # NON_MATCHING does not count as decompiled
+            self.assertIn("byte-exact (MATCHING) | 1", text)
+
+    def test_decompiled_state_counts_but_is_not_verified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            symbols = os.path.join(tmp, "symbols.txt")
+            with open(symbols, "w") as f:
+                f.write("0x06004000 f a 0x10\n")
+                f.write("0x06004010 f b 0x30\n")
+            src = os.path.join(tmp, "src")
+            os.makedirs(src)
+            with open(os.path.join(src, "a.c"), "w") as f:
+                f.write("// @func 0x06004000 DECOMPILED\nvoid a(void) {}\n")
+            res = run_tool("coverage.py", "--symbols", symbols, "--src", src,
+                           "--readme", os.path.join(tmp, "nope.md"), "--json",
+                           "--report", os.path.join(tmp, "no-report.json"))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            data = json.loads(res.stdout)
+            self.assertEqual(data["functions_decompiled"], 1)
+            self.assertEqual(data["functions_matched"], 0)
+            self.assertEqual(data["bytes_decompiled"], 0x10)
+            self.assertEqual(data["bytes_matched"], 0)
+
+    def test_unmeasured_matching_claim_is_downgraded(self):
+        """A MATCHING annotation the verifier contradicts must not count."""
+        with tempfile.TemporaryDirectory() as tmp:
+            symbols = os.path.join(tmp, "symbols.txt")
+            with open(symbols, "w") as f:
+                f.write("0x06004000 f a 0x10\n")
+                f.write("0x06004010 f b 0x10\n")
+            src = os.path.join(tmp, "src")
+            os.makedirs(src)
+            with open(os.path.join(src, "a.c"), "w") as f:
+                f.write("// @func 0x06004000 MATCHING\nvoid a(void) {}\n")
+            with open(os.path.join(src, "b.c"), "w") as f:
+                f.write("// @func 0x06004010 MATCHING\nvoid b(void) {}\n")
+            report = os.path.join(tmp, "verify.json")
+            with open(report, "w") as f:
+                json.dump({"verdicts": {"0x06004000": "MATCHING",
+                                        "0x06004010": "DIFFERS"}}, f)
+            res = run_tool("coverage.py", "--symbols", symbols, "--src", src,
+                           "--report", report, "--json",
+                           "--readme", os.path.join(tmp, "nope.md"))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            data = json.loads(res.stdout)
+            self.assertEqual(data["functions_matched"], 1)
+            self.assertEqual(len(data["unproven_matching"]), 1)
+            self.assertTrue(data["report_used"])
 
     def test_empty_project_is_zero_not_broken(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -409,7 +460,8 @@ class TestCoverage(unittest.TestCase):
             src = os.path.join(tmp, "src")
             os.makedirs(src)
             res = run_tool("coverage.py", "--symbols", symbols, "--src", src,
-                           "--readme", os.path.join(tmp, "nope.md"))
+                           "--readme", os.path.join(tmp, "nope.md"),
+                           "--report", os.path.join(tmp, "no-report.json"))
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertIn("0/0", res.stdout)
 

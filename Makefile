@@ -9,7 +9,8 @@
 #   make ghidra      import into Ghidra and export config/symbols.txt
 #   make split       write asm/ listings from config/symbols.txt
 #   make build       compile src/ with the SH-2 toolchain
-#   make verify      byte-diff build output against baserom/<v>/1ST_READ.BIN
+#   make verify      compile src/ for SH-2 and diff every function
+#   make inspect     show one function with literals (ADDR=0x06004000)
 #   make coverage    recompute progress and update README.md
 #   make clean       remove build artifacts and asm/ listings
 #
@@ -37,7 +38,7 @@ SRCS    := $(shell find src -name '*.c' 2>/dev/null | sort)
 OBJS    := $(patsubst src/%.c,build/%.o,$(SRCS))
 
 .PHONY: all help test test-ghidra versions extract check ghidra split \
-        build verify coverage clean
+        build verify inspect coverage clean
 
 all: check
 
@@ -89,14 +90,15 @@ build: $(OBJS)
 	$(SH_OBJCOPY) -O binary build/1ST_READ.elf build/1ST_READ.BIN
 	@echo "built: build/1ST_READ.elf  build/1ST_READ.BIN"
 
-verify: build
-	@if command -v objdiff-cli >/dev/null 2>&1; then \
-	  objdiff-cli diff -p . "$(BIN)" build/1ST_READ.BIN; \
-	else \
-	  echo "objdiff-cli not installed; falling back to a byte diff"; \
-	  cmp -l "$(BIN)" build/1ST_READ.BIN | head -20 || true; \
-	  echo "note: install objdiff (cargo install objdiff-cli) for per-function diffs"; \
-	fi
+verify:
+	@if [ ! -x tools/sh-elf/bin/sh-elf-gcc ]; then \
+	  echo "error: no SH-2 toolchain. Run tools/sh-elf/setup.sh" >&2; exit 2; fi
+	$(PY) tools/verify_func.py --all
+
+# Show one function's disassembly with literals resolved.
+inspect:
+	@test -n "$(ADDR)" || { echo "usage: make inspect ADDR=0x06004000"; exit 2; }
+	$(PY) tools/inspect_func.py $(ADDR)
 
 # ----------------------------------------------------------------- coverage
 coverage:

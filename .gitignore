@@ -55,3 +55,12 @@ asm/*.s
 asm/_bootstrap.s
 asm/pages/
 tests/__pycache__/
+
+# Local SH-2 cross toolchain (fetched by tools/sh-elf/setup.sh, ~100 MB)
+tools/sh-elf/bin/
+tools/sh-elf/libexec/
+tools/sh-elf/lib-gcc/
+tools/sh-elf/sysroot/
+
+# Ghidra decompiler dumps (derived from the game binary)
+work/decomp/
