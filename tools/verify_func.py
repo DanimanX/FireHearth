@@ -35,6 +35,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -80,6 +81,9 @@ CC1 = os.path.join(ROOT, "tools", "cc1", "bin", "cc1")
 # Optimisation flags for the original compiler. -fomit-frame-pointer is what
 # the shipping code uses (no r14 frame in the prologues).
 CC1_OPT = ["-quiet", "-O2", "-fomit-frame-pointer", "-m2", "-mb"]
+# SHC flags for the verifier: the combination the calibration matrix found
+# closest to the retail code shape (see docs/TOOLCHAIN.md).
+SHC_FLAGS = ["-optimize=1", "-speed"]
 # Sources that only compiled after disabling the buggy scheduler pass.
 _CC1_DEGRADED: set[str] = set()
 
@@ -96,8 +100,19 @@ def compile_file(src: str, outdir: str,
     frontend="cygnus" the original 1996 cc1: preprocess with the modern
                       driver, compile with cygnus-2.7-96q3, assemble with
                       the modern binutils.
+    frontend="shc"    Hitachi SHC through wine (tools/shc/cc.py), which
+                      assembles with its own back end and hands back an ELF
+                      object via elfcnv.
     """
     obj = os.path.join(outdir, os.path.basename(src) + ".o")
+    if frontend == "shc":
+        sys.path.insert(0, os.path.join(ROOT, "tools", "shc"))
+        import cc as shc_cc
+        try:
+            shc_cc.build(src, obj, SHC_FLAGS)
+        except shc_cc.ShcError as exc:
+            return False, obj, str(exc)
+        return True, obj, ""
     if frontend == "gcc":
         proc = subprocess.run([tool("sh-elf-gcc"), *CFLAGS, "-c", src, "-o", obj],
                               capture_output=True, text=True, env=env())
@@ -321,7 +336,14 @@ def verify_one(src: str, addr: int, name: str, size: int, binary: bytes,
         return seq
 
     raw_a = disassemble(orig, addr)
-    raw_b = disassemble_objdump(obj, off, csize) or disassemble(ours, base)
+    if frontend == "shc":
+        # elfcnv 1.0D writes a *little-endian* ELF container around
+        # big-endian SH-2 code (EI_DATA=1, e_machine=0x2A), so objdump
+        # decodes every word backwards (`not r6,r3` for `67 63`).
+        # Capstone in big-endian mode reads the same bytes correctly.
+        raw_b = disassemble(ours, base)
+    else:
+        raw_b = disassemble_objdump(obj, off, csize) or disassemble(ours, base)
     a = normalise_insns(trim(list(raw_a)))
     b = normalise_insns(trim(list(raw_b)))
     raw_a, raw_b = a, b
@@ -390,9 +412,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--symbols", default=os.path.join(ROOT, "config", "symbols.txt"))
     ap.add_argument("--base", default=hex(DEFAULT_BASE))
     ap.add_argument("--json", action="store_true")
-    ap.add_argument("--frontend", choices=("gcc", "cygnus"), default="gcc",
+    ap.add_argument("--frontend", choices=("gcc", "cygnus", "shc"),
+                    default="gcc",
                     help="gcc = modern sh-elf-gcc (default); "
-                         "cygnus = original 1996 cc1 (tools/cc1/setup.sh)")
+                         "cygnus = original 1996 cc1 (tools/cc1/setup.sh); "
+                         "shc = Hitachi SHC under wine (tools/shc/setup.sh)")
     ap.add_argument("--report", default=None,
                     help="write a machine-readable verdict map here "
                          "(consumed by tools/coverage.py)")
@@ -419,6 +443,16 @@ def main(argv: list[str] | None = None) -> int:
         print("error: the original compiler is not installed. Run "
               "tools/cc1/setup.sh", file=sys.stderr)
         return 2
+    if args.frontend == "shc":
+        shc_exe = os.path.join(ROOT, "tools", "shc", "bin", "shc.exe")
+        if not os.path.exists(shc_exe):
+            print("error: SHC is not installed. Run tools/shc/setup.sh",
+                  file=sys.stderr,)
+            return 2
+        if not (shutil.which("wine") or shutil.which("wine32")):
+            print("error: no wine on this host; SHC ships as a 32-bit "
+                  "Windows PE (see docs/TOOLCHAIN.md)", file=sys.stderr)
+            return 2
 
     symbols = load_symbols(args.symbols)
     index = index_sources(paths)

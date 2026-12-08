@@ -26,25 +26,29 @@ in **Ghidra 12.1.4** (`SuperH:BE:32:SH-2`) feeding an iterative
 matching-decompilation loop, with every recovered function compiled back to
 SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 
-> **Status: 5.0% decompiled to C.** Ghidra recovers **1 285 functions**
-> (`200 766` code bytes) in the USA executable; **389** of them are written as
-> C in `src/`, compiled for SH-2 and diffed against the original. **9** are
-> byte-identical, which is the only verdict that proves equivalence.
+> **Status: 5.2% decompiled to C · 24 functions verified byte-exact.** Ghidra
+> recovers **1 285 functions** (`200 766` code bytes) in the USA executable;
+> **394** of them are written as C in `src/` and diffed against the original.
+> **24** are byte-identical, which is the only verdict that proves
+> equivalence. **16 of those 24** are reproduced only by Sega's own
+> compiler.
 >
-> Sega's 1996 compiler **is** available now: `GNU C version cygnus-2.7-96q3
-> SOA-960904` is reconstructed and verified upstream, and this repository
-> fetches or builds it (`tools/cc1/`). Diffing against it still yields the
-> same 9 byte-identical functions, because
-> [measured code shape](docs/TOOLCHAIN.md#which-compiler-built-this-game)
-> says this title was built with **Hitachi SHC**, not GNU C: the binary
-> loads literals into `r3` 36% of the time where both GNU compilers use
-> `r1` ~75% of the time, and fills 81% of `rts` delay slots against 51%.
+> **The Saturn-era compiler now runs here.** Hitachi **SHC 5.0r32** (1998,
+> 32-bit Windows PE) executes under `wine` on this x86-64 host, driven by
+> `tools/shc/cc.py`; `make verify SHC=1` puts it through the project's
+> verifier. Measured against 9 byte-identical functions for *both* GNU
+> compilers, SHC reaches **24** and fills **73%** of `rts` delay slots where
+> retail fills 81% and the GNU compilers 51%. That settles the compiler
+> question this repository was built to answer:
+> [the title was built with SHC, not GNU C](docs/TOOLCHAIN.md#which-compiler-built-this-game).
 >
-> SHC ships as 32-bit Windows PE. On an **x86-64 host** it runs natively
-> under wine32 — `tools/shc/setup.sh` then `python3 tools/calibrate.py
-> --matrix`. On this ARM host every emulation route was tried and failed;
-> the measurements are in
-> [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md#on-an-aarch64-host-what-this-machine-could-not-do).
+> The remaining gap is translation-unit layout, not flags: SHC shares one
+> literal pool per unit, so a function compiled alone carries a different
+> `mov.l @(disp,pc)` displacement than it does inside the retail build
+> ([measured example](docs/TOOLCHAIN.md#what-still-does-not-match-and-why-it-is-the-pool)).
+>
+> Cygnus `2.7-96q3` — the genuine November 1996 Sega DTS compiler — is also
+> fetched and runnable (`tools/cc1/`), and remains useful as a second opinion.
 >
 > No game binary is in the repository: `baserom/` is git-ignored by
 > construction. Supply your own dump and see
@@ -53,19 +57,22 @@ SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 <!-- coverage:start -->
 ### Decompilation progress — Magic Knight Rayearth
 
-**5.2% decompiled to C · 9 functions verified byte-exact**
+**5.2% decompiled to C · 24 functions verified byte-exact**
 
 `##......................................`
 
 | | functions | code bytes | % of code in functions |
 |---|---:|---:|---:|
 | Decompiled to C | 394 / 1285 | 10354 / 200766 | **5.2%** |
-| …of which byte-exact (MATCHING) | 9 | 40 | 0.0% |
+| …of which byte-exact (MATCHING) | 24 | 276 | 0.1% |
 | **Remaining** | 891 | 190412 | **94.8%** |
 
 NON_MATCHING: 12.
 
-Verifier: 9 byte-identical · 154 need review (DIFFERS) · 0 errors.
+> 1 function(s) are marked `MATCHING` but the verifier measured otherwise;
+> they are counted as unverified.
+
+Verifier: 24 byte-identical · 26 need review (DIFFERS) · 177 errors.
 <!-- coverage:end -->
 
 ---
@@ -162,12 +169,15 @@ make split
 # 5. Decompile in src/, then track progress
 make coverage
 
-# Optional: diff with Sega's original 1996 compiler instead of modern gcc
-tools/cc1/setup.sh           # or tools/cc1/build_native.sh
-make verify CC1=1
+# Optional: diff with the compilers the game was actually built with
+tools/shc/setup.sh           # Hitachi SHC 5.0r32 (needs wine; x86-64 host)
+tools/shc/setup.sh --check   # probes: does a 32-bit PE run here?
+make verify SHC=1            # 24 byte-identical functions
 
-# Optional: the SHC route (x86-64 host; on ARM see docs/TOOLCHAIN.md)
-tools/shc/setup.sh
+tools/cc1/setup.sh           # or: Sega's Cygnus 2.7-96q3, the 1996 DTS compiler
+make verify CC1=1            # 9 byte-identical functions
+
+# How close is each compiler, over the whole tree?
 python3 tools/calibrate.py --matrix
 ```
 
@@ -175,13 +185,25 @@ python3 tools/calibrate.py --matrix
 
 ## Toolchain
 
-Matching output requires the compiler the game was built with (Cygnus
-`2.7-96Q3` `sh-elf-gcc` or Hitachi `SHC 5.0/5.1`), which this repository
-does **not** ship. See [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md) for the
-matching rules (delay slots, literal pools, SHC temp-register allocation)
-and how to point the build at a locally installed compiler
-(`SH_CC=/path/to/sh-elf-gcc`). A modern `sh-elf-gcc` is enough for readable
-(non-matching) builds.
+Matching output requires the compiler the game was built with, and the
+measurements point at **Hitachi SHC 5.0r32** — see
+[`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md). This repository does not ship the
+compiler binaries; it fetches and verifies them:
+
+| Tool | Fetched by | Runs as | Byte-identical |
+|---|---|---|---|
+| Hitachi SHC `5.0r32` | `tools/shc/setup.sh` | 32-bit Windows PE under `wine` | **24/406** |
+| Cygnus `2.7-96q3` (Sega DTS, Nov 1996) | `tools/cc1/setup.sh` | native x86-64 ELF | 9/406 |
+| modern `sh-elf-gcc 13.3.0` | `tools/sh-elf/setup.sh` | native | 9/406 |
+
+The SH toolchain is unpacked from pinned Debian packages with `ar` + `tar`,
+so it installs without root on Debian, Arch, Fedora or anything else with
+`curl`. A modern `sh-elf-gcc` alone is enough for readable (non-matching)
+builds; `SH_CC=/path/to/sh-elf-gcc` points `make build` at any other one.
+
+Known limit: SHC compiles 226 of the 406 files into objects that
+`elfcnv.exe` can convert, so 177 have no byte verdict yet
+([why](docs/TOOLCHAIN.md#sysrof--elf-elfcnvexes-three-quirks)).
 
 ## Repository language
 

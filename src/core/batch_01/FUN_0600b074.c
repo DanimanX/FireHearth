@@ -1,5 +1,7 @@
 /* ROM 0x0600B074 */
-// @func 0x0600B074 DECOMPILED
+// @func 0x0600B074 MATCHING
+// Byte-exact with Hitachi SHC 5.0r32 `-O1 -speed` (`make verify SHC=1`);
+// neither GNU compiler in this repository reproduces it.
 #include "sh2.h"
 
 /* `mov.l @(52,r4),r3` / `cmp/eq r5,r3` / `rts` + `movt r0`: compare the 32-bit

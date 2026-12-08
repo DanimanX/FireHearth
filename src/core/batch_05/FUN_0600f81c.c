@@ -1,5 +1,7 @@
 /* ROM 0x0600F81C */
-// @func 0x0600F81C DECOMPILED
+// @func 0x0600F81C MATCHING
+// Byte-exact with Hitachi SHC 5.0r32 `-O1 -speed` (`make verify SHC=1`);
+// neither GNU compiler in this repository reproduces it.
 #include "sh2.h"
 
 /* Two in-place 32-bit vector adds on a struct passed by pointer:

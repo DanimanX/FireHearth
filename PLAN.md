@@ -24,10 +24,12 @@ binary, with a dynamic oracle where it helps.
 | MAME | Available | 0.276, `saturn` driver (`sega/saturn.cpp`) + required BIOS |
 | PyGhidra | Available | project venv at `tools/.venv` (pyghidra 3.2.0, capstone 5.0.9, py7zr) |
 | Game dumps (USA, Japan, Undub) | **Present and verified** | `baserom/*.7z` → extracted to `baserom/<version>/`; all three hash-check (Gate 1) |
-| SH toolchain | **Partial** | modern `sh-elf-gcc 13.3.0` via `tools/sh-elf/setup.sh`; the original Cygnus/SHC is **absent** (§6) |
+| SH-2 toolchain | **Available** | modern `sh-elf-gcc 13.3.0` + binutils 2.44 via `tools/sh-elf/setup.sh` (portable: unpacks the pinned Debian packages with `ar`+`tar` on hosts without dpkg) |
+| Wine | **Available, 32-bit PE runs** | `wine 11.23` (Arch, WoW64-only: no `wine32`, no i386 multiarch) — probed, not guessed, by `tools/shc/setup.sh --check` |
+| Original Sega compilers | **Both available** | Cygnus `2.7-96q3` (`tools/cc1/`) **and** Hitachi SHC `5.0r32` (`tools/shc/`, run via `tools/shc/cc.py`) — §6 decision now settled: **SHC** |
 | `objdiff` / `asm-differ` | Not installed | `make verify` uses its own comparator and says so |
 
-**Gate 0:** `make test` green with no game data. ✅ (30 tests, 2026-12-08)
+**Gate 0:** `make test` green with no game data. ✅ (36 tests, 2026-12-08; includes a real SHC compile through wine)
 and `make test-ghidra` (SH-2 import + Saturn map + symbol export). ✅
 
 ---
@@ -152,15 +154,22 @@ Cycle per function, smallest first (leaves before callers):
    or `DECOMPILED` (real C, different codegen) / `NON_MATCHING` (stub or
    known-wrong body, does not count as progress).
 
-**Progress (2026-12-08):** 389 / 1 285 functions written as C
-(10 104 / 200 766 code bytes, **5.0 %**), 9 byte-identical. Work was split
-into 16 batches of the smallest functions; each batch lives in its own
+**Progress (2026-12-08):** 394 / 1 285 functions written as C
+(10 354 / 200 766 code bytes, **5.2 %**), **24 byte-identical**. Work was
+split into 16 batches of the smallest functions; each batch lives in its own
 `src/core/batch_NN/` directory so parallel workers never collide.
 
-**Gate 4 (per batch):** ✅ All 16 batches complete. `tools/verify_func.py`
-reports **0 ERROR** across the tree (every file compiles and defines its
-symbol); 3 addresses are documented `NON_MATCHING` stubs where the symbol
-table split a routine across entries.
+The 24 byte-identical functions are what running the real compiler bought:
+with `sh-elf-gcc 13` or Cygnus `2.7-96q3` the count is 9, with Hitachi
+`SHC 5.0r32` it is 24 — 16 of them reproduced by no GNU compiler, and one
+(`0x060BAB54`) reproduced only by GNU. Each of the 16 carries the evidence in
+its file header.
+
+**Gate 4 (per batch):** ✅ All 16 batches complete, every file compiles with
+the GNU front end (**0 ERROR** there); 3 addresses are documented
+`NON_MATCHING` stubs where the symbol table split a routine across entries.
+Against SHC the same tree shows 177 `ERROR` — not source errors, but objects
+`elfcnv.exe` refuses to convert (see `docs/TOOLCHAIN.md`).
 
 ---
 
@@ -192,19 +201,32 @@ not measure is downgraded automatically instead of being trusted.
 
 ## 6. Open decisions
 
-1. **Matching toolchain** (blocks byte-exact verification):
-   - (a) locate/install Cygnus `2.7-96Q3` (`sh-elf-gcc`) — most likely for
-     a 1995 Sega title;
-   - (b) Hitachi `SHC 5.0/5.1` — common in Japanese third-party titles;
-   - (c) stay on modern `sh-elf-gcc` for readable decompilation and defer
-     matching.
-   The choice is settled by comparing the prologue and literal pools of a
-   known function (the entry, for instance) against the binary.
-2. **Target region/version** — settled 2026-12-08: decompile **`usa`**,
+1. ~~**Matching toolchain**~~ — **settled 2026-12-08: Hitachi SHC 5.0r32.**
+   Measured on the whole tree (`make verify SHC=1`): 24 byte-identical
+   functions versus 9 for Cygnus `2.7-96q3` *and* 9 for `sh-elf-gcc 13`;
+   16 of the 24 are reproduced by no GNU compiler at all. Code shape agrees:
+   `rts` delay slots 73% (retail 81%, GNU 51%), literal loads into `r3` 28%
+   (retail 36%, GNU ~10%, where `r1` dominates). Details in
+   `docs/TOOLCHAIN.md#which-compiler-built-this-game`.
+   Still open within (b): **which SHC release**, 5.0r32 or a 5.1x —
+   `tools/version_signatures.py` finds no compiler marker in the image, so
+   this needs a positive hash match on a linked SGL object, not a guess.
+2. **Translation-unit grouping** (now the main blocker for byte-exact work).
+   SHC pools literals per TU, so a function compiled alone carries a
+   different `mov.l @(disp,pc)` displacement than in the retail build
+   (measured on `0x06006036`: `@(0xA0,pc)` retail versus `@(0x4,pc)` alone).
+   Recovering the original file boundaries — by running the pool addresses
+   of each region backwards — is the next real step.
+3. **`elfcnv.exe` coverage**: 177 of 406 source files compile with SHC but
+   cannot be converted to ELF (`Unknown relocation type`), so no byte verdict
+   is possible for them. Options: link TUs with SHC's own `LNK.EXE` into an
+   absolute module, or compare SHC's `-code=asmcode` text against the
+   disassembly (weaker evidence; must never be reported as `MATCHING`).
+4. **Target region/version** — settled 2026-12-08: decompile **`usa`**,
    which is the same executable as the undub (JP voices, EN text). `japan`
    stays as a separate target, only if localization is being compared; it
    would need its own `config/symbols.txt`.
-3. **Scope**: only `1ST_READ.BIN`, or also overlays/modules loaded into RAM?
+5. **Scope**: only `1ST_READ.BIN`, or also overlays/modules loaded into RAM?
    Overlays require capturing them at runtime (Phase 5).
 
 ---

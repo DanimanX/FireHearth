@@ -485,5 +485,65 @@ class TestCoverage(unittest.TestCase):
             self.assertIn("0/0", res.stdout)
 
 
+class TestShcDriver(unittest.TestCase):
+    """The SHC adapter: source rewrites, path mapping, and one real compile."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(ROOT, "tools", "shc"))
+        import cc
+        cls.cc = cc
+
+    def test_sanitize_strips_inline_and_long_long(self):
+        text, found = self.cc.sanitize(
+            "static inline int f(void) { return 0; }\n"
+            "typedef unsigned long long u64;\n")
+        self.assertIn("static int f(void)", text)
+        self.assertIn("typedef unsigned long u64;", text)
+        self.assertNotIn("inline", text)
+        self.assertNotIn("long long", text)
+        self.assertEqual(len(found), 2)
+
+    def test_sanitize_leaves_plain_c_alone(self):
+        src = "typedef unsigned long u32;\nint f(u32 a) { return a; }\n"
+        text, found = self.cc.sanitize(src)
+        self.assertEqual(text, src)
+        self.assertEqual(found, [])
+
+    def test_winepath_maps_to_z_drive(self):
+        self.assertEqual(self.cc.winepath("/tmp/x.c"), "Z:\\tmp\\x.c")
+
+    @unittest.skipUnless(
+        os.path.exists(os.path.join(ROOT, "tools", "shc", "bin", "shc.exe")),
+        "SHC not fetched (tools/shc/setup.sh)")
+    def test_shc_reproduces_retail_bytes(self):
+        """SHC's own bytes for 0x06005410 must equal the retail encoding.
+
+        `mov #0,r3` / `rts` / `mov.l r3,@r4` -- the store sits in the delay
+        slot, which is the shape no GNU compiler in this repo produces.
+        """
+        import shutil
+        if not (shutil.which("wine") or shutil.which("wine32")):
+            self.skipTest("no wine on this host")
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "f.c")
+            with open(src, "w") as f:
+                f.write("void f(unsigned long *p) { *p = 0; }\n")
+            obj = os.path.join(tmp, "f.o")
+            try:
+                self.cc.build(src, obj, ["-optimize=1", "-speed"])
+            except self.cc.ShcError as exc:
+                self.skipTest("SHC cannot run here: %s" % exc)
+            objcopy = os.path.join(ROOT, "tools", "sh-elf", "bin",
+                                   "sh-elf-objcopy")
+            if not os.path.exists(objcopy):
+                self.skipTest("sh-elf-objcopy missing")
+            raw = os.path.join(tmp, "f.bin")
+            subprocess.run([objcopy, "-O", "binary", "--only-section=.text",
+                            obj, raw], check=True, capture_output=True)
+            with open(raw, "rb") as fh:
+                self.assertEqual(fh.read(), bytes.fromhex("e300000b2432"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

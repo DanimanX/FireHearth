@@ -26,8 +26,12 @@ LIBC_URL="http://deb.debian.org/debian/pool/main/g/glibc/$LIBC_DEB"
 if [[ "${1:-}" == "--check" ]]; then
   ok=1
   [[ -x "$HERE/bin/cc1-native64" ]] || { echo "missing: cc1-native64"; ok=0; }
-  [[ -x "$HERE/bin/qemu-x86_64"   ]] || { echo "missing: qemu-x86_64"; ok=0; }
-  [[ -d "$HERE/x86root/usr"       ]] || { echo "missing: x86-64 glibc sysroot"; ok=0; }
+  # The sysroot and the emulator are only needed off x86-64: on an x86-64
+  # host cc1-native64 is an ELF this machine runs directly.
+  if [[ "$(uname -m)" != "x86_64" ]]; then
+    [[ -x "$HERE/bin/qemu-x86_64" ]] || { echo "missing: qemu-x86_64"; ok=0; }
+    [[ -d "$HERE/x86root/usr"     ]] || { echo "missing: x86-64 glibc sysroot"; ok=0; }
+  fi
   if [[ "$ok" == "1" ]]; then
     echo "compiler present:"
     "$HERE/bin/cc1" -quiet -O2 -m2 -mb /dev/null -o /dev/null 2>&1 | head -3
@@ -53,12 +57,22 @@ echo "checksum OK ($CC1_SHA)"
 tar xzf "$tmp/cc1.tar.gz" -C "$HERE/bin"
 chmod +x "$HERE/bin/cc1-native64"
 
-echo "== x86-64 glibc (execution only) =="
-curl -sSL --max-time 300 -o "$tmp/libc6.deb" "$LIBC_URL"
-dpkg-deb -x "$tmp/libc6.deb" "$tmp/libc"
-cp -a "$tmp/libc/usr" "$HERE/x86root/usr"
-ln -sfn usr/lib   "$HERE/x86root/lib"
-ln -sfn usr/lib64 "$HERE/x86root/lib64"
+host_arch_now="$(uname -m)"
+if [[ "$host_arch_now" == "x86_64" ]]; then
+  echo "== x86-64 glibc: not needed, this host runs cc1-native64 directly =="
+else
+  echo "== x86-64 glibc (execution only, for qemu-user) =="
+  curl -sSL --max-time 300 -o "$tmp/libc6.deb" "$LIBC_URL"
+  if command -v dpkg-deb >/dev/null 2>&1; then
+    dpkg-deb -x "$tmp/libc6.deb" "$tmp/libc"
+  else
+    ( cd "$tmp" && ar p libc6.deb data.tar.xz > data.tar.xz && \
+      mkdir -p libc && tar -xJf data.tar.xz -C libc )
+  fi
+  cp -a "$tmp/libc/usr" "$HERE/x86root/usr"
+  ln -sfn usr/lib   "$HERE/x86root/lib"
+  ln -sfn usr/lib64 "$HERE/x86root/lib64"
+fi
 
 echo "== qemu-user (x86-64 on this host) =="
 host_arch="$(uname -m)"

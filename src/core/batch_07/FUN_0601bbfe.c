@@ -1,5 +1,7 @@
 /* ROM 0x0601BBFE */
-// @func 0x0601BBFE DECOMPILED
+// @func 0x0601BBFE MATCHING
+// Byte-exact with Hitachi SHC 5.0r32 `-O1 -speed` (`make verify SHC=1`);
+// neither GNU compiler in this repository reproduces it.
 #include "sh2.h"
 
 /* Mirror of FUN_0601bb9e for the positive side, using `cmp/pl` (strictly

@@ -14,7 +14,8 @@
 #   make split       write asm/ listings from config/symbols.txt
 #   make build       compile src/ with the SH-2 toolchain
 #   make verify      compile src/ for SH-2 and diff every function
-#                    (CC1=1 uses the original 1996 compiler, not modern gcc)
+#                    (CC1=1 uses the original 1996 compiler, SHC=1 uses
+#                    Hitachi SHC under wine, otherwise modern gcc)
 #   make inspect     show one function with literals (ADDR=0x06004000)
 #   make coverage    recompute progress and update README.md
 #   make clean       remove build artifacts and asm/ listings
@@ -101,8 +102,10 @@ verify:
 	  echo "error: no SH-2 toolchain. Run tools/sh-elf/setup.sh" >&2; exit 2; fi
 ifeq ($(CC1),1)
 	$(PY) tools/verify_func.py --all --frontend cygnus --report work/verify_cygnus.json
+else ifeq ($(SHC),1)
+	$(PY) tools/verify_func.py --all --frontend shc --report work/verify_shc.json
 else
-	$(PY) tools/verify_func.py --all
+	$(PY) tools/verify_func.py --all --report work/verify.json
 endif
 
 # Which compiler produced the retail binary? Measures code shape.
@@ -127,8 +130,13 @@ inspect:
 	$(PY) tools/inspect_func.py $(ADDR)
 
 # ----------------------------------------------------------------- coverage
+# REPORT selects which verification report the coverage numbers trust.
+# Prefer the SHC run (make verify SHC=1) when it exists: it is the strongest
+# oracle available, and the one 16 current MATCHING annotations rest on.
+REPORT ?= $(or $(wildcard work/verify_shc.json),work/verify.json)
+
 coverage:
-	$(PY) tools/coverage.py --update-readme
+	$(PY) tools/coverage.py --update-readme --report $(REPORT)
 
 clean:
 	rm -rf build/*.o build/*.elf build/*.BIN build/*.map

@@ -8,11 +8,19 @@
 # SHC ships as 32-bit Windows PE executables (shc.exe, shcgen.exe, shcasm.exe,
 # asmsh.exe). They are NOT ELF and cannot be run directly on Linux.
 #
-# On x86_64 the story is simple: install wine32 and everything runs natively.
-#     sudo dpkg --add-architecture i386 && sudo apt update
-#     sudo apt install wine32:i386
+# On x86_64 the story is simple: wine runs the PE, and this host does not
+# even need the old i386 loader -- modern wine (>= 8.x) executes 32-bit PE
+# through WoW64 with only the x86_64 package installed:
+#     Arch:   sudo pacman -S wine
+#     Debian: sudo dpkg --add-architecture i386 && sudo apt update
+#             sudo apt install wine32:i386
 #     tools/shc/setup.sh
-#     tools/bin/shc.sh --check
+#     tools/shc/cc.py --help
+#
+# The check below is a probe, not a path lookup: older versions of this script
+# looked for /usr/lib/i386-linux-gnu/wine and reported "wine32 MISSING" on
+# hosts where 32-bit PE execution worked perfectly well (measured on wine
+# 11.23 / Arch, 2026-12-08).
 #
 # On aarch64 the PE must be emulated. qemu-user cannot do it (wine's loader
 # re-executes itself and reads /proc/self/exe), and wine's WoW64 path fails
@@ -24,10 +32,19 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 DEST="$HERE/bin"
+PREFIX="${SHC_PREFIX:-$ROOT/tools/.wine}"
 VERSION="${SHC_VERSION:-shc-v5.0r32}"
 URL="https://github.com/decompme/compilers/releases/download/compilers/$VERSION.tar.gz"
 # sha256 of the upstream release asset, measured 2026-12-08
 SHA256="21f26227e48a2c9325f0aaf954e569b29db8db1dd1174aff32623017d713fdf5"
+
+# Can this host execute a 32-bit Windows PE? Run one and look at the answer.
+wine32_probe() {
+    local out
+    out="$(WINEPREFIX="$PREFIX" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" \
+           timeout 180 wine cmd /c 'echo wine32-ok' 2>/dev/null </dev/null)" || return 1
+    [[ "$out" == *wine32-ok* ]]
+}
 
 report() {
     echo "host arch    : $(uname -m)"
@@ -37,32 +54,20 @@ report() {
         echo "shc.exe      : missing (run without --check)"
     fi
     local rc=0
-    if [[ "$(uname -m)" == "x86_64" ]]; then
-        if command -v wine >/dev/null 2>&1; then
-            echo "runtime      : wine $(wine --version 2>/dev/null | head -1)"
-            if wine --version 2>/dev/null | grep -q .; then
-                # A 32-bit PE needs the i386 wine loader.
-                if [[ -e /usr/lib/i386-linux-gnu/wine/i386-windows/kernel32.dll ]] ||
-                   [[ -e /usr/lib/wine/wine ]]; then
-                    echo "wine32       : present"
-                else
-                    echo "wine32       : MISSING -> sudo apt install wine32:i386"
-                    rc=1
-                fi
-            fi
+    if command -v wine >/dev/null 2>&1; then
+        echo "runtime      : $(wine --version 2>/dev/null | head -1)"
+        if wine32_probe; then
+            echo "32-bit PE    : runs (probe: wine cmd /c echo)"
         else
-            echo "runtime      : MISSING -> sudo apt install wine32:i386"
+            echo "32-bit PE    : FAILS -> this wine cannot start a 32-bit PE."
+            echo "               Debian/Ubuntu: sudo dpkg --add-architecture i386"
+            echo "                              sudo apt install wine32:i386"
+            echo "               Arch:         sudo pacman -S wine (WoW64 build)"
             rc=1
         fi
     else
-        if command -v box64 >/dev/null 2>&1 && [[ -x "$ROOT/tools/wine/wine64" ]]; then
-            echo "runtime      : box64 + wine64 (experimental)"
-        else
-            echo "runtime      : none. This host is $(uname -m); SHC needs an"
-            echo "               x86 host or a working box64+wine setup."
-            echo "               See docs/TOOLCHAIN.md."
-            rc=1
-        fi
+        echo "runtime      : MISSING -> install wine (see docs/TOOLCHAIN.md)"
+        rc=1
     fi
     return "$rc"
 }

@@ -1,5 +1,7 @@
 /* ROM 0x0600AFEC */
-// @func 0x0600AFEC DECOMPILED
+// @func 0x0600AFEC MATCHING
+// Byte-exact with Hitachi SHC 5.0r32 `-O1 -speed` (`make verify SHC=1`);
+// neither GNU compiler in this repository reproduces it.
 #include "sh2.h"
 
 /* Indexed 32-bit load: r5 is sign extended from a halfword, shifted left by

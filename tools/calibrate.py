@@ -27,6 +27,8 @@ import collections
 import glob
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -74,9 +76,10 @@ u32  c_call_ret(void) { return getter() + 1; }
 
 
 SHC_MATRIX = [
-    ("shc -O1 -speed", ["-cpu=sh2", "-endian=big", "-optimize=1", "-speed"]),
-    ("shc -O1 -size",  ["-cpu=sh2", "-endian=big", "-optimize=1", "-size"]),
-    ("shc -O0",        ["-cpu=sh2", "-endian=big", "-optimize=0"]),
+    # cc.py supplies -cpu=sh2 -endian=big itself; these are the real knobs.
+    ("shc -O1 -speed", ["-optimize=1", "-speed"]),
+    ("shc -O1 -size",  ["-optimize=1", "-size"]),
+    ("shc -O0",        ["-optimize=0"]),
 ]
 
 
@@ -85,8 +88,8 @@ def build(compiler: str, outdir: str) -> str:
     src = os.path.join(outdir, "corpus.c")
     with open(src, "w") as f:
         f.write(CORPUS)
-    obj = os.path.join(outdir, "corpus.o")
-    ok, obj, err = V.compile_file(src, outdir, compiler)
+    flags = SHC_MATRIX[0][1] if compiler == "shc" else []
+    ok, obj, err = compile_with(compiler, flags, src, outdir)
     if not ok:
         raise SystemExit("%s failed:\n%s" % (compiler, err))
     return obj
@@ -108,40 +111,65 @@ def analyse_object(obj: str) -> dict:
 
 
 def shc_available() -> bool:
-    exe = os.path.join(ROOT, "tools", "bin", "shc.sh")
-    if not (os.path.exists(exe) and os.access(exe, os.X_OK)):
+    """True when SHC and the runtime that executes its 32-bit PE are present."""
+    cc = os.path.join(ROOT, "tools", "shc", "cc.py")
+    exe = os.path.join(ROOT, "tools", "shc", "bin", "shc.exe")
+    if not (os.path.exists(cc) and os.path.exists(exe)):
         return False
-    proc = subprocess.run([exe, "--check"], capture_output=True, text=True)
-    return proc.returncode == 0
+    for runner in ("wine", "wine32"):
+        if shutil.which(runner):
+            return True
+    return False
 
 
 def compile_with(compiler: str, flags: list[str], src: str,
                  outdir: str) -> tuple[bool, str, str]:
     """Compile one file with a named compiler/flag set into an object."""
     if compiler == "shc":
-        asm = os.path.join(outdir, os.path.basename(src) + ".s")
-        shc = os.path.join(ROOT, "tools", "bin", "shc.sh")
-        # SHC wants a Windows-style path for -object; the wrapper translates.
-        proc = subprocess.run([shc, *flags, "-object=" + asm, src],
-                              capture_output=True, text=True)
-        if proc.returncode != 0 or not os.path.exists(asm):
-            return False, "", (proc.stderr or proc.stdout or "").strip()
+        # cc.py preprocesses, runs shc.exe and converts SYSROF -> ELF; the
+        # object it returns already holds SHC's own assembled bytes.
+        shc = os.path.join(ROOT, "tools", "shc", "cc.py")
         obj = os.path.join(outdir, os.path.basename(src) + ".o")
-        proc = subprocess.run([V.tool("sh-elf-as"), "-o", obj, asm],
-                              capture_output=True, text=True, env=V.env())
-        return (proc.returncode == 0), obj, (proc.stderr or "").strip()
+        proc = subprocess.run([sys.executable, shc, *flags, src, "-o", obj],
+                              capture_output=True, text=True)
+        if proc.returncode != 0 or not os.path.exists(obj):
+            return False, "", (proc.stderr or proc.stdout or "").strip()
+        return True, obj, (proc.stderr or "").strip()
     return V.compile_file(src, outdir, compiler)
+
+
+def _capstone():
+    from capstone import Cs, CS_ARCH_SH, CS_MODE_BIG_ENDIAN, CS_MODE_SH2
+    md = Cs(CS_ARCH_SH, CS_MODE_SH2 | CS_MODE_BIG_ENDIAN)
+    md.skipdata = True
+    return md
+
+
+POOL_DISP = re.compile(r"@\(0x[0-9a-f]+,pc\)")
+
+
+def _insn_stream(data: bytes) -> list[str]:
+    """Instruction text with PC-relative literal displacements masked.
+
+    SHC shares one literal pool per translation unit, so the same function
+    compiled on its own carries a different ``mov.l @(disp,pc)``
+    displacement than it does inside the retail build (measured: the pool
+    word for 0x06006036 sits 0xA0 bytes ahead in the ROM, 4 bytes ahead when
+    the function is compiled alone). Masking the displacement separates
+    "the code is different" from "the pool is elsewhere in the unit".
+    """
+    return [POOL_DISP.sub("@(pc)", (i.mnemonic + " " + i.op_str).strip())
+            for i in _capstone().disasm(data, 0)]
 
 
 def matrix(binary: bytes, symbols: dict, srcs: list[str],
            entries: list[tuple[str, str, list[str]]]) -> list[dict]:
     """Compile the whole tree with each entry and measure against the ROM."""
-    import tempfile
-
     out = []
     for label, compiler, flags in entries:
         row = {"label": label, "compiler": compiler, "functions": 0,
-               "identical": 0, "identical_bytes": 0, "errors": 0,
+               "identical": 0, "identical_bytes": 0, "code_same": 0,
+               "errors": 0,
                "pool_load_dst": {}, "rts_fill": 0.0, "rts_total": 0}
         if compiler == "shc" and not shc_available():
             row["skipped"] = "SHC runtime unavailable (see docs/TOOLCHAIN.md)"
@@ -178,10 +206,11 @@ def matrix(binary: bytes, symbols: dict, srcs: list[str],
                     if our == orig:
                         row["identical"] += 1
                         row["identical_bytes"] += len(orig)
+                    orig_insns = _insn_stream(orig)
+                    if _insn_stream(our)[:len(orig_insns)] == orig_insns:
+                        row["code_same"] += 1
                     # register + delay-slot habits of the produced code
-                    from capstone import Cs, CS_ARCH_SH, CS_MODE_BIG_ENDIAN, CS_MODE_SH2
-                    md = Cs(CS_ARCH_SH, CS_MODE_SH2 | CS_MODE_BIG_ENDIAN)
-                    md.skipdata = True
+                    md = _capstone()
                     insns = list(md.disasm(our, 0))
                     for i, ins in enumerate(insns):
                         if ins.mnemonic == "mov.l":
@@ -201,9 +230,11 @@ def matrix(binary: bytes, symbols: dict, srcs: list[str],
         row["rts_total"] = rts_total
         row["rts_fill"] = round(100.0 * rts_filled / rts_total, 1) if rts_total else 0.0
         out.append(row)
-        print("  %-16s %3d/%3d identical, pool->%s, rts fill %.0f%%"
+        print("  %-16s %3d/%3d identical (%3d same code), pool->%s, "
+              "rts fill %.0f%%"
               % (label, row["identical"], row["functions"],
-                 row["pool_load_dst"], row["rts_fill"]), flush=True)
+                 row["code_same"], row["pool_load_dst"], row["rts_fill"]),
+              flush=True)
     return out
 
 
@@ -276,14 +307,15 @@ def run_matrix(args) -> int:
     retail = fingerprint.analyse(binary, [(a, "", s) for a, s in funcs],
                                  len(funcs))
     print()
-    print("%-18s %-14s %-10s %s" % ("compiler", "identical", "rts fill", "pool loads"))
+    print("%-18s %-11s %-7s %-9s %s" % ("compiler", "identical", "samecode",
+                                        "rts fill", "pool loads"))
     for r in rows:
         if r.get("skipped"):
             print("%-18s %s" % (r["label"], r["skipped"]))
             continue
-        print("%-18s %3d/%-10d %-10.0f%% %s"
-              % (r["label"], r["identical"], r["functions"], r["rts_fill"],
-                 r["pool_load_dst"]))
+        print("%-18s %3d/%-6d %3d %8.0f%%  %s"
+              % (r["label"], r["identical"], r["functions"], r["code_same"],
+                 r["rts_fill"], r["pool_load_dst"]))
     print("%-18s %-14s %-10.0f%% %s" % ("RETAIL BINARY", "-",
                                         retail["delay_slot_fill_pct"],
                                         retail["pool_load_dst_pct"]))
