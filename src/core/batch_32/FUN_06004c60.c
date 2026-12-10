@@ -14,7 +14,7 @@ extern void FUN_06055fbc(s32, s32, s32);
 extern void FUN_06006654(s32, s32, s32);
 extern void FUN_060067cc(s32, s32, s32);
 extern void FUN_0602bc70(s32, s32, s32);
-extern void FUN_060b21e0(s32, s32, s32);
+extern void mkr_rand_seed(s32, s32, s32);
 extern void FUN_06031064(s32, s32, s32);
 
 void FUN_06004c60(void)
@@ -115,7 +115,7 @@ skip_init:
     G_0607AF8C = (u8)(G_0607AF8C + 1);
     cmd_index = (u32)G_0607AF8C;
     cmd_table[cmd_index] = 0x00010287;
-    FUN_060b21e0(0, 0, (s32)0xAA55AA55);
+    mkr_rand_seed(0, 0, (s32)0xAA55AA55);
 
     G_0607AF8C = (u8)(G_0607AF8C + 1);
     cmd_index = (u32)G_0607AF8C;

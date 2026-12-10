@@ -5,7 +5,7 @@
 extern void FUN_060067f0(void *arg0, void *dst);
 extern void FUN_060af756(s32 id, s32 mode, s32 flags, s32 w, s32 h, void *data);
 extern void FUN_06007ae8(s32 dst_off, s32 count, const void *src);
-extern void FUN_06004af6(void);
+extern void vdp2_enable_display(void);
 extern void FUN_060aeeb0(s32 layer, s32 arg1, s32 r, s32 g, s32 b);
 extern void FUN_060afb14(s32 arg0);
 extern void FUN_060b0514(s32 prio, s32 arg1, s32 arg2, s32 arg3,
@@ -67,7 +67,7 @@ s8 FUN_060355a8(void)
     }
 
     TRACE_LINE(126);
-    FUN_06004af6();
+    vdp2_enable_display();
     TRACE_LINE(128);
 
     state = 0;

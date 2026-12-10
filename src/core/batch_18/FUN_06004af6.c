@@ -11,7 +11,7 @@
 #define G_25F80000 (*(volatile u16 *)0x25F80000)
 #define G_060C262C (*(u16 *)0x060C262C)
 
-void FUN_06004af6(void)
+void vdp2_enable_display(void)
 {
     G_060A6CE8[G_0607AF8C++] = 0x000101EE;
     G_060C262C = (G_25F80000 |= 0x8000);

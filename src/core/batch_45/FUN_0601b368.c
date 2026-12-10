@@ -6,7 +6,7 @@ extern void FUN_0600b432(u8 *);
 extern s32 FUN_0600c338(u8 *, u8 *);
 extern void FUN_0600c484(u8 *, s32, s32);
 extern s32 FUN_060b1b94(s32, s32);
-extern s32 FUN_0600d19e(s32);
+extern s32 mkr_opposite_dir(s32);
 extern void FUN_0600b3ec(u8 *);
 extern s32 FUN_06017a20(u32);
 extern s32 FUN_0601c4ba(u8 *, u32, s32);
@@ -82,7 +82,7 @@ s32 FUN_0601b368(u8 *obj)
 
         FUN_0600b432(obj + 40);
         FUN_0600b432(obj + 52);
-        dir = (s8)FUN_0600d19e(*(s8 *)(obj + 24));
+        dir = (s8)mkr_opposite_dir(*(s8 *)(obj + 24));
         ang = ((const s16 *)0x06058150)[dir];
         FUN_0600c484(obj, ang, speed);
 

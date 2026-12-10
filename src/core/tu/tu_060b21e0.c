@@ -12,14 +12,14 @@
 
 /* ROM 0x060B21E0 */
 // @func 0x060B21E0 MATCHING
-void FUN_060b21e0(u32 value)
+void mkr_rand_seed(u32 value)
 {
     G_PRNG_SEED = value;
 }
 
 /* ROM 0x060B21E6 */
 // @func 0x060B21E6 MATCHING
-u32 FUN_060b21e6(void)
+u32 mkr_rand_next(void)
 {
     G_PRNG_SEED = G_PRNG_SEED * 5 + 0x3573;
     return G_PRNG_SEED;

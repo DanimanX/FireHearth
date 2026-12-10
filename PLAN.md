@@ -30,7 +30,7 @@ binary, with a dynamic oracle where it helps.
 | Original Sega compilers | **Both available** | Cygnus `2.7-96q3` (`tools/cc1/`) **and** Hitachi SHC `5.0r32` (`tools/shc/`, run via `tools/shc/cc.py`) — §6 decision now settled: **SHC** |
 | `objdiff` / `asm-differ` | Not installed | `make verify` uses its own comparator and says so |
 
-**Gate 0:** `make test` green with no game data. ✅ (60 tests, 2026-12-10; includes SHC compile through wine, TU pool-literal verifier tests, `TestTraceMame`, and `TestGoldenVectors` for pure `MATCHING` functions)
+**Gate 0:** `make test` green with no game data. ✅ (61 tests, 2026-12-10; includes SHC compile through wine, TU pool-literal verifier tests, `TestTraceMame`, and `TestGoldenVectors` for pure `MATCHING` functions)
 and `make test-ghidra` (SH-2 import + Saturn map + symbol export). ✅
 
 ---
@@ -108,7 +108,9 @@ on the 835 584-byte USA `1ST_READ.BIN`: main code `0x06004000..0x060567D6` has
 340 628 B of read-only data tables; tail/library code `0x060A9B10..0x060BFBAA`
 has 427 functions / 62 758 B across a 90 266 B span; 47 648 B are literal
 pools/padding and 180 428 B contain 947 candidate SH-2 `sts.l pr,@-r15`
-prologues in pointer-invoked tables. Dynamic PC-trace seeding via
+prologues in pointer-invoked tables (**659 pointer-referenced prologues**
+statically extracted to `config/unseeded_candidates.txt` via
+`tools/trace_mame.py scan-ptrs`). Dynamic PC-trace seeding via
 `tools/mame_trace.lua` + `tools/trace_mame.py seed` is ready once a user-supplied
 Saturn BIOS is installed for MAME.)*
 
@@ -164,10 +166,10 @@ Cycle per function, smallest first (leaves before callers):
    known-wrong body, does not count as progress).
 
 **Progress (2026-12-10):** **1 280 / 1 285** functions written as C
-(`200 702 / 200 766` code bytes, **100.0 %**), **67 functions verified
-byte-exact (`1 446` bytes)**, **0 compile errors** under both
+(`200 702 / 200 766` code bytes, **100.0 %**), **72 functions verified
+byte-exact (`1 584` bytes)**, **0 compile errors** under both
 `sh-elf-gcc 13` (`make verify`) and Hitachi `SHC 5.0r32` (`make verify SHC=1`),
-and **35 grouped TUs** under `src/core/tu/` (including the first 100%
+and **49 grouped TUs** under `src/core/tu/` (including the first 100%
 byte-exact multi-function TU, `src/core/tu/tu_060b21e0.c`). The remaining 5
 `NON_MATCHING` entries (64 bytes) are documented mid-function symbol mis-splits.
 
@@ -194,8 +196,8 @@ multi-function TUs and every PC-relative literal-pool reference).
   `MATCHING` functions natively with zero game data required.)*
 
 **Measured verdict distribution over all 1 285 functions (Hitachi SHC 5.0r32, 2026-12-10):**
-67 `MATCHING` (byte-identical, 1 446 B) · 54 `CLOSE` (same operations, different
-register numbering) · 718 `PARTIAL` · 443 `DIFFERS` (needs review) ·
+72 `MATCHING` (byte-identical, 1 584 B) · 56 `CLOSE` (same operations, different
+register numbering) · 713 `PARTIAL` · 441 `DIFFERS` (needs review) ·
 3 `STUB`. **Zero `ERROR`** (also **0 `ERROR`** across all 1 285 functions under
 `sh-elf-gcc 13`).
 
@@ -235,7 +237,7 @@ README coverage block is generated directly from `work/verify_shc.json`.
    per function) to 14/87, and on the best-covered units the displacement
    becomes retail's exact value (`0x060B21E0`: `@(0x4,pc)` -> `@(0x18,pc)`).
    First 100% byte-exact multi-function TU achieved (`src/core/tu/tu_060b21e0.c`,
-   32 B including shared pool), with 35 multi-function TUs now grouped under
+   32 B including shared pool), with 49 multi-function TUs now grouped under
    `src/core/tu/`. Remaining work is body accuracy on the remaining units, not
    layout.
 3. ~~**`elfcnv.exe` coverage**~~ — **solved 2026-12-08.** `LNK.EXE` was tried
@@ -251,8 +253,12 @@ README coverage block is generated directly from `work/verify_shc.json`.
    which is the same executable as the undub (JP voices, EN text). `japan`
    stays as a separate target, only if localization is being compared; it
    would need its own `config/symbols.txt`.
-5. **Scope**: only `1ST_READ.BIN`, or also overlays/modules loaded into RAM?
-   Overlays require capturing them at runtime (Phase 5).
+5. **Scope**: currently `1ST_READ.BIN` (`835 584` B, boot executable `0`).
+   Audited 2026-12-10 on the USA ISO9660 filesystem (`docs/SUBSYSTEMS.md` §5):
+   the disc also carries 16 stage overlays (`OL00.BIN`–`OL15.BIN`, `98 304` B =
+   `0x18000` B each) plus `SDDRVS.BIN` (`20 482` B, SCSP 68000 sound driver),
+   which would require capturing their runtime load addresses in Phase 5 if
+   brought into scope later.
 
 ---
 

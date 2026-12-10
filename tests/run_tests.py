@@ -822,7 +822,8 @@ class TestGoldenVectors(unittest.TestCase):
             with open(driver, "w") as f:
                 f.write(driver_c)
             exe = os.path.join(tmp, "test_bin")
-            cmd = [self.cc, "-std=c99", "-I", tmp, "-w", driver,
+            cmd = [self.cc, "-std=c99", "-ffunction-sections", "-Wl,--gc-sections",
+                   "-I", tmp, "-w", driver,
                    *[os.path.join(ROOT, s) for s in sources], "-o", exe]
             comp = subprocess.run(cmd, capture_output=True, text=True)
             self.assertEqual(comp.returncode, 0, comp.stderr)
@@ -833,13 +834,13 @@ class TestGoldenVectors(unittest.TestCase):
         driver = """
         #include <assert.h>
         #include "sh2.h"
-        extern s32 FUN_0600d19e(s8 dir);
+        extern s32 mkr_opposite_dir(s8 dir);
         int main(void) {
             const s32 expected[8] = { 1, 0, 3, 2, 7, 6, 5, 4 };
             for (s8 d = 0; d < 8; d++) {
-                s32 opp = FUN_0600d19e(d);
+                s32 opp = mkr_opposite_dir(d);
                 assert(opp == expected[d]);
-                assert(FUN_0600d19e((s8)opp) == d);
+                assert(mkr_opposite_dir((s8)opp) == d);
             }
             return 0;
         }
@@ -853,19 +854,19 @@ class TestGoldenVectors(unittest.TestCase):
         typedef struct {
             s32 f00, f04, x, y, f10, vx, vy, f1c, ax, ay;
         } Phys;
-        extern void FUN_0600f81c(u8 *p);
-        extern void FUN_0600f82e(Phys *p);
+        extern void mkr_phys_apply_vel(u8 *p);
+        extern void mkr_phys_euler_step(Phys *p);
         int main(void) {
             Phys p = { 0, 0, 100, -50, 0, 10, -5, 0, 2, -3 };
-            FUN_0600f81c((u8 *)&p);
+            mkr_phys_apply_vel((u8 *)&p);
             assert(p.x == 110 && p.y == -55);
             assert(p.vx == 10 && p.vy == -5);
 
-            FUN_0600f82e(&p);
+            mkr_phys_euler_step(&p);
             assert(p.vx == 12 && p.vy == -8);
             assert(p.x == 122 && p.y == -63);
 
-            FUN_0600f82e(&p);
+            mkr_phys_euler_step(&p);
             assert(p.vx == 14 && p.vy == -11);
             assert(p.x == 136 && p.y == -74);
             return 0;
@@ -914,7 +915,7 @@ class TestGoldenVectors(unittest.TestCase):
         }
         """
         self._run_harness([
-            "src/core/batch_03/FUN_060bb394.c",
+            "src/core/tu/tu_060bb378.c",
             "src/core/batch_01/FUN_060bab54.c",
             "src/core/batch_06/FUN_0600cb8a.c",
         ], driver)
@@ -924,13 +925,13 @@ class TestGoldenVectors(unittest.TestCase):
         #include <assert.h>
         #include <string.h>
         #include "sh2.h"
-        extern char *FUN_06056334(char *dst, const char *src);
+        extern char *mkr_strcat(char *dst, const char *src);
         extern s32   FUN_06017a20(s32 v);
         extern u32   FUN_06017d86(u32 v);
         extern s32   FUN_060b1bc4(s32 x);
         int main(void) {
             char buf[32] = "Fire";
-            assert(FUN_06056334(buf, "Hearth") == buf);
+            assert(mkr_strcat(buf, "Hearth") == buf);
             assert(strcmp(buf, "FireHearth") == 0);
 
             assert(FUN_06017a20(8) == 1);
@@ -953,7 +954,7 @@ class TestGoldenVectors(unittest.TestCase):
             "src/core/batch_09/FUN_06056334.c",
             "src/core/batch_10/FUN_06017a20.c",
             "src/core/batch_14/FUN_06017d86.c",
-            "src/core/batch_02/FUN_060b1bc4.c",
+            "src/core/tu/tu_060b1b94.c",
         ], driver)
 
 
@@ -1000,6 +1001,20 @@ class TestTraceMame(unittest.TestCase):
             with open(syms) as f:
                 text = f.read()
             self.assertIn("0x06004100 f FUN_06004100", text)
+
+    def test_scan_pointer_candidates_finds_table_referenced_prologue(self):
+        import struct
+        base = 0x06004000
+        # +0x00: covered func (8B)
+        # +0x08: pointer table referencing 0x06004010
+        # +0x10: unseeded func: sts.l pr,@-r15; lds.l @r15+,pr; rts; nop
+        buf = bytearray(0x20)
+        buf[0x00:0x04] = bytes.fromhex("000b0009")
+        struct.pack_into(">I", buf, 0x08, base + 0x10)
+        buf[0x10:0x18] = bytes.fromhex("4f224f26000b0009")
+        syms = [(base, "_start", 0x08)]
+        cands = self.TM.scan_pointer_candidates(bytes(buf), syms, base=base)
+        self.assertEqual(cands, [base + 0x10])
 
 
 if __name__ == "__main__":

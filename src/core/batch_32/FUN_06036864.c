@@ -15,7 +15,7 @@ extern void FUN_0602c6f4(u32, u32);
 extern void FUN_060ac348(u32, u32, u32);
 extern void FUN_060aeeb0(u32, u32, u32, u32, u32, u32, u32);
 extern void FUN_06038114(void);
-extern void FUN_06004af6(void);
+extern void vdp2_enable_display(void);
 
 #define G_060A4B30 (*(u32 *)0x060A4B30)
 #define G_060A4B34 (*(u32 *)0x060A4B34)
@@ -75,5 +75,5 @@ void FUN_06036864(void)
     tableFunc();
 
     FUN_06038114();
-    FUN_06004af6();
+    vdp2_enable_display();
 }

@@ -2,7 +2,7 @@
 // @func 0x0601DBF8 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_06004af6(void);
+extern void vdp2_enable_display(void);
 extern void FUN_0600612c(void);
 extern u32 FUN_0600613c(void);
 extern void FUN_06005b24(void);
@@ -13,7 +13,7 @@ extern void FUN_06005b24(void);
  *   FUN_0600613c() reports 1. */
 void FUN_0601dbf8(void)
 {
-    FUN_06004af6();
+    vdp2_enable_display();
     FUN_0600612c();
     while (FUN_0600613c() != 1)
         FUN_06005b24();

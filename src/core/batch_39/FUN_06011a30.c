@@ -2,7 +2,7 @@
 // @func 0x06011A30 DECOMPILED
 #include "sh2.h"
 
-extern s32 FUN_060b21e6(void);
+extern s32 mkr_rand_next(void);
 extern u8 *FUN_06007f5c(u32 arg);
 
 void FUN_06011a30(u32 arg)
@@ -28,8 +28,8 @@ void FUN_06011a30(u32 arg)
         entry = (u8 *)table[(s32)idx];
         y = *(u32 *)(entry + 32);
     } else {
-        x = *(u32 *)0x060A1458 + (u32)((s32)((double)((FUN_060b21e6() % 304) + 8) * 65536.0));
-        y = *(u32 *)0x060A145C + (u32)((s32)((double)((FUN_060b21e6() % 208) + 8) * 65536.0));
+        x = *(u32 *)0x060A1458 + (u32)((s32)((double)((mkr_rand_next() % 304) + 8) * 65536.0));
+        y = *(u32 *)0x060A145C + (u32)((s32)((double)((mkr_rand_next() % 208) + 8) * 65536.0));
     }
 
     angle = 0;

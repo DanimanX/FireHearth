@@ -55,9 +55,11 @@ Ghidra symbol ranges (`config/symbols.txt`), and recovered translation units
 
 ## 3. Physics, Math & Verified Pure Helpers
 
-- `0x0600D19E` (`src/core/batch_32/FUN_0600d19e.c`, `MATCHING`): 8-way opposite direction lookup (`0<->1`, `2<->3`, `4<->7`, `5<->6`).
-- `0x0600F81C` / `0x0600F82E` (`src/core/tu/tu_0600f802.c`, `MATCHING`): 2D position/velocity/acceleration Euler physics step.
-- `0x060B21E0` (`src/core/tu/tu_060b21e0.c`, 100% `MATCHING` TU): 32-bit LCG PRNG (`seed = seed * 1103515245 + 12345`).
+- `0x0600D19E` (`mkr_opposite_dir`, `src/core/batch_32/FUN_0600d19e.c`, `MATCHING`): 8-way opposite direction lookup (`0<->1`, `2<->3`, `4<->7`, `5<->6`).
+- `0x0600F81C` / `0x0600F82E` (`mkr_phys_apply_vel` / `mkr_phys_euler_step`, `src/core/tu/tu_0600f802.c`, `MATCHING`): 2D position/velocity/acceleration Euler physics step.
+- `0x06056334` (`mkr_strcat`, `src/core/batch_09/FUN_06056334.c`, `MATCHING`): standard C `strcat`.
+- `0x060B21E0` / `0x060B21E6` (`mkr_rand_seed` / `mkr_rand_next`, `src/core/tu/tu_060b21e0.c`, 100% `MATCHING` TU): 32-bit LCG PRNG (`seed = seed * 5 + 0x3573`).
+- `0x06004AF6` (`vdp2_enable_display`, `src/core/batch_18/FUN_06004af6.c`): sets VDP2 `TVMD` (`0x25F80000`) DISP bit 15 and mirrors to `0x060C262C`.
 - Golden-vector behavioral tests for pure `MATCHING` helpers live in `tests/run_tests.py` (`TestGoldenVectors`).
 
 ---
@@ -70,7 +72,41 @@ Static Ghidra analysis covers `1 285` functions (`200 766` B). Running
 inside pointer-invoked state/callback tables (largest gaps:
 `0x0604A6EC..0x0604CDFC` and `0x0602E506..0x0603049C`).
 
+Running `python3 tools/trace_mame.py scan-ptrs --out config/unseeded_candidates.txt`
+cross-references 32-bit big-endian pointers embedded in the binary against those
+uncovered gaps, statically identifying **659 pointer-referenced unseeded SH-2
+function prologues** (`config/unseeded_candidates.txt`) ready for Ghidra
+re-seeding without needing a BIOS.
+
 When a user-supplied Sega Saturn BIOS (`saturn.zip`) is present in MAME's
 rompath (`make trace-check`), `tools/mame_trace.lua` and
 `tools/trace_mame.py seed` capture executed SH-2 PCs and append newly
 discovered function entry points to `config/symbols.txt`.
+
+---
+
+## 5. Disc Filesystem & Overlays (USA ISO9660)
+
+Inspecting the USA disc (`T-12706H`, `4 023` files across `66` top-level
+directories including `STAGE00`–`STAGE81`, `OBJECT`, `DIARY`, `SOUND`,
+`CINEPAK`, `ADV`, `ENDING`) reveals the following executable / overlay layout:
+
+- **`0` (`1ST_READ.BIN`, `835 584` B):** Main SH-2 boot executable (loaded at `0x06004000`, current FireHearth target).
+- **`OL00.BIN`–`OL15.BIN` (`16` files, `98 304` B = `0x18000` B each):** Stage/subsystem overlays loaded dynamically at runtime.
+- **`SDDRVS.BIN` (`20 482` B):** Sega Saturn SCSP MC68000 sound driver.
+- **`SUNOB.OVL` (`27 452 888` B):** Cinepak video/overlay asset (identical size to `CINEPAK/GAME_00.CPK`).
+
+---
+
+## 6. Compiler & Library Forensics
+
+- **SDK libraries linked at `0x060A9B10`–`0x060BFBAA`:** Sega Saturn Basic
+  Library (SBL) modules including `SPR2` (19 `SP2*` symbols left in the binary,
+  detected by `tools/version_signatures.py`), `CDC` (`CDC_GetHirqMsk`), and
+  `GFS` (`libgfs`).
+- **Hitachi SHC 5.0r32 vs retail SHC:** Under `-optimize=1 -speed`, SHC 5.0r32
+  reproduces 67+ functions byte-for-byte (including multi-function shared pools
+  such as `tu_060b21e0.c`), while occasionally differing from retail's exact
+  SHC release on peephole coalescing (`mov.l @r4,r4; mov r4,r0` -> `mov.l @r4,r0`),
+  `cmp/pl` folding, `jsr` delay-slot filling, and adjacent independent
+  instruction scheduling.

@@ -5,7 +5,7 @@
 /* Opposite 8-way direction lookup (0<->1, 2<->3, 4<->7, 5<->6).
  *
  * Verified byte-identical under Hitachi SHC 5.0r32 (-optimize=1 -speed). */
-s32 FUN_0600d19e(s8 dir)
+s32 mkr_opposite_dir(s8 dir)
 {
     switch (dir) {
     case 0: return 1;

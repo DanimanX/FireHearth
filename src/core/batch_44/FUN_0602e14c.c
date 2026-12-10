@@ -21,7 +21,7 @@ extern void  FUN_060b4510(void *cpk);
 extern u32  *FUN_060b435c(void *cpk);
 extern void  FUN_0602e4b8(u32 w, u32 h);
 extern void  FUN_060b426c(void *cpk, u32 dst, u32 stride);
-extern void  FUN_06004af6(void);
+extern void  vdp2_enable_display(void);
 extern void  FUN_060b4016(void *cpk);
 extern void  FUN_060b3fc0(void *cpk);
 extern s32   FUN_060b437c(void *cpk);
@@ -112,7 +112,7 @@ s32 FUN_0602e14c(const s8 *filename)
             height = hdr[7];
             FUN_0602e4b8(width, height);
             FUN_060b426c(cpk, 0x25C00200U, width << 1);
-            FUN_06004af6();
+            vdp2_enable_display();
             FUN_060b4016(cpk);
 
             state = 1;

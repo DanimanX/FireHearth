@@ -12,7 +12,7 @@ extern void FUN_060acbcc(s32 a, s32 b, s32 c);
 extern void FUN_060421e8(void *ctx, s32 a, s32 b);
 extern void FUN_060aeb48(void);
 extern void FUN_060acb08(s32 a, s32 b, s32 c, void *d);
-extern void FUN_06004af6(void);
+extern void vdp2_enable_display(void);
 extern void FUN_060422f4(void *ctx, void *buf);
 extern s32 FUN_06042338(void);
 extern void FUN_060afb14(s32 a);
@@ -57,7 +57,7 @@ restart:
 
     FUN_060aeb48();
     FUN_060acb08(0x0100, 0x03F0, 15, (void *)0x0607AF6E);
-    FUN_06004af6();
+    vdp2_enable_display();
 
     ctx[6] = 1;
     ctx[7] = 1;

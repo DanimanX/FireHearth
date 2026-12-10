@@ -7,7 +7,7 @@ extern void FUN_06033abc(void);
 extern s32  FUN_060311a0(s32 arg);
 extern void FUN_060311ac(s32 arg);
 extern s32  FUN_06031502(void *ptr);
-extern void FUN_06004af6(void);
+extern void vdp2_enable_display(void);
 extern void FUN_0602c84c(s32 a, s32 b, s32 c);
 extern void FUN_060342d8(s32 mode);
 extern void FUN_060348b4(void);
@@ -89,7 +89,7 @@ void FUN_06032444(void)
             TRACE_LINE(670);
             TRACE_LINE(671);
             TRACE_LINE(672);
-            FUN_06004af6();
+            vdp2_enable_display();
             TRACE_LINE(674);
             TRACE_LINE(675);
             TRACE_LINE(676);

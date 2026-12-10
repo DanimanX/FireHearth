@@ -4,7 +4,7 @@
 
 /* strcat(): advance `dst` to its terminator, then copy `src` there including
  * the NUL, returning the original dst. */
-u8 *FUN_06056334(u8 *dst, const u8 *src)
+u8 *mkr_strcat(u8 *dst, const u8 *src)
 {
     u8 *d = dst;
     const u8 *s = src;

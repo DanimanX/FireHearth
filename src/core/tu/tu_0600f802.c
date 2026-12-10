@@ -5,8 +5,8 @@
  *
  * Under Hitachi SHC 5.0r32 (-optimize=1 -speed):
  *   - FUN_0600f802 (26B): DECOMPILED (uses shared pool literal 0x06058160)
- *   - FUN_0600f81c (18B): MATCHING
- *   - FUN_0600f82e (30B): MATCHING
+ *   - mkr_phys_apply_vel (18B): MATCHING
+ *   - mkr_phys_euler_step (30B): MATCHING
  *   - FUN_0600f84c (70B): DECOMPILED (CLOSE 100%: 69/70 bytes identical; only
  *                         the PC-relative mov.w displacement for 0x00FC differs
  *                         because the retail pool at 0x0600F8C4 begins with
@@ -66,7 +66,7 @@ s32 FUN_0600f802(u8 a0)
 
 /* ROM 0x0600F81C */
 // @func 0x0600F81C MATCHING
-void FUN_0600f81c(u8 *p)
+void mkr_phys_apply_vel(u8 *p)
 {
     *(u32 *)(p + 8) += *(u32 *)(p + 20);
     *(u32 *)(p + 12) += *(u32 *)(p + 24);
@@ -74,7 +74,7 @@ void FUN_0600f81c(u8 *p)
 
 /* ROM 0x0600F82E */
 // @func 0x0600F82E MATCHING
-void FUN_0600f82e(Phys_0600f82e *p)
+void mkr_phys_euler_step(Phys_0600f82e *p)
 {
     s32 vx = p->vx + p->ax;
     s32 vy;

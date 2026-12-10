@@ -34,7 +34,7 @@
 extern void FUN_06032f80(void);
 extern void FUN_06006a50(u32);
 extern void FUN_060330dc(void);
-extern void FUN_06004af6(u32);
+extern void vdp2_enable_display(u32);
 extern void FUN_06033488(u32);
 extern void FUN_060043da(u32);
 extern void FUN_06004490(u32);
@@ -95,7 +95,7 @@ void FUN_060316f0(void)
     tmp = tmp - 1;
     slot_index = (tmp & 0xFF) << 2;
     table_base[slot_index] = G_0002013C;
-    FUN_06004af6(slot_index);
+    vdp2_enable_display(slot_index);
 
     *work_base = G_0603186C;
     tmp = *counter_byte_ptr;

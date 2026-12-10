@@ -9,7 +9,7 @@
 #define G_060A4863 (*(u8 *)0x060A4863)
 #define G_0609AAFD (*(s8 *)0x0609AAFD)
 
-extern u32 FUN_0600d19e(u32);
+extern u32 mkr_opposite_dir(u32);
 extern u32 FUN_06016e54(u32, u32);
 
 u32 FUN_06016ec6(u32 *p_struct)
@@ -74,7 +74,7 @@ u32 FUN_06016ec6(u32 *p_struct)
 
     range_aafd = G_0609AAFD;
     if (range_aafd >= 0 && range_aafd <= 3) {
-        result = FUN_0600d19e((u32)range_aafd);
+        result = mkr_opposite_dir((u32)range_aafd);
         result = FUN_06016e54(result, (u32)G_0609AAFD);
         if (result != 0) {
             counter = G_060A4864 + 1;

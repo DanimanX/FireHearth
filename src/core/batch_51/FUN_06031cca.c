@@ -4,7 +4,7 @@
 
 extern void FUN_060043da(void);
 extern void FUN_06004490(void);
-extern void FUN_06004af6(void);
+extern void vdp2_enable_display(void);
 extern void FUN_06004b74(void);
 extern void FUN_06006b20(void *arg);
 extern void FUN_0602e14c(void *arg);
@@ -53,7 +53,7 @@ void FUN_06031cca(void)
             break;
 
         case 1:
-            FUN_06004af6();
+            vdp2_enable_display();
             TRACE_06031CCA(0x0204);
             TRACE_06031CCA(0x0205);
             TRACE_06031CCA(0x0206);

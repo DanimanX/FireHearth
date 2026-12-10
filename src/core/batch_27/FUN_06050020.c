@@ -6,7 +6,7 @@
  * the matching 4-entry table on the object:
  *
  *   obj[12] = 4;
- *   do { v = FUN_060b21e6() & 3; *(u16 *)(obj + 0xEE) = v; }
+ *   do { v = mkr_rand_next() & 3; *(u16 *)(obj + 0xEE) = v; }
  *   while (*(u16 *)(obj + 0xEE) == obj[24]);
  *
  * The loop back edge is `bt 0x0605002E`, i.e. it repeats while the new value
@@ -18,7 +18,7 @@
 /* The field offset is the PC-relative immediate at 0x0605010A: 0x00EE. */
 #define OFF_0605010A 0x00EEu
 
-extern u32 FUN_060b21e6(void);
+extern u32 mkr_rand_next(void);
 extern void FUN_0600b006(u8 *p, u32 v);
 
 void FUN_06050020(u8 *obj)
@@ -27,7 +27,7 @@ void FUN_06050020(u8 *obj)
 
     obj[12] = 4;
     do {
-        v = FUN_060b21e6() & 3;
+        v = mkr_rand_next() & 3;
         *(volatile u16 *)(obj + OFF_0605010A) = (u16)v;
     } while (*(volatile u16 *)(obj + OFF_0605010A) == obj[24]);
 

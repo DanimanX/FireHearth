@@ -6,7 +6,7 @@ extern void FUN_060338a8(void);
 extern void FUN_0602d316(void);
 extern void FUN_06006b20(void *arg0);
 extern void FUN_060aeb48(void);
-extern void FUN_06004af6(void);
+extern void vdp2_enable_display(void);
 extern void FUN_060043da(void);
 extern void FUN_06004490(void);
 extern void FUN_06034098(void);
@@ -45,7 +45,7 @@ void FUN_06032c74(void)
 
     FUN_06006b20((void *)0x060A8B08u);
     FUN_060aeb48();
-    FUN_06004af6();
+    vdp2_enable_display();
 
     G_060A49EE = 1;
     do {

@@ -13,7 +13,7 @@ extern void        FUN_06029ac0(s32 mode, ...);
 extern void        FUN_0602650c(void);
 extern void        FUN_06006b20(void *ptr);
 extern void        FUN_0602689a(void);
-extern void        FUN_06056334(char *dst, const char *src);
+extern void        mkr_strcat(char *dst, const char *src);
 extern void       *FUN_06006830(const char *path);
 extern void        FUN_06029700(void);
 extern void        FUN_06026efe(void *handle);
@@ -148,8 +148,8 @@ void FUN_06026914(void)
     path[1] = ((const char *)0x060A7D40)[1];
     path[2] = ((const char *)0x060A7D40)[2];
     stage_entry = (u8 *)0x06068B0C + (s16)(stage_info[0] * 52);
-    FUN_06056334(path, (const char *)stage_entry);
-    FUN_06056334(path, (const char *)0x060A7D44);
+    mkr_strcat(path, (const char *)stage_entry);
+    mkr_strcat(path, (const char *)0x060A7D44);
 
     *(u32 *)0x0609BF70 = 0;
     *(u32 *)0x0609BF74 = 0;

@@ -12,7 +12,7 @@ extern void FUN_06042e00(s32 a0, s32 a1, s32 a2, s32 a3, void *buf);
 extern void FUN_06042e04(void);
 extern s32  FUN_060310da(void);
 extern void FUN_060330dc(s32 msg);
-extern void FUN_06004af6(void);
+extern void vdp2_enable_display(void);
 extern void FUN_06033488(s32 arg);
 extern void FUN_060043da(void);
 extern void FUN_06004490(void);
@@ -59,7 +59,7 @@ void FUN_06031a0c(void)
 
     if (FUN_060310da() < 0) {
         FUN_060330dc(1);
-        FUN_06004af6();
+        vdp2_enable_display();
         do {
             FUN_06033488(1);
             FUN_060043da();
@@ -72,7 +72,7 @@ void FUN_06031a0c(void)
         G_CART_AVAIL = 1;
         if (FUN_060310da() < 0) {
             FUN_060330dc(1);
-            FUN_06004af6();
+            vdp2_enable_display();
             do {
                 FUN_06033488(1);
                 FUN_060043da();
@@ -131,7 +131,7 @@ void FUN_06031a0c(void)
 
     if (err < 0) {
         FUN_060330dc(2);
-        FUN_06004af6();
+        vdp2_enable_display();
         do {
             FUN_06033488(1);
             FUN_060043da();

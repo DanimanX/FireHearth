@@ -4,7 +4,7 @@
 
 extern void FUN_06030a0c(void);
 extern void FUN_06030a4a(u16);
-extern void FUN_060b21e6(void);
+extern void mkr_rand_next(void);
 
 #define G_060A48C4 (*(u16 *)0x060A48C4)
 #define G_060A48D2 (*(u16 *)0x060A48D2)
