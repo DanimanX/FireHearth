@@ -2,10 +2,10 @@
 // @func 0x0602D184 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_060b4954(u32 handle);
+extern void gfs_close(u32 handle);
 extern u8 FUN_060b34be(u8 *cmd);
 extern s32 FUN_06006b28(void *info, u8 *name);
-extern u32 FUN_060b48c4(s32 fid);
+extern u32 gfs_open(s32 fid);
 extern void FUN_06006e04(void *err, u8 *name);
 extern void FUN_060b4ae8(u32 handle, s32 *sect_size, s32 *num_sects, s32 *rem_bytes);
 extern void FUN_060b4e82(u32 handle, s32 sect_size);
@@ -32,7 +32,7 @@ void FUN_0602d184(u16 arg0, u8 arg1, u8 arg2)
     s32 total;
 
     if (G_060A4920 != 0) {
-        FUN_060b4954(G_060A4920);
+        gfs_close(G_060A4920);
         G_060A4920 = 0;
     }
 
@@ -68,7 +68,7 @@ void FUN_0602d184(u16 arg0, u8 arg1, u8 arg2)
         return;
     }
 
-    handle = FUN_060b48c4(fid);
+    handle = gfs_open(fid);
     G_060A4920 = handle;
     if (handle == 0) {
         FUN_06006e04((void *)0x060A7E20, G_060A7E48);

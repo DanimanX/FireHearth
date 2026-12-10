@@ -4,7 +4,7 @@
  * sharing the 8-word literal pool at 0x06031200..0x06031220.
  *
  * Under Hitachi SHC 5.0r32 (-optimize=1 -speed):
- *   - FUN_06031064 (118B): PARTIAL 85%
+ *   - smpc_bup_init (118B): PARTIAL 85%
  *   - FUN_060310da (42B):  PARTIAL 65%
  *   - FUN_06031104 (156B): unlisted BUP_Format retry helper
  *   - FUN_060311a0 (12B):  MATCHING (byte-identical)
@@ -32,7 +32,7 @@ typedef struct {
 
 /* ROM 0x06031064 */
 // @func 0x06031064 DECOMPILED
-u32 FUN_06031064(void)
+u32 smpc_bup_init(void)
 {
     u32 flags;
     s32 i;

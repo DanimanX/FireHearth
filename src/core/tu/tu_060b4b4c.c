@@ -13,8 +13,8 @@
  */
 #include "sh2.h"
 
-extern s32 FUN_060b48c4(s32 fid);
-extern void FUN_060b4954(void *gfs);
+extern s32 gfs_open(s32 fid);
+extern void gfs_close(void *gfs);
 extern s32 FUN_060b4970(void *gfs, s32 off, s32 org);
 extern s32 FUN_060b4c60(void *gfs, s32 nsct, void *buf, s32 bsize);
 extern s32 FUN_060b553a(s32 code);
@@ -67,7 +67,7 @@ s32 gfs_load(s32 fid, s32 off, void *buf, s32 bsize)
     s32 req;
     s32 ret;
 
-    gfs = (GfsFile *)FUN_060b48c4(fid);
+    gfs = (GfsFile *)gfs_open(fid);
     if (gfs == 0) {
         return *(s32 *)(G_MGR_BASE + 0xC0);
     }
@@ -90,7 +90,7 @@ s32 gfs_load(s32 fid, s32 off, void *buf, s32 bsize)
         nsct = req;
     }
     ret = FUN_060b4c60(gfs, nsct, buf, bsize);
-    FUN_060b4954(gfs);
+    gfs_close(gfs);
     if (ret >= 0) {
         FUN_060b553a(0);
     }

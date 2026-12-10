@@ -4,7 +4,7 @@
 
 extern s8 FUN_060acf68(u32);
 extern u32 FUN_060ad176(void);
-extern void FUN_0602c7ce(s32, s32);
+extern void scsp_cmd_flush(s32, s32);
 extern void FUN_0601dc26(void);
 extern void FUN_060afb14(s32);
 extern void FUN_060afbd8(void);
@@ -14,7 +14,7 @@ extern s32 FUN_0602e14c(char *);
 extern void FUN_0602bf74(void);
 extern s32 FUN_0602c976(void);
 extern void FUN_0602bf8e(s32);
-extern void FUN_0602c6f4(s32, s32);
+extern void scsp_cmd_dispatch(s32, s32);
 extern void FUN_06006a50(void);
 extern void FUN_0600e200(void);
 extern void FUN_060acce8(u32, s32);
@@ -54,7 +54,7 @@ s32 FUN_0602dec0(s8 arg0, s8 arg1, s8 arg2, s8 arg3, s8 arg4)
     fname[6] = (char)(((s32)arg0 % 10) + '0');
 
     if (arg1 == 0) {
-        FUN_0602c7ce(0, 1);
+        scsp_cmd_flush(0, 1);
     }
 
     *(volatile u8 *)0x060A1454 = 1;
@@ -75,18 +75,18 @@ s32 FUN_0602dec0(s8 arg0, s8 arg1, s8 arg2, s8 arg3, s8 arg4)
     FUN_06007bb4(1);
 
     if (arg1 == 1) {
-        FUN_0602c7ce(0, 1);
+        scsp_cmd_flush(0, 1);
     }
 
     if (arg1 != 2) {
         switch (arg2) {
         case 0:
             FUN_0602bf74();
-            FUN_0602c6f4(FUN_0602c976(), 0);
+            scsp_cmd_dispatch(FUN_0602c976(), 0);
             break;
         case 1:
             FUN_0602bf8e(arg3);
-            FUN_0602c6f4(arg4, 0);
+            scsp_cmd_dispatch(arg4, 0);
             break;
         default:
             break;

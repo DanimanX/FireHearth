@@ -9,7 +9,7 @@ extern u32 FUN_060b5638(u32 a, u32 *rec, s32 c);
 extern s32 FUN_060b4c60(u32 handle, s32 sectors, u32 buf, s32 size);
 extern void FUN_060b52c0(u32 *info);
 extern s32 FUN_06056708(u32 a, u32 b, s32 len);
-extern void FUN_060b4954(u32 handle);
+extern void gfs_close(u32 handle);
 
 s32 FUN_060b568c(u32 buf)
 {
@@ -55,6 +55,6 @@ s32 FUN_060b568c(u32 buf)
         }
     }
 
-    FUN_060b4954(handle);
+    gfs_close(handle);
     return res;
 }

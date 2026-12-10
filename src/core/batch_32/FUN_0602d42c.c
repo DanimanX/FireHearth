@@ -7,7 +7,7 @@
 #define G_0609D158 (*(u32 *)0x0609D158)
 #define G_0602D4B0 (*(u16 *)0x0602D4B0)
 
-extern void FUN_060b4954(void);
+extern void gfs_close(void);
 extern u32 FUN_060b34be(u8 *params);
 
 void FUN_0602d42c(void)
@@ -23,7 +23,7 @@ void FUN_0602d42c(void)
 
     work_ram = (u8 *)G_060A4920;
     if (work_ram != 0) {
-        FUN_060b4954();
+        gfs_close();
         return;
     }
 

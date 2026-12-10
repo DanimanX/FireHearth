@@ -7,7 +7,7 @@ extern u32 FUN_060b5770(u32 p);
 extern u32 FUN_060b546e(void);
 extern u32 FUN_060b5638(u32 a, u32 b, u32 c);
 extern u32 FUN_060ba1fc(u32 a, u32 b, u32 c);
-extern void FUN_060b4954(u32 a);
+extern void gfs_close(u32 a);
 
 /* Base of the block whose flag word sits at +0x00C4 (pool literal 0x060C46C8,
  * mov.w pool word 0x00C4 at 0x060B5890). */
@@ -20,7 +20,7 @@ extern void FUN_060b4954(u32 a);
  * object in r14; a non-zero return leaves r14 = 0.  If bit 0 of the flag word
  * at P_060C46C8+0xC4 is set and there is no object, the r13 value is returned
  * (`bra` + `mov r13,r0`).  Otherwise FUN_060ba1fc(r14, sp+0, sp+8) overwrites
- * sp+0, r14 is released through FUN_060b4954() when non-null and the reloaded
+ * sp+0, r14 is released through gfs_close() when non-null and the reloaded
  * sp+0 is returned. */
 u32 FUN_060b5810(u32 arg)
 {
@@ -41,6 +41,6 @@ u32 FUN_060b5810(u32 arg)
         return r13;
     frame[0] = FUN_060ba1fc(r14, frame[0], frame[2]);
     if (r14 != 0)
-        FUN_060b4954(r14);
+        gfs_close(r14);
     return frame[0];
 }

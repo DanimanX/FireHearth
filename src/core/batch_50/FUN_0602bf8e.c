@@ -16,7 +16,7 @@ extern s32  FUN_060b4c60(u32 handle, s32 count, u32 dst, s32 size);
 extern void gfs_get_file_info(u32 handle, s32 *out_err, s32 a, s32 b, s32 c);
 extern void *FUN_060b4862(s32 err);
 extern void FUN_06006e04(void *dst, void *src);
-extern void FUN_060b4954(u32 handle);
+extern void gfs_close(u32 handle);
 extern void FUN_0602c4fc(void);
 extern u32 *FUN_0602c346(s8 id);
 
@@ -129,7 +129,7 @@ void FUN_0602bf8e(u8 bank)
                     blk[3] |= 0x80000000U;
                 }
                 TRACE_LOG(0x00030149U);
-                FUN_060b4954(*handles++);
+                gfs_close(*handles++);
             }
             *(volatile s16 *)0x0609D150 = -1;
             return;

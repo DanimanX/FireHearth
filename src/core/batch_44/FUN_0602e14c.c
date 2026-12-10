@@ -9,8 +9,8 @@ extern void  FUN_0602cf94(void);
 extern void  FUN_0602e408(void);
 extern void  FUN_060b3e6c(void);
 extern void  FUN_060b4428(void *fn, s32 arg);
-extern s32   FUN_060b4814(const s8 *name);
-extern void *FUN_060b48c4(s32 fid);
+extern s32   gfs_name_to_id(const s8 *name);
+extern void *gfs_open(s32 fid);
 extern void  FUN_060b519e(void *gfs, u32 val);
 extern void  FUN_060b51fa(void *gfs, u32 val);
 extern void  FUN_060b5140(void *gfs, s32 val);
@@ -28,9 +28,9 @@ extern s32   FUN_060b437c(void *cpk);
 extern void  FUN_060aeb48(void);
 extern void  FUN_060b43d8(void *cpk);
 extern s32   FUN_060b432a(void *cpk);
-extern void  FUN_06004b74(void);
+extern void  vdp2_disable_display(void);
 extern void  FUN_060b3ac4(void *cpk);
-extern void  FUN_060b4954(void *gfs);
+extern void  gfs_close(void *gfs);
 extern void  FUN_060b3e80(void);
 extern void  FUN_0602e482(void);
 extern void  FUN_0602ce70(void);
@@ -81,7 +81,7 @@ s32 FUN_0602e14c(const s8 *filename)
         switch (state) {
         case 0:
             G_VBLANK_FLAG = 0;
-            gfs = FUN_060b48c4(FUN_060b4814(filename));
+            gfs = gfs_open(gfs_name_to_id(filename));
             if (gfs == (void *)0) {
                 ret = -1;
                 goto cleanup_finish;
@@ -143,9 +143,9 @@ s32 FUN_0602e14c(const s8 *filename)
             break;
 
         case 3:
-            FUN_06004b74();
+            vdp2_disable_display();
             FUN_060b3ac4(cpk);
-            FUN_060b4954(gfs);
+            gfs_close(gfs);
         cleanup_finish:
             FUN_060b3e80();
             FUN_0602e482();

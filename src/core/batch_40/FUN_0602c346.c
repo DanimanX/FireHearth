@@ -3,7 +3,7 @@
 #include "sh2.h"
 
 extern u32 FUN_0602c9e4(u8 id);
-extern s32 FUN_060b4814(u32 name_ptr);
+extern s32 gfs_name_to_id(u32 name_ptr);
 extern s32 gfs_load(s32 fd, s32 offset, u32 dst, s32 size);
 extern void FUN_06006e04(const char *fmt, u32 name_ptr);
 
@@ -56,7 +56,7 @@ u32 FUN_0602c346(u8 id)
         G_0607AF8C = (u8)(idx + 1U);
         G_060A6CE8[idx] = 0x0003017CUL;
 
-        fd = FUN_060b4814(name_ptr);
+        fd = gfs_name_to_id(name_ptr);
         if (fd < 0) {
             FUN_06006e04((const char *)0x060A7DF0UL, name_ptr);
         }

@@ -3,7 +3,7 @@
 #include "sh2.h"
 
 extern u32 FUN_06006a50(u32);
-extern u32 FUN_060b4814(u32);
+extern u32 gfs_name_to_id(u32);
 extern u32 FUN_06006e04(u32, u32, u32, u32);
 extern u32 gfs_load(u32, u32, u32, u32, u32, u32);
 extern u32 FUN_060b28d0(u32 *);
@@ -56,7 +56,7 @@ void FUN_0602bc70(void)
     G_0607AF8C = G_0607AF8C + 1;
     slot_index = (u32)(G_0607AF8C - 1) & 0xFF;
     *(u32 *)(high_work_ram + (slot_index << 2)) = 0x00030064;
-    result = FUN_060b4814(slot_index << 2);
+    result = gfs_name_to_id(slot_index << 2);
     *(u32 *)(high_work_ram + (slot_index << 2)) = result;
 
     if (result >= 0) {

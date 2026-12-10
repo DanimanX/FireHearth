@@ -957,6 +957,52 @@ class TestGoldenVectors(unittest.TestCase):
             "src/core/tu/tu_060b1b94.c",
         ], driver)
 
+    def test_newly_matched_pure_helpers_0601bbe8_0601deec_060b38d4(self):
+        driver = """
+        #include <assert.h>
+        #include <string.h>
+        #include "sh2.h"
+        typedef struct { s32 pad[10]; s32 f_28; s32 f_2c; } ObjClamp;
+        typedef struct { u8 pad[16]; s8 f_10; s8 f_11; } ObjFlags;
+        extern void FUN_0601bbe8(ObjClamp *a0);
+        extern s32  FUN_0601deec(ObjFlags *o);
+        extern u32  FUN_060b38d4(s8 value);
+        int main(void) {
+            ObjClamp c;
+            memset(&c, 0, sizeof(c));
+            c.f_28 = 5; c.f_2c = 12;
+            FUN_0601bbe8(&c);
+            assert(c.f_28 == 12 && c.f_2c == 12);
+
+            c.f_28 = -7; c.f_2c = 0;
+            FUN_0601bbe8(&c);
+            assert(c.f_28 == -7 && c.f_2c == -7);
+
+            c.f_28 = 3; c.f_2c = -2;
+            FUN_0601bbe8(&c);
+            assert(c.f_28 == 3 && c.f_2c == -2);
+
+            ObjFlags fl;
+            memset(&fl, 0, sizeof(fl));
+            assert(FUN_0601deec(&fl) == 1);
+            fl.f_10 = 1;
+            assert(FUN_0601deec(&fl) == 0);
+            fl.f_10 = 0; fl.f_11 = -1;
+            assert(FUN_0601deec(&fl) == 0);
+
+            assert(FUN_060b38d4(0) == 0);
+            assert(FUN_060b38d4(15) == 15);
+            assert(FUN_060b38d4(-1) == 17);
+            assert(FUN_060b38d4(-5) == 21);
+            return 0;
+        }
+        """
+        self._run_harness([
+            "src/core/batch_06/FUN_0601bbe8.c",
+            "src/core/batch_07/FUN_0601deec.c",
+            "src/core/tu/tu_060b38d4.c",
+        ], driver)
+
 
 class TestTraceMame(unittest.TestCase):
     """MAME PC-trace seeding and static Gate 2 gap auditor (no BIOS/game data)."""

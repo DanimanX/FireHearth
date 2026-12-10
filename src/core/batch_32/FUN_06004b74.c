@@ -2,41 +2,27 @@
 // @func 0x06004b74 DECOMPILED
 #include "sh2.h"
 
-/* Base of the four-byte slot table written by this routine. */
-#define SLOT_TABLE_060A6CE8   ((u32 *)0x060A6CE8)
-/* Byte counter in high work RAM that is bumped twice per call. */
-#define COUNTER_0607AF8C      (*(u8 *)0x0607AF8C)
-/* Hardware register whose low bits are cleared each call. */
-#define REGISTER_25F80000     (*(u16 *)0x25F80000)
-/* Work RAM copy of the masked register value. */
-#define MIRROR_060C262C       (*(u16 *)0x060C262C)
-/* Mask applied to the hardware register. */
-#define REGISTER_MASK_06004C30 (*(u16 *)0x06004C30)
+#define VDP2_TVMD        (*(volatile u16 *)0x25F80000)
+#define VDP2_TVMD_MIRROR (*(u16 *)0x060C262C)
 
-/* Bumps the work RAM counter twice, tagging the slot it points at with a
-   BIOS-style tag each time, and clears the masked bits of a hardware
-   register while mirroring the result into work RAM. */
-void FUN_06004b74(void)
+#define TRACE_LOG(val) (trace_buf[(*trace_idx)++] = (val))
+
+/* Disable VDP2 display output by clearing TVMD bit 15 (DISP) and mirroring
+ * the updated value to high work RAM, flanked by trace log entries. */
+void vdp2_disable_display(void)
 {
-    u8  counter;
-    u32 slot_index;
-    u16 masked_value;
+    u32 *trace_buf;
+    u8 *trace_idx;
+    u16 tvmd;
 
-    counter = COUNTER_0607AF8C;
-    counter = counter + 1;
-    COUNTER_0607AF8C = counter;
+    trace_buf = (u32 *)0x060A6CE8;
+    trace_idx = (u8 *)0x0607AF8C;
 
-    slot_index = (counter - 1) & 0xFF;
-    SLOT_TABLE_060A6CE8[slot_index] = 0x000101F9;
+    TRACE_LOG(0x000101F9UL);
 
-    masked_value = REGISTER_25F80000;
-    masked_value &= REGISTER_MASK_06004C30;
-    REGISTER_25F80000 = masked_value;
-    MIRROR_060C262C = masked_value;
+    tvmd = VDP2_TVMD & 0x7FFFU;
+    VDP2_TVMD = tvmd;
+    VDP2_TVMD_MIRROR = tvmd;
 
-    counter = counter + 1;
-    COUNTER_0607AF8C = counter;
-
-    slot_index = (counter - 1) & 0xFF;
-    SLOT_TABLE_060A6CE8[slot_index] = 0x000101FD;
+    TRACE_LOG(0x000101FDUL);
 }

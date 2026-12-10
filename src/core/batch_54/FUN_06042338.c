@@ -20,7 +20,7 @@ extern void FUN_060422f4(u8 *ctx, const char *str);
 extern void FUN_0604226e(u8 *ctx, s32 ch);
 extern s32  FUN_06056354(const char *s1, const char *s2);
 extern void FUN_06055f78(char *dst, const char *src, s32 len);
-extern void FUN_06004b74(void);
+extern void vdp2_disable_display(void);
 extern void FUN_060aeb48(void);
 extern void FUN_0602c4fc(void);
 extern void FUN_0602d046(void);
@@ -28,7 +28,7 @@ extern void FUN_060afb14(s32 arg);
 extern void FUN_060afbd8(void);
 extern void FUN_0602de0c(s8 movie_id);
 extern void FUN_0602bf8e(s8 bank);
-extern void FUN_0602c6f4(s8 track, s8 param);
+extern void scsp_cmd_dispatch(s8 track, s8 param);
 extern void FUN_0602d06e(s8 se_id, s32 vol, s32 pan);
 extern void FUN_0602d184(s32 pcm_id, s32 vol, s32 pan);
 extern void FUN_0602c818(void);
@@ -319,7 +319,7 @@ s32 FUN_06042338(void)
         case 0:
             FUN_0602c4fc();
             FUN_0602d046();
-            FUN_06004b74();
+            vdp2_disable_display();
             FUN_060aeb48();
             return -1;
 
@@ -328,7 +328,7 @@ s32 FUN_06042338(void)
             FUN_060afbd8();
             FUN_060aeb48();
             FUN_060aeb48();
-            FUN_06004b74();
+            vdp2_disable_display();
             FUN_0602de0c(MOVIE_ID);
             return 1;
 
@@ -342,14 +342,14 @@ s32 FUN_06042338(void)
             FILE_PATH_BUF[4] = 'D';
             FILE_PATH_BUF[5] = '\0';
             FUN_0602bf8e(SND_BANK);
-            FUN_0602c6f4(SND_TRACK, (s8)SND_PARAM);
+            scsp_cmd_dispatch(SND_TRACK, (s8)SND_PARAM);
             PREV_STAGE_ID = -1;
             break;
 
         case 5:
             FUN_0602c4fc();
             FUN_0602d046();
-            FUN_06004b74();
+            vdp2_disable_display();
             FUN_060aeb48();
             return -1;
 

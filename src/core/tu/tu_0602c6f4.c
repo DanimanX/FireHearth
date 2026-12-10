@@ -3,12 +3,12 @@
  * Sound driver command retry wrappers sharing the literal pool at 0x0602C804.
  *
  * Includes the 3 intervening sound-driver wrappers (0x0602C746, 0x0602C7A4,
- * 0x0602C7C8) that sit between FUN_0602c6f4 and FUN_0602c7ce in this TU so
+ * 0x0602C7C8) that sit between scsp_cmd_dispatch and scsp_cmd_flush in this TU so
  * the shared literal pool offsets match the original binary.
  *
  * Under Hitachi SHC 5.0r32 (-optimize=1 -speed):
- *   - FUN_0602c6f4 (82B): MATCHING (byte-identical + exact pool literals).
- *   - FUN_0602c7ce (52B): MATCHING (byte-identical + exact pool literals).
+ *   - scsp_cmd_dispatch (82B): MATCHING (byte-identical + exact pool literals).
+ *   - scsp_cmd_flush (52B): MATCHING (byte-identical + exact pool literals).
  */
 #include "sh2.h"
 
@@ -19,7 +19,7 @@
 
 /* ROM 0x0602C6F4 */
 // @func 0x0602C6F4 MATCHING
-void FUN_0602c6f4(s32 a, s8 b)
+void scsp_cmd_dispatch(s32 a, s8 b)
 {
     s32 i;
 
@@ -66,7 +66,7 @@ void FUN_0602c7c8(void)
 
 /* ROM 0x0602C7CE */
 // @func 0x0602C7CE MATCHING
-void FUN_0602c7ce(s8 a, s8 b)
+void scsp_cmd_flush(s8 a, s8 b)
 {
     s32 i;
 

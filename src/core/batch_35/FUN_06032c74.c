@@ -13,7 +13,7 @@ extern void FUN_06034098(void);
 extern void FUN_06034798(void);
 extern void FUN_0602d42c(void);
 extern void FUN_0602d184(s32 id, s32 vol, s32 pan);
-extern void FUN_06004b74(void);
+extern void vdp2_disable_display(void);
 
 #define G_06074430 (*(volatile u16 *)0x06074430)
 #define G_0607AF8C (*(volatile u8  *)0x0607AF8C)
@@ -67,7 +67,7 @@ void FUN_06032c74(void)
         }
     } while (G_060A49EE < 2);
 
-    FUN_06004b74();
+    vdp2_disable_display();
 
     G_06074430 = 810;
     G_060A6CE8[G_0607AF8C++] = 0x0002032Au;

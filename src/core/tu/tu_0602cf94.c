@@ -2,7 +2,7 @@
 #include "sh2.h"
 
 extern u8 FUN_060b3450(u32 cmd);
-extern void FUN_060b4954(u32 p);
+extern void gfs_close(u32 p);
 extern void FUN_06006a50(void);
 extern u32 FUN_0602ca08(u32 p);
 extern u32 FUN_06006648(u32 size);
@@ -35,7 +35,7 @@ void FUN_0602cf94(void)
     }
     h = G_060A4920;
     if (h != 0) {
-        FUN_060b4954(h);
+        gfs_close(h);
         G_060A4920 = 0;
     }
 }

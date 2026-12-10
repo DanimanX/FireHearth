@@ -5,7 +5,7 @@
 extern void FUN_060043da(void);
 extern void FUN_06004490(void);
 extern void vdp2_enable_display(void);
-extern void FUN_06004b74(void);
+extern void vdp2_disable_display(void);
 extern void FUN_06006b20(void *arg);
 extern void FUN_0602e14c(void *arg);
 extern void FUN_06032444(void);
@@ -124,7 +124,7 @@ void FUN_06031cca(void)
 
         case 5:
             TRACE_06031CCA(0x0247);
-            FUN_06004b74();
+            vdp2_disable_display();
             TRACE_06031CCA(0x0249);
             FUN_06032dc4();
             TRACE_06031CCA(0x024B);
@@ -137,7 +137,7 @@ void FUN_06031cca(void)
 
         case 6:
             TRACE_06031CCA(0x0253);
-            FUN_06004b74();
+            vdp2_disable_display();
             TRACE_06031CCA(0x0255);
             FUN_06032c74();
             TRACE_06031CCA(0x0257);

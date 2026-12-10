@@ -1,0 +1,73 @@
+/* Translation unit tu_0603b804 (0x0603B804..0x0603B918, 276 bytes)
+ *
+ * Menu/selection lookup tables and dispatch helpers.
+ */
+#include "sh2.h"
+
+typedef union {
+    s16 m[18][6];
+    u32 align;
+} Table216;
+
+typedef union {
+    s16 m[2][2];
+    u32 align;
+} Table8;
+
+typedef union {
+    s16 m[2][6];
+    u32 align;
+} Table24;
+
+#define G_060A4CFC (*(s16 *)0x060A4CFC)
+#define G_060A4CFE (*(s16 *)0x060A4CFE)
+
+extern void FUN_0603bdbc(s16 a, s16 b, s16 c);
+extern void FUN_0603c60c(s16 old_val, s16 new_val);
+extern void FUN_0603d6d8(s16 a, s16 b, s16 c);
+
+/* ROM 0x0603B804 */
+// @func 0x0603B804 DECOMPILED
+void FUN_0603b804(u16 idx)
+{
+    Table216 tbl;
+    volatile s16 old;
+
+    tbl = *(const Table216 *)0x060A92EC;
+    old = G_060A4CFC;
+    if (idx != 0) {
+        G_060A4CFC = tbl.m[old][idx - 1];
+    }
+    FUN_0603c60c(old, G_060A4CFC);
+}
+
+/* ROM 0x0603B850 */
+// @func 0x0603B850 DECOMPILED
+void FUN_0603b850(u16 idx)
+{
+    Table8 tbl;
+    volatile s16 *volatile p1;
+    volatile u16 v_idx = idx;
+    volatile s16 *volatile p0;
+
+    tbl = *(const Table8 *)0x060A93C4;
+    p0 = &tbl.m[v_idx][0];
+    p1 = &tbl.m[v_idx][1];
+    FUN_0603bdbc(*p0, *p1, 26);
+    FUN_0603d6d8(*p0, *p1, 152);
+}
+
+/* ROM 0x0603B89A */
+// @func 0x0603B89A DECOMPILED
+void FUN_0603b89a(u16 idx)
+{
+    Table24 tbl;
+    volatile s16 old;
+
+    tbl = *(const Table24 *)0x060A93CC;
+    old = G_060A4CFE;
+    if (idx != 0) {
+        G_060A4CFE = tbl.m[old][idx - 1];
+    }
+    FUN_0603c60c(old, G_060A4CFE);
+}

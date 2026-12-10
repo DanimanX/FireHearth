@@ -12,8 +12,8 @@ extern void FUN_060341b8(void);
 extern void FUN_06034846(void);
 extern void FUN_0602c818(void);
 extern void FUN_0602bf8e(s32 track);
-extern void FUN_0602c6f4(s32 arg0, s32 arg1);
-extern void FUN_06004b74(void);
+extern void scsp_cmd_dispatch(s32 arg0, s32 arg1);
+extern void vdp2_disable_display(void);
 
 /* Sound test menu loop: copies the 35-entry (70-byte) sound table from
  * 0x060A8B0E, logs entry/exit markers, writes "SOUND", and polls controller
@@ -65,12 +65,12 @@ void FUN_06032dc4(void)
                 sel = *(s16 *)0x060A49EC;
                 FUN_0602bf8e((s32)tbl[(s32)sel * 2]);
                 sel = *(s16 *)0x060A49EC;
-                FUN_0602c6f4((s32)tbl[(s32)sel * 2 + 1], 0);
+                scsp_cmd_dispatch((s32)tbl[(s32)sel * 2 + 1], 0);
             } else if (state == 1) {
                 sel = *(s16 *)0x060A49EC;
                 FUN_0602bf8e((s32)tbl[(s32)sel * 2]);
                 sel = *(s16 *)0x060A49EC;
-                FUN_0602c6f4((s32)tbl[(s32)sel * 2 + 1], 0);
+                scsp_cmd_dispatch((s32)tbl[(s32)sel * 2 + 1], 0);
                 *(s16 *)0x060A49EE = 0;
             }
         }
@@ -86,7 +86,7 @@ void FUN_06032dc4(void)
         }
     } while (*(s16 *)0x060A49EE < 2);
 
-    FUN_06004b74();
+    vdp2_disable_display();
 
     *(s16 *)0x06074430 = 0x0386;
     idx = *(u8 *)0x0607AF8C;

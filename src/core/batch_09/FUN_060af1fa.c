@@ -2,20 +2,24 @@
 // @func 0x060AF1FA DECOMPILED
 #include "sh2.h"
 
+typedef struct {
+    u8 pad[12];
+    volatile u16 f0c;
+} Obj_060af1fa;
+
 /* Status byte in High Work RAM; only bit 7 is known to be a flag. */
 #define G_060C3568    (*(volatile u8 *)0x060C3568)
-/* Word field at +0x0C of the structure based at 0x060C3528. */
-#define W_060C3528_0C (*(volatile u16 *)(0x060C3528 + 0x0C))
+#define G_060C3528    ((Obj_060af1fa *)0x060C3528)
 
 /* Forces bit 7 of the status byte on, then clears bit 15 of the u16 field and
  * returns the masked word, exactly as the original read-modify-writes it.
  * Field semantics are unknown; the offsets are the only fact here. */
 u32 FUN_060af1fa(void)
 {
-    u16 v;
+    u32 v;
 
-    G_060C3568 = (G_060C3568 & 0x7F) | 0x80;
-    v = W_060C3528_0C & 0x7FFF;
-    W_060C3528_0C = v;
+    G_060C3568 = (u8)((G_060C3568 & 0x7F) | 0x80);
+    v = G_060C3528->f0c & 0x7FFF;
+    G_060C3528->f0c = (u16)v;
     return v;
 }

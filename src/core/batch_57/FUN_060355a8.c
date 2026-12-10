@@ -19,7 +19,7 @@ extern void FUN_060afbd8(void);
 extern void FUN_060043da(void);
 extern void FUN_06004490(void);
 extern void FUN_060aeb48(void);
-extern void FUN_06004b74(void);
+extern void vdp2_disable_display(void);
 extern void FUN_06032f80(void);
 
 #define TRACE_LINE(n)                                                        \
@@ -381,7 +381,7 @@ s8 FUN_060355a8(void)
     } while (state < 13);
 
     TRACE_LINE(436);
-    FUN_06004b74();
+    vdp2_disable_display();
     TRACE_LINE(438);
     FUN_06032f80();
     TRACE_LINE(440);

@@ -2,7 +2,7 @@
 // @func 0x06036864 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_06004b74(void);
+extern void vdp2_disable_display(void);
 extern void FUN_0601db64(u16);
 extern void FUN_06055fbc(u32, u32, u32);
 extern void FUN_06006654(u32, u32, u32);
@@ -11,7 +11,7 @@ extern void FUN_06038344(void);
 extern void FUN_060369b8(void);
 extern void FUN_06036c48(void);
 extern void FUN_0602bf8e(u32, u32);
-extern void FUN_0602c6f4(u32, u32);
+extern void scsp_cmd_dispatch(u32, u32);
 extern void FUN_060ac348(u32, u32, u32);
 extern void FUN_060aeeb0(u32, u32, u32, u32, u32, u32, u32);
 extern void FUN_06038114(void);
@@ -28,7 +28,7 @@ void FUN_06036864(void)
     u32 tableIndex;
     void (*tableFunc)(void);
 
-    FUN_06004b74();
+    vdp2_disable_display();
 
     FUN_0601db64(*(u16 *)0x0603695C);
 
@@ -57,7 +57,7 @@ void FUN_06036864(void)
     FUN_06036c48();
 
     FUN_0602bf8e(0, 25);
-    FUN_0602c6f4(0, 0);
+    scsp_cmd_dispatch(0, 0);
 
     G_060A4B30 = 0;
     G_060A4B34 = 0;

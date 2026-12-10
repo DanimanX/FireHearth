@@ -30,7 +30,7 @@ binary, with a dynamic oracle where it helps.
 | Original Sega compilers | **Both available** | Cygnus `2.7-96q3` (`tools/cc1/`) **and** Hitachi SHC `5.0r32` (`tools/shc/`, run via `tools/shc/cc.py`) — §6 decision now settled: **SHC** |
 | `objdiff` / `asm-differ` | Not installed | `make verify` uses its own comparator and says so |
 
-**Gate 0:** `make test` green with no game data. ✅ (63 tests, 2026-12-10; includes SHC compile through wine, TU pool-literal verifier tests, `TestTraceMame`, `TestSaturnOracle`, and `TestGoldenVectors` for pure `MATCHING` functions)
+**Gate 0:** `make test` green with no game data. ✅ (64 tests, 2026-12-10; includes SHC compile through wine, TU pool-literal verifier tests, `TestTraceMame`, `TestSaturnOracle`, and `TestGoldenVectors` for pure `MATCHING` functions)
 and `make test-ghidra` (SH-2 import + Saturn map + symbol export). ✅
 
 ---
@@ -166,14 +166,14 @@ Cycle per function, smallest first (leaves before callers):
    known-wrong body, does not count as progress).
 
 **Progress (2026-12-10):** **1 280 / 1 285** functions written as C
-(`200 702 / 200 766` code bytes, **100.0 %**), **90 functions verified
-byte-exact (`2 130` bytes, 1.1 %)**, **0 compile errors** under both
+(`200 702 / 200 766` code bytes, **100.0 %**), **102 functions verified
+byte-exact (`2 416` bytes, 1.2 %)**, **0 compile errors** under both
 `sh-elf-gcc 13` (`make verify`) and Hitachi `SHC 5.0r32` (`make verify SHC=1`),
-and **101 grouped TUs** under `src/core/tu/` (including the 100% byte-exact
+and **120 grouped TUs** under `src/core/tu/` (including the 100% byte-exact
 multi-function TUs `tu_060b21e0.c` and `tu_0602c6f4.c`, 6/7 `MATCHING` in
-`tu_0600d01c.c`, and 96-byte `FUN_06005dc0` in `tu_06005dc0.c`). The remaining
-5 `NON_MATCHING` entries (64 bytes) are documented mid-function symbol
-mis-splits.
+`tu_0600d01c.c`, 5/7 `MATCHING` in `tu_060060e0.c`, and 96-byte `FUN_06005dc0`
+in `tu_06005dc0.c`). The remaining 5 `NON_MATCHING` entries (64 bytes) are
+documented mid-function symbol mis-splits.
 
 **Gate 4:** ✅ All 1 285 symbols covered with **0 ERROR** under both
 `sh-elf-gcc` and Hitachi `SHC 5.0r32` (`tools/verify_func.py` validates
@@ -207,8 +207,8 @@ multi-function TUs and every PC-relative literal-pool reference).
   `MATCHING` functions natively with zero game data required.)*
 
 **Measured verdict distribution over all 1 285 functions (Hitachi SHC 5.0r32, 2026-12-10):**
-90 `MATCHING` (byte-identical, 2 130 B) · 77 `CLOSE` (same operations, different
-register numbering) · 708 `PARTIAL` · 407 `DIFFERS` (needs review) ·
+102 `MATCHING` (byte-identical, 2 416 B) · 84 `CLOSE` (same operations, different
+register numbering) · 727 `PARTIAL` · 369 `DIFFERS` (needs review) ·
 3 `STUB`. **Zero `ERROR`** (also **0 `ERROR`** across all 1 285 functions under
 `sh-elf-gcc 13`).
 
@@ -248,7 +248,7 @@ README coverage block is generated directly from `work/verify_shc.json`.
    per function) to 14/87, and on the best-covered units the displacement
    becomes retail's exact value (`0x060B21E0`: `@(0x4,pc)` -> `@(0x18,pc)`).
    First 100% byte-exact multi-function TUs achieved (`src/core/tu/tu_060b21e0.c`
-   and `src/core/tu/tu_0602c6f4.c`), with 101 multi-function TUs now grouped
+   and `src/core/tu/tu_0602c6f4.c`), with 120 multi-function TUs now grouped
    under `src/core/tu/`. Remaining work is body accuracy on the remaining units,
    not layout.
 3. ~~**`elfcnv.exe` coverage**~~ — **solved 2026-12-08.** `LNK.EXE` was tried

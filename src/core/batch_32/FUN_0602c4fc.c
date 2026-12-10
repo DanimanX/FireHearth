@@ -7,7 +7,7 @@
 #define G_0607AF8C (*(u8  *)0x0607AF8C)
 #define G_0609D150 (*(s16 *)0x0609D150)
 
-extern void FUN_060b4954(void);
+extern void gfs_close(void);
 
 void FUN_0602c4fc(void)
 {
@@ -39,7 +39,7 @@ void FUN_0602c4fc(void)
 
         do {
             dest_table[(slot_index & 0xFF) * 4] = cmd_byte;
-            FUN_060b4954();
+            gfs_close();
             slot_index = G_0607AF8C;
             G_0607AF8C = slot_index + 1;
             dest_table[(slot_index & 0xFF) * 4] = cmd_value;

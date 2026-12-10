@@ -6,7 +6,7 @@ extern void FUN_0602cf94(void);
 extern void FUN_0602ce70(void);
 extern void FUN_060b4ffe(void);
 extern void FUN_060b4f6c(u32 stream, s32 *status, s32 *read_size);
-extern void FUN_060b4954(u32 stream);
+extern void gfs_close(u32 stream);
 extern void FUN_0602d148(void);
 
 void FUN_0602d316(void)
@@ -41,7 +41,7 @@ void FUN_0602d316(void)
     toggle_ptr = (s8 *)0x0609E1B8;
 
     if (read_size >= *remain_ptr) {
-        FUN_060b4954(*stream_ptr);
+        gfs_close(*stream_ptr);
         *stream_ptr = 0;
         if (*toggle_ptr != 0) {
             *buf_ptr = 0x0609D1B8 + 0x20000000;

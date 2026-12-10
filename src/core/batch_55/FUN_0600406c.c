@@ -6,8 +6,8 @@ extern void set_imask(int mask);
 
 extern void FUN_060043da(void);
 extern void FUN_06004490(void);
-extern void FUN_06004b74(void);
-extern void FUN_06004c60(void);
+extern void vdp2_disable_display(void);
+extern void sys_init_hardware(void);
 extern void FUN_06004f08(void);
 extern void FUN_0600513c(void);
 extern void FUN_060054f4(void);
@@ -93,9 +93,9 @@ void mkr_main(void)
         switch (*game_state) {
         case 0:
             TRACE_LOG(0x0001006FUL);
-            FUN_06004b74();
+            vdp2_disable_display();
             TRACE_LOG(0x00010071UL);
-            FUN_06004c60();
+            sys_init_hardware();
             TRACE_LOG(0x00010074UL);
             FUN_0602685a();
             TRACE_LOG(0x00010078UL);

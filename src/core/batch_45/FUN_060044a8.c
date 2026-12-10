@@ -2,7 +2,7 @@
 // @func 0x060044A8 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_06004b74(void);
+extern void vdp2_disable_display(void);
 extern void FUN_060af984(void);
 extern void FUN_060afb14(s32);
 extern void FUN_060afbd8(void);
@@ -17,7 +17,7 @@ extern void FUN_0602cf94(void);
 extern void FUN_0602d046(void);
 extern void FUN_060b23ac(void);
 extern void FUN_0602cdae(void);
-extern void FUN_060048b0(void);
+extern void sys_pop_vblank_handlers(void);
 extern u32 get_sr(void);
 extern void set_sr(u32 sr);
 extern void _start(void);
@@ -31,7 +31,7 @@ void mkr_soft_reset(void)
     volatile u8 *log_idx;
     volatile u8 *flag_ptr;
 
-    FUN_06004b74();
+    vdp2_disable_display();
     FUN_060af984();
     FUN_060afb14(0);
     FUN_060afbd8();
@@ -72,7 +72,7 @@ void mkr_soft_reset(void)
     FUN_0602cdae();
 
     log_buf[(*log_idx)++] = 0x00010124U;
-    FUN_060048b0();
+    sys_pop_vblank_handlers();
 
     log_buf[(*log_idx)++] = 0x00010127U;
     set_sr(get_sr() & 0xFFFFFF0FU);

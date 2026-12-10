@@ -5,7 +5,7 @@
 extern void FUN_06055cf4(u32 *dest, u32 src, u32 count);
 extern s32 FUN_0601dbae(u16 key_code);
 extern void FUN_0602bf8e(void);
-extern void FUN_0602c6f4(u32 arg4, u32 arg5, u32 arg6);
+extern void scsp_cmd_dispatch(u32 arg4, u32 arg5, u32 arg6);
 
 #define G_060A7CD0 (*(u32 *)0x060A7CD0)
 #define G_060BFBCC (*(u16 *)0x060BFBCC)
@@ -77,5 +77,5 @@ void FUN_0602650c(void)
     }
 
     FUN_0602bf8e();
-    FUN_0602c6f4(output_code, 0, mode);
+    scsp_cmd_dispatch(output_code, 0, mode);
 }

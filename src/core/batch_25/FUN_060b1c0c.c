@@ -2,7 +2,7 @@
 // @func 0x060B1C0C DECOMPILED
 #include "sh2.h"
 
-extern s32 FUN_060b1c96(u32 a);
+#define FN_060B1C96 ((s32 (*)(s32))0x060B1C96)
 
 /* Folds an angle into [0, 0x5A0000] before the table lookup.  The sign is
  * recorded in r14 (1 when the argument is negative, with `neg r4,r4` giving
@@ -11,22 +11,21 @@ extern s32 FUN_060b1c96(u32 a);
  * 0x005A0000 at 0x060B1C44) collapse to 0; larger-than-0x5A0000 values are
  * reflected as 0x00B40000 - magnitude.  Comparisons are the signed cmp/ge
  * and cmp/gt; FUN_060b1c96() takes the magnitude in r4. */
-s32 FUN_060b1c0c(u32 v)
+s32 FUN_060b1c0c(s32 v)
 {
-    u32 sign = 0;
-    u32 m = v;
+    s32 sign = 0;
     s32 r;
 
-    if ((s32)v < 0) {
+    if (v < 0) {
         sign = 1;
-        m = 0 - v;
+        v = -v;
     }
-    if ((s32)m >= 0x00B40000) {
-        m = 0;
-    } else if ((s32)m > 0x005A0000) {
-        m = 0x00B40000 - m;
+    if (v >= 0x00B40000) {
+        v = 0;
+    } else if (v > 0x005A0000) {
+        v = 0x00B40000 - v;
     }
-    r = FUN_060b1c96(m);
+    r = FN_060B1C96(v);
     if (sign != 0)
         r = -r;
     return r;

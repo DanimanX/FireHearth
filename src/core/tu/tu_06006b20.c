@@ -10,7 +10,7 @@
 extern s32 FUN_06056354(const void *a, const void *b);
 extern void FUN_06006a50(void);
 extern void FUN_06056368(void *dst, const void *src);
-extern s32 FUN_060b4814(const void *name);
+extern s32 gfs_name_to_id(const void *name);
 extern s32 FUN_060b4724(s32 fid, void *dir_info);
 extern s32 FUN_060b47c2(void *dir_info);
 extern u32 FUN_0605637c(const u8 *str);
@@ -45,7 +45,7 @@ static s32 helper_06006a90(u8 *name, s32 ignore_err)
     dir_info[2] = 0x06086990;
     dir_info[1] = 0x05A0;
 
-    res = FUN_060b4814(name);
+    res = gfs_name_to_id(name);
     if (ignore_err == 0 && res < 0) {
         return res;
     }
@@ -100,7 +100,7 @@ s32 FUN_06006b28(u32 *out_entry, const u8 *name)
         *out_entry = (u32)entry_name;
         if (*entry_name == *name) {
             if (mkr_strncmp(entry_name, name, name_len) == 0) {
-                return FUN_060b4814((const void *)*out_entry);
+                return gfs_name_to_id((const void *)*out_entry);
             }
         }
         entry += 24;
@@ -151,7 +151,7 @@ s32 FUN_06006be6(u8 **out_entry, const u8 *name)
                 count--;
                 field = entry + 12;
                 if (*field != *name || mkr_strncmp(field, name, name_len) != 0) {
-                    return FUN_060b4814(*out_entry);
+                    return gfs_name_to_id(*out_entry);
                 }
                 entry += 24;
                 *out_entry = field;

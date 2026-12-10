@@ -10,15 +10,24 @@
  *   p->0x50 = 0;                            (runs on both paths)
  * FUN_060bb51e also stores its 2nd argument at +0x54, so the two paths agree
  * on that field. */
-extern void FUN_060bb51e(u8 *p, u32 v);
+typedef struct {
+    u8 pad0[0x1C];
+    u32 f1c;
+    u8 pad1[0x30];
+    u32 f50;
+    u32 f54;
+    u32 f58;
+} Obj_060b5a1a;
 
-void FUN_060b5a1a(u8 *p, u32 v)
+#define FN_060BB51E ((void (*)(Obj_060b5a1a *, u32))0x060BB51E)
+
+void FUN_060b5a1a(Obj_060b5a1a *p, u32 v)
 {
-    if (*(volatile u32 *)(p + 0x1c) == 0) {
-        FUN_060bb51e(p, v);
+    if (p->f1c == 0) {
+        FN_060BB51E(p, v);
     } else {
-        *(volatile u32 *)(p + 0x54) = v;
-        *(volatile u32 *)(p + 0x58) = 0;
+        p->f54 = v;
+        p->f58 = 0;
     }
-    *(volatile u32 *)(p + 0x50) = 0;
+    p->f50 = 0;
 }

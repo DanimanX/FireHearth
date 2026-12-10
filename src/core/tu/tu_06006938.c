@@ -11,7 +11,7 @@
 
 #define G_0608F090 (*(u8 *)0x0608F090)
 
-extern void FUN_060b4954(u32 handle);
+extern void gfs_close(u32 handle);
 extern void FUN_06055f78(void *dst, void *src, s32 len);
 extern s32 FUN_060b4c60(u32 handle, s32 sectors, void *dst, s32 bytes);
 extern s32 FUN_060b47c2(void *dir_info);
@@ -30,7 +30,7 @@ s32 FUN_06006a02(StreamDesc *p);
 // @func 0x06006938 DECOMPILED
 void FUN_06006938(StreamDesc *o)
 {
-    FUN_060b4954(o->handle);
+    gfs_close(o->handle);
     o->handle = 0;
     o->status = 0;
 }

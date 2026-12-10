@@ -3,7 +3,7 @@
 #include "sh2.h"
 
 extern u32 FUN_060b553a(u32 arg);
-extern u32 FUN_060b48c4(void);
+extern u32 gfs_open(void);
 extern u32 FUN_060b4ae8(u32 arg0, u32 arg1, u32 arg2, u32 arg3);
 
 #define HIGH_WORK_RAM (*(u32 *)0x060C46C8)
@@ -33,7 +33,7 @@ u32 FUN_060b4724(u32 param_r5)
         return result;
     }
 
-    result = FUN_060b48c4();
+    result = gfs_open();
     if (!result) {
         base = HIGH_WORK_RAM;
         return *(u32 *)(base + OFFSET_00A0);

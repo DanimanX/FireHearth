@@ -21,7 +21,7 @@ extern s32  FUN_06031502(void *buf);
 extern s32  FUN_060304a2(void);
 extern s32  FUN_0603049c(void);
 extern s32  FUN_060311cc(s32 needed);
-extern void FUN_06004b74(void);
+extern void vdp2_disable_display(void);
 extern void FUN_06032f80(void);
 
 #define G_TRACE_TAG   (*(volatile u16 *)0x06074430)
@@ -140,7 +140,7 @@ void FUN_06031a0c(void)
     }
 
     G_FLAG_49C7 = 0;
-    FUN_06004b74();
+    vdp2_disable_display();
     FUN_06032f80();
 
     G_TRACE_TAG = 0x01E7;

@@ -12,7 +12,7 @@
 extern void FUN_060043da(void);
 extern void FUN_06004490(void);
 extern void sys_push_vblank_handlers(void *a0, void *a1);
-extern void FUN_06004b74(void);
+extern void vdp2_disable_display(void);
 extern void FUN_060051ac(void);
 extern void FUN_06005992(void);
 extern void FUN_06005a10(void);
@@ -64,7 +64,7 @@ extern void FUN_060288f8(void);
 extern void FUN_06029516(void);
 extern void FUN_0602a90e(void);
 extern void FUN_0602bf32(void);
-extern void FUN_0602c7ce(s32 a0, s32 a1);
+extern void scsp_cmd_flush(s32 a0, s32 a1);
 extern void FUN_0602c920(void);
 extern void FUN_0602cfe6(void);
 extern void FUN_0602d316(void);
@@ -111,7 +111,7 @@ void FUN_060054f4(void)
     while (G_MAIN_MODE == 2) {
         switch (G_SUB_STATE) {
         case 0:
-            FUN_06004b74();
+            vdp2_disable_display();
             FUN_06055fbc((void *)0x0023E000, 0, 0x00025800UL);
             FUN_06006654((void *)0x0023E000, 0x00025800UL, 2);
             FUN_06055fbc((void *)0x0020E000, 0, 0x00030000UL);
@@ -224,7 +224,7 @@ void FUN_060054f4(void)
             while (G_CB_3F34() != 1) {
                 FUN_060aeb48();
             }
-            FUN_0602c7ce(0, 127);
+            scsp_cmd_flush(0, 127);
             FUN_06028846();
             FUN_0601dbf4();
             thunk_thunk_FUN_0602c4fc();

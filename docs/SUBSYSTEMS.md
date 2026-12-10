@@ -55,15 +55,17 @@ Ghidra symbol ranges (`config/symbols.txt`), and recovered translation units
 
 ## 3. Physics, Math & Verified Pure Helpers
 
-- `0x0600406C` / `0x060044A8` / `0x06004708` (`mkr_main` / `mkr_soft_reset` / `sys_push_vblank_handlers`): main boot init & top-level state loop, soft-reset/BIOS exec, and V-blank-IN/OUT handler stack.
+- `0x0600406C` / `0x060044A8` / `0x06004708` / `0x060048B0` / `0x06004C60` (`mkr_main` / `mkr_soft_reset` / `sys_push_vblank_handlers` / `sys_pop_vblank_handlers` / `sys_init_hardware`): main boot init & top-level state loop, soft-reset/BIOS exec, V-blank-IN/OUT handler stack, and hardware/heap/interrupt initialization.
+- `0x06004AF6` / `0x06004B74` (`vdp2_enable_display` / `vdp2_disable_display`): sets/clears VDP2 `TVMD` (`0x25F80000`) DISP bit 15 and mirrors to `0x060C262C`.
 - `0x0600D19E` (`mkr_opposite_dir`, `src/core/tu/tu_0600d01c.c`, `MATCHING`): 8-way opposite direction lookup (`0<->1`, `2<->3`, `4<->7`, `5<->6`).
 - `0x0600F81C` / `0x0600F82E` (`mkr_phys_apply_vel` / `mkr_phys_euler_step`, `src/core/tu/tu_0600f802.c`, `MATCHING`): 2D position/velocity/acceleration Euler physics step.
 - `0x06006664` / `0x060066BA` / `0x06006706` (`mkr_malloc` / `mkr_realloc` / `mkr_free`, `src/core/tu/tu_06006648.c`): K&R heap allocator.
+- `0x0602C6F4` / `0x0602C7CE` (`scsp_cmd_dispatch` / `scsp_cmd_flush`, `src/core/tu/tu_0602c6f4.c`, 100% `MATCHING` TU): SCSP sound command dispatch & flush.
+- `0x06031064` (`smpc_bup_init`, `src/core/tu/tu_06031064.c`): SMPC / Backup RAM initialization.
 - `0x06056334` / `0x0605638C` / `0x060564AC` (`mkr_strcat` `MATCHING` / `mkr_strncmp` / `mkr_strcpy`): standard C string routines.
 - `0x060B0C30` (`vdp1_vram_alloc`, `src/core/tu/tu_060b0c30.c`): SBL best-fit VDP1 VRAM allocator.
 - `0x060B21E0` / `0x060B21E6` (`mkr_rand_seed` / `mkr_rand_next`, `src/core/tu/tu_060b21e0.c`, 100% `MATCHING` TU): 32-bit LCG PRNG (`seed = seed * 5 + 0x3573`).
-- `0x06004AF6` (`vdp2_enable_display`, `src/core/batch_18/FUN_06004af6.c`): sets VDP2 `TVMD` (`0x25F80000`) DISP bit 15 and mirrors to `0x060C262C`.
-- `0x060B4B4C` / `0x060B4BB6` (`gfs_get_file_info` / `gfs_load`, `src/core/tu/tu_060b4b4c.c`): Sega Saturn `libgfs` CD file info & loader.
+- `0x060B4814` / `0x060B48C4` / `0x060B4954` / `0x060B4B4C` / `0x060B4BB6` (`gfs_name_to_id` / `gfs_open` / `gfs_close` / `gfs_get_file_info` / `gfs_load`): Sega Saturn `libgfs` CD filesystem API.
 - `0x060B783C` / `0x060B784E` (`cdc_wait_hirq` / `cdc_clr_hirq`, `src/core/tu/tu_060b783c.c`): Sega CDC CD-Block HIRQ wait/clear helpers.
 - Golden-vector behavioral tests for pure `MATCHING` helpers live in `tests/run_tests.py` (`TestGoldenVectors`).
 

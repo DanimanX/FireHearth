@@ -10,11 +10,13 @@
  * 16 overshoots by up to 12 bytes, as in the original. */
 void FUN_060b7c28(u32 addr, u32 len)
 {
-    u32 p = (addr & 0x1FFFFFF0u) | 0x40000000u;
-    u32 end = p + len;
+    u32 end;
 
-    while (p < end) {
-        *(volatile u32 *)p = 0;
-        p += 16;
+    addr = (addr & 0x1FFFFFF0u) | 0x40000000u;
+    end = addr + len;
+
+    while (addr < end) {
+        *(volatile u32 *)addr = 0;
+        addr += 16;
     }
 }
