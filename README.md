@@ -70,22 +70,22 @@ SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 <!-- coverage:start -->
 ### Decompilation progress — Magic Knight Rayearth
 
-**41.4% decompiled to C · 24 functions verified byte-exact**
+**42.8% decompiled to C · 24 functions verified byte-exact**
 
 `#################.......................`
 
 | | functions | code bytes | % of code in functions |
 |---|---:|---:|---:|
-| Decompiled to C | 1000 / 1285 | 83066 / 200766 | **41.4%** |
+| Decompiled to C | 1004 / 1285 | 85934 / 200766 | **42.8%** |
 | …of which byte-exact (MATCHING) | 24 | 276 | 0.1% |
-| **Remaining** | 285 | 117700 | **58.6%** |
+| **Remaining** | 281 | 114832 | **57.2%** |
 
 NON_MATCHING: 17.
 
 > 1 function(s) are marked `MATCHING` but the verifier measured otherwise;
 > they are counted as unverified.
 
-Verifier: 24 byte-identical · 297 need review (DIFFERS) · 60 errors.
+Verifier: 24 byte-identical · 299 need review (DIFFERS) · 62 errors.
 <!-- coverage:end -->
 
 ---
