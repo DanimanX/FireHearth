@@ -15,7 +15,7 @@ typedef struct {
     u8 name[8];
 } StageInfo2650c;
 
-/* @func 0x0602650C PARTIAL */
+/* @func 0x0602650C DECOMPILED */
 void FUN_0602650c(void)
 {
     Table2650c table;
@@ -50,7 +50,7 @@ void FUN_0602650c(void)
     scsp_cmd_dispatch(mode, 0);
 }
 
-/* @func 0x060265AA PARTIAL */
+/* @func 0x060265AA DECOMPILED */
 void FUN_060265aa(void)
 {
     StageInfo2650c *info = (StageInfo2650c *)0x060BFBCC;

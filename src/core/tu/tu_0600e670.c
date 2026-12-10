@@ -36,7 +36,7 @@ void FUN_0600e670(void)
 }
 
 /* ROM 0x0600E698 */
-// @func 0x0600E698 CLOSE
+// @func 0x0600E698 DECOMPILED
 void FUN_0600e698(void)
 {
     u16 saved = G_COUNTER_32;

@@ -28,7 +28,7 @@ extern void FUN_06007ac8(s32 dst_id, s32 count, u32 src);
 extern void FUN_06005b24(void);
 
 /* ROM 0x0604104C */
-// @func 0x0604104C PARTIAL
+// @func 0x0604104C DECOMPILED
 void FUN_0604104c(u8 *base, u8 slot, u8 idx, u32 param4)
 {
     u32 table_addr;
@@ -62,7 +62,7 @@ void FUN_0604104c(u8 *base, u8 slot, u8 idx, u32 param4)
 }
 
 /* ROM 0x060410E8 */
-// @func 0x060410E8 CLOSE
+// @func 0x060410E8 DECOMPILED
 void FUN_060410e8(u8 slot)
 {
     Entry_0604104c *entry;

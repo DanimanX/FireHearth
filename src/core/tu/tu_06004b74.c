@@ -6,7 +6,7 @@
 
 #define TRACE_LOG(val) (trace_buf[(*trace_idx)++] = (val))
 
-/* @func 0x06004B74 PARTIAL */
+/* @func 0x06004B74 DECOMPILED */
 void vdp2_disable_display(void)
 {
     u32 *trace_buf;
@@ -25,7 +25,7 @@ void vdp2_disable_display(void)
     TRACE_LOG(0x000101FDUL);
 }
 
-/* @func 0x06004BA8 PARTIAL */
+/* @func 0x06004BA8 DECOMPILED */
 u32 FUN_06004ba8(u16 bits)
 {
     u32 result = 0;

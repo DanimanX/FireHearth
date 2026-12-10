@@ -11,7 +11,7 @@ extern void FUN_060b0514(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, Pos30d8a *pos, 
 
 void FUN_06030d8a(s16 x, s16 y, s16 tile);
 
-/* @func 0x06030CEC PARTIAL */
+/* @func 0x06030CEC DECOMPILED */
 void FUN_06030cec(s16 a, s16 b)
 {
     s16 i;
@@ -29,7 +29,7 @@ void FUN_06030cec(s16 a, s16 b)
     }
 }
 
-/* @func 0x06030D8A PARTIAL */
+/* @func 0x06030D8A DECOMPILED */
 void FUN_06030d8a(s16 x, s16 y, s16 tile)
 {
     Pos30d8a pos;

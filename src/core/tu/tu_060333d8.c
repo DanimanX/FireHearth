@@ -20,7 +20,7 @@ extern void FUN_060afbd8(void);
 extern void FUN_060aeb48(void);
 
 /* ROM 0x060333D8 */
-// @func 0x060333D8 CLOSE
+// @func 0x060333D8 DECOMPILED
 void FUN_060333d8(void)
 {
     G_06074430 = 1019;
@@ -39,7 +39,7 @@ void FUN_060333d8(void)
 }
 
 /* ROM 0x06033488 */
-// @func 0x06033488 PARTIAL
+// @func 0x06033488 DECOMPILED
 void FUN_06033488(u32 flag)
 {
     Pos_06033488 pos;

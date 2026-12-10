@@ -1,15 +1,16 @@
-/* Translation unit tu_0601d082 (0x0601D082..0x0601D198, 278 bytes)
+/* Translation unit tu_0601d082 (0x0601D070..0x0601D198, 296 bytes)
  *
  * Party/status record field updaters on the 10-byte table at 0x060BFC4A
- * (includes unlisted wrapper FUN_0601d126 at 0x0601D126).
+ * (includes unlisted wrappers FUN_0601d070 at 0x0601D070 and FUN_0601d126
+ * at 0x0601D126).
  *
  * Under Hitachi SHC 5.0r32 (-optimize=1 -speed):
- *   - FUN_0601d0a6 (18B): CLOSE (100% mnem/operands, exact 9 insns; differs
- *     only in pool displacements because retail orders 0x060A481C before
- *     0x060BFC4A from an earlier function in the retail source file).
- *   - FUN_0601d082 (36B), FUN_0601d0b8 (110B), FUN_0601d138 (66B): DECOMPILED
- *     (94% / 81% / 76%; retail uses PC-relative bsr to FUN_0601d1c6 and spills
- *     the record pointer to @r15).
+ *   - FUN_0601d082 (36B): MATCHING (byte-identical).
+ *   - FUN_0601d0a6 (18B): MATCHING (byte-identical).
+ *   - FUN_0601d0b8 (110B): DECOMPILED (82%; extern call to FUN_0601d1c6 uses
+ *     jsr @r2 instead of same-TU bsr).
+ *   - FUN_0601d138 (66B): DECOMPILED (CLOSE 100%; 65/66B identical, +1 pool
+ *     slot from extern FUN_0601d1c6).
  */
 #include "sh2.h"
 
@@ -38,23 +39,32 @@ typedef struct {
 
 extern void FUN_0601d1c6(s32 index);
 
+s32 FUN_0601d082(s32 delta, s32 index);
 s32 FUN_0601d0b8(s32 delta, s32 index);
 s32 FUN_0601d138(s32 delta, s32 index);
 
+/* ROM 0x0601D070 (unlisted in symbols.txt) */
+s32 FUN_0601d070(s32 value, s32 index)
+{
+    return FUN_0601d082(value, G_060A481C[index]->ffb);
+}
+
 /* ROM 0x0601D082 */
-// @func 0x0601D082 DECOMPILED
+// @func 0x0601D082 MATCHING
 s32 FUN_0601d082(s32 delta, s32 index)
 {
     Slot_0601d082 *p = (Slot_0601d082 *)(G_060BFC4A + (s8)(index * 10));
-    s8 v = p->f3 + delta;
+    s8 v;
 
+    v = p->f3;
+    v += delta;
     p->f3 = v;
     G_060A48CC = v;
     return v;
 }
 
 /* ROM 0x0601D0A6 */
-// @func 0x0601D0A6 DECOMPILED
+// @func 0x0601D0A6 MATCHING
 s32 FUN_0601d0a6(s32 value, s32 index)
 {
     return FUN_0601d0b8(value, G_060A481C[index]->ffb);
@@ -64,8 +74,9 @@ s32 FUN_0601d0a6(s32 value, s32 index)
 // @func 0x0601D0B8 DECOMPILED
 s32 FUN_0601d0b8(s32 delta, s32 index)
 {
-    Slot_0601d082 *p = (Slot_0601d082 *)(G_060BFC4A + (s8)(index * 10));
-    s8 v = p->f2;
+    Slot_0601d082 *p0 = (Slot_0601d082 *)(G_060BFC4A + (s8)(index * 10));
+    Slot_0601d082 * volatile p = p0;
+    s8 v = p0->f2;
     s8 hi = p->f1;
 
     v += delta;
@@ -93,8 +104,9 @@ s32 FUN_0601d126(s32 value, s32 index)
 // @func 0x0601D138 DECOMPILED
 s32 FUN_0601d138(s32 delta, s32 index)
 {
-    Slot_0601d082 *p = (Slot_0601d082 *)(G_060BFC4A + (s8)(index * 10));
-    s8 v = p->f4;
+    Slot_0601d082 *p0 = (Slot_0601d082 *)(G_060BFC4A + (s8)(index * 10));
+    Slot_0601d082 * volatile p = p0;
+    s8 v = p0->f4;
     s8 hi = p->f3;
 
     v += delta;

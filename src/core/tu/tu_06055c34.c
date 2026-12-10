@@ -44,7 +44,7 @@ void FUN_06055c34(u32 count, u32 *dst, const u32 *src)
 }
 
 /* ROM 0x06055CF4 */
-// @func 0x06055CF4 PARTIAL
+// @func 0x06055CF4 DECOMPILED
 void FUN_06055cf4(u32 count, u8 *dst, const u8 *src)
 {
     u32 end;

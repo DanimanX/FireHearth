@@ -21,7 +21,7 @@
 #define G_060A4D64 (*(s16 *)0x060A4D64)
 
 /* ROM 0x0603C2A0 */
-// @func 0x0603C2A0 PARTIAL
+// @func 0x0603C2A0 DECOMPILED
 void FUN_0603c2a0(void)
 {
     if (G_060A4D2A >= 16) {
@@ -39,7 +39,7 @@ void FUN_0603c2a0(void)
 }
 
 /* ROM 0x0603C2F4 */
-// @func 0x0603C2F4 PARTIAL
+// @func 0x0603C2F4 DECOMPILED
 void FUN_0603c2f4(void)
 {
     if (G_060A4D48 >= 360) {

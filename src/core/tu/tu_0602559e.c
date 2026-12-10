@@ -24,7 +24,7 @@ typedef struct {
     u8 idx;
 } Obj255d8;
 
-/* @func 0x0602559E PARTIAL */
+/* @func 0x0602559E DECOMPILED */
 void FUN_0602559e(Obj2559e *obj)
 {
     SubObj2559e *sub;
@@ -36,7 +36,7 @@ void FUN_0602559e(Obj2559e *obj)
     FUN_0600b006(&obj->sub, (void *)0x060A7B50);
 }
 
-/* @func 0x060255D8 PARTIAL */
+/* @func 0x060255D8 DECOMPILED */
 void FUN_060255d8(Obj255d8 *obj)
 {
     obj->f_fc = obj->table[obj->idx * 2];
