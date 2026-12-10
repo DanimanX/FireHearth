@@ -1,0 +1,35 @@
+/* ROM 0x0603CE14 */
+// @func 0x0603CE14 DECOMPILED
+#include "sh2.h"
+
+#define G_060A4D4A (*(volatile s16 *)0x060A4D4Au)
+#define G_060A4D4C (*(volatile s16 *)0x060A4D4Cu)
+
+extern void FUN_0603bdbc(s32 x, s32 y, s32 id);
+extern void FUN_0603bdf4(s32 x0, s32 x1, s32 y0, s32 y1, s32 id);
+
+/* Draws a framed UI window and its interior elements at (G_060A4D4A, G_060A4D4C). */
+void FUN_0603ce14(void)
+{
+    s16 id66;
+
+    FUN_0603bdbc(G_060A4D4A, G_060A4D4C, 13);
+    FUN_0603bdbc(G_060A4D4A + 56, G_060A4D4C, 14);
+    FUN_0603bdf4(G_060A4D4A + 128, G_060A4D4A + 175, G_060A4D4C, G_060A4D4C + 15, 15);
+    FUN_0603bdbc(G_060A4D4A + 176, G_060A4D4C, 16);
+    FUN_0603bdbc(G_060A4D4A, G_060A4D4C + 16, 17);
+    FUN_0603bdf4(G_060A4D4A, G_060A4D4A + 15, G_060A4D4C + 32, G_060A4D4C + 55, 18);
+    FUN_0603bdbc(G_060A4D4A, G_060A4D4C + 56, 19);
+    FUN_0603bdbc(G_060A4D4A + 16, G_060A4D4C + 72, 20);
+    FUN_0603bdf4(G_060A4D4A + 32, G_060A4D4A + 167, G_060A4D4C + 72, G_060A4D4C + 79, 21);
+    FUN_0603bdf4(G_060A4D4A + 176, G_060A4D4A + 183, G_060A4D4C + 32, G_060A4D4C + 63, 22);
+    FUN_0603bdbc(G_060A4D4A + 176, G_060A4D4C + 64, 23);
+    FUN_0603bdbc(G_060A4D4A + 168, G_060A4D4C + 72, 24);
+    FUN_0603bdf4(G_060A4D4A + 16, G_060A4D4A + 175, G_060A4D4C + 16, G_060A4D4C + 71, 25);
+
+    FUN_0603bdbc(G_060A4D4A + 24, G_060A4D4C + 24, 64);
+    id66 = 66;
+    FUN_0603bdbc(G_060A4D4A + 120, G_060A4D4C + 24, id66);
+    FUN_0603bdbc(G_060A4D4A + 24, G_060A4D4C + 48, 63);
+    FUN_0603bdbc(G_060A4D4A + 120, G_060A4D4C + 48, id66);
+}
