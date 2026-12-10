@@ -370,12 +370,23 @@ def verify_one(src: str, addr: int, name: str, size: int, binary: bytes,
         tail_ours = ours[len(orig):]
         tail_orig = binary[addr - base + len(orig):addr - base + len(ours)]
         pool_matches = (tail_ours == tail_orig)
-        if (not pool_matches and ((off + len(orig)) & 3) == 2
-                and len(tail_ours) >= 2
-                and tail_ours[:2] in (b"\x00\x00", b"\x00\x09")
-                and tail_orig[:2] in (b"\x00\x00", b"\x00\x09", b"\xff\xff")
-                and tail_ours[2:] == tail_orig[2:]):
-            pool_matches = True
+        if not pool_matches and len(tail_ours) == len(tail_orig) and (len(tail_ours) & 1) == 0:
+            # Allow 2-byte alignment pad differences (gas 0x0000/0x0009 vs
+            # retail 0xFFFF) at 2-mod-4 boundaries inside/before the pool,
+            # while requiring every other halfword to match verbatim.
+            ok_pad = True
+            for j in range(0, len(tail_ours), 2):
+                a2 = tail_ours[j:j + 2]
+                b2 = tail_orig[j:j + 2]
+                if a2 == b2:
+                    continue
+                if (((off + len(orig) + j) & 3) == 2
+                        and a2 in (b"\x00\x00", b"\x00\x09")
+                        and b2 in (b"\x00\x00", b"\x00\x09", b"\xff\xff")):
+                    continue
+                ok_pad = False
+                break
+            pool_matches = ok_pad
         if pool_matches:
             ours = ours[:len(orig)]
 
