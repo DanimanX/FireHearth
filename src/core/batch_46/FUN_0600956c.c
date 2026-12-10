@@ -6,7 +6,7 @@ extern void FUN_06006952(u32 stream, void *dst, s32 len);
 extern u8 *FUN_06009166(void);
 extern void FUN_06009198(u8 *obj);
 extern u8 *FUN_060091a2(u32 id);
-extern void *FUN_06006664(s32 size, s32 align);
+extern void *mkr_malloc(s32 size, s32 align);
 extern void FUN_06042e00(void *msg);
 extern void FUN_06042e04(void);
 extern void FUN_06009796(u32 stream, s32 count);
@@ -45,7 +45,7 @@ u8 *FUN_0600956c(u32 stream, s32 alloc_flag)
     FUN_06006952(stream, info_buf, 32);
 
     if (alloc_flag != 0) {
-        ptr = FUN_06006664((s32)info_buf[1], 2);
+        ptr = mkr_malloc((s32)info_buf[1], 2);
         *(void **)(obj + 8) = ptr;
         if (ptr == 0) {
             FUN_06042e00((void *)0x060A76C8);
@@ -58,7 +58,7 @@ u8 *FUN_0600956c(u32 stream, s32 alloc_flag)
     FUN_06009796(stream, count1);
 
     if (alloc_flag != 0) {
-        ptr = FUN_06006664(count1 << 3, 2);
+        ptr = mkr_malloc(count1 << 3, 2);
         *(void **)(obj + 20) = ptr;
         if (ptr == 0) {
             FUN_06042e00((void *)0x060A76C8);

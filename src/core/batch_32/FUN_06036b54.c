@@ -2,7 +2,7 @@
 // @func 0x06036B54 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_06006664(u32 a, u32 b, u32 c, u32 d);
+extern void mkr_malloc(u32 a, u32 b, u32 c, u32 d);
 
 #define G_06036C1C (*(u16 *)0x06036C1C)
 #define G_06036C1E (*(u16 *)0x06036C1E)
@@ -37,7 +37,7 @@ void FUN_06036b54(u32 *param4, u32 param5, u32 param6, u32 param7)
 
     if (G_06036C1C == local_r14) {
         local_r4 = G_06036C2C;
-        FUN_06006664(0, (u32)param4, param5, param7);
+        mkr_malloc(0, (u32)param4, param5, param7);
         local_r14 = G_06036C34 & local_r14;
     } else {
         local_r0 = param7 & 3;

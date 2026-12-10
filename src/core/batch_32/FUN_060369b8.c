@@ -10,7 +10,7 @@ extern void FUN_060aeb48(void);
 extern void FUN_06036e8c(u32 *base, u32 arg1);
 extern void FUN_06007ac8(u32 *ptr, u32 size, u32 arg2);
 extern void FUN_060af756(u32 *ptr, u32 arg4, u32 arg5, u32 arg6, u32 arg7, u32 arg8);
-extern void FUN_06006706(u32 *ptr);
+extern void mkr_free(u32 *ptr);
 
 #define G_06036AF2 (*(s16 *)0x06036AF2)
 #define G_06036AF4 (*(s16 *)0x06036AF4)
@@ -61,5 +61,5 @@ void FUN_060369b8(void)
         loop_count++;
     } while (loop_count < max_count);
 
-    FUN_06006706(base_ptr);
+    mkr_free(base_ptr);
 }

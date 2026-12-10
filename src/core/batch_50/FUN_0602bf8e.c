@@ -13,7 +13,7 @@ extern void FUN_0602ce70(void);
 extern void FUN_06006b20(void *arg);
 extern void FUN_060b4ae8(u32 handle, s32 *out_a, s32 *out_b, s32 *out_c);
 extern s32  FUN_060b4c60(u32 handle, s32 count, u32 dst, s32 size);
-extern void FUN_060b4b4c(u32 handle, s32 *out_err, s32 a, s32 b, s32 c);
+extern void gfs_get_file_info(u32 handle, s32 *out_err, s32 a, s32 b, s32 c);
 extern void *FUN_060b4862(s32 err);
 extern void FUN_06006e04(void *dst, void *src);
 extern void FUN_060b4954(u32 handle);
@@ -118,7 +118,7 @@ void FUN_0602bf8e(u8 bank)
                     if (FUN_060b4c60(*handles, num_sec, dst,
                                      (num_sec - 1) * sec_size + rem_size) == 0) {
                         TRACE_LOG(0x00030133U);
-                        FUN_060b4b4c(*handles, &err_code, 0, 0, 0);
+                        gfs_get_file_info(*handles, &err_code, 0, 0, 0);
                         TRACE_LOG(0x00030135U);
                         err_str = FUN_060b4862(err_code);
                         FUN_06006e04((void *)0x060A7E08, err_str);

@@ -57,9 +57,11 @@ Ghidra symbol ranges (`config/symbols.txt`), and recovered translation units
 
 - `0x0600D19E` (`mkr_opposite_dir`, `src/core/tu/tu_0600d01c.c`, `MATCHING`): 8-way opposite direction lookup (`0<->1`, `2<->3`, `4<->7`, `5<->6`).
 - `0x0600F81C` / `0x0600F82E` (`mkr_phys_apply_vel` / `mkr_phys_euler_step`, `src/core/tu/tu_0600f802.c`, `MATCHING`): 2D position/velocity/acceleration Euler physics step.
-- `0x06056334` (`mkr_strcat`, `src/core/batch_09/FUN_06056334.c`, `MATCHING`): standard C `strcat`.
+- `0x06006664` / `0x060066BA` / `0x06006706` (`mkr_malloc` / `mkr_realloc` / `mkr_free`, `src/core/tu/tu_06006648.c`): K&R heap allocator.
+- `0x06056334` / `0x0605638C` / `0x060564AC` (`mkr_strcat` `MATCHING` / `mkr_strncmp` / `mkr_strcpy`): standard C string routines.
 - `0x060B21E0` / `0x060B21E6` (`mkr_rand_seed` / `mkr_rand_next`, `src/core/tu/tu_060b21e0.c`, 100% `MATCHING` TU): 32-bit LCG PRNG (`seed = seed * 5 + 0x3573`).
 - `0x06004AF6` (`vdp2_enable_display`, `src/core/batch_18/FUN_06004af6.c`): sets VDP2 `TVMD` (`0x25F80000`) DISP bit 15 and mirrors to `0x060C262C`.
+- `0x060B4B4C` / `0x060B4BB6` (`gfs_get_file_info` / `gfs_load`, `src/core/tu/tu_060b4b4c.c`): Sega Saturn `libgfs` CD file info & loader.
 - Golden-vector behavioral tests for pure `MATCHING` helpers live in `tests/run_tests.py` (`TestGoldenVectors`).
 
 ---

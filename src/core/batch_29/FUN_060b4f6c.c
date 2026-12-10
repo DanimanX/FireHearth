@@ -11,7 +11,7 @@
  *   `mov.l @(4,r14),r3` / `mov.l r3,@r5` copies obj+4 into the first output
  *   before anything else.
  *   pool 0x060B4FD0 = 0x060BAA6A is only used later; the loader call is
- *   `bsr 0x060B4B4C` (FUN_060b4b4c) with r4 = obj, r5 = r6 = 0 and one word
+ *   `bsr 0x060B4B4C` (gfs_get_file_info) with r4 = obj, r5 = r6 = 0 and one word
  *   pushed (`mov.l r2,@-r15` where r2 = the frame address), i.e. a fifth
  *   argument pointing at the frame word the callee fills in.  That word is
  *   read with `mov.l @r15,r0` after `add #4,r15` and tested with `tst #64`.
@@ -25,7 +25,7 @@
  *   Every path ends in `bsr 0x060B553A` with r4 = 0, including the null-object
  *   path (which therefore calls it twice: -11 and then 0). */
 extern void FUN_060b553a(s32 code);
-extern void FUN_060b4b4c(u8 *obj, u32 a, u32 b, u32 c, u32 *out);
+extern void gfs_get_file_info(u8 *obj, u32 a, u32 b, u32 c, u32 *out);
 extern u32 FUN_060baa6a(u8 *obj);
 
 void FUN_060b4f6c(u8 *obj, u32 *out_a, u32 *out_b)
@@ -39,7 +39,7 @@ void FUN_060b4f6c(u8 *obj, u32 *out_a, u32 *out_b)
 
     *out_a = *(u32 *)(obj + 4);
 
-    FUN_060b4b4c(obj, 0, 0, 0, &flags);
+    gfs_get_file_info(obj, 0, 0, 0, &flags);
 
     if (flags & 64) {
         *out_b = 0;

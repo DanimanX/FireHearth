@@ -156,6 +156,9 @@ trace-check:
 oracle-check:
 	$(PY) tools/saturn_oracle.py --check
 
+boot-test: build
+	$(PY) tools/test_rebuilt_boot.py --bin build/1ST_READ.BIN --rodata-from baserom/$(VERSION)/1ST_READ.BIN --frames 900
+
 # ----------------------------------------------------------------- coverage
 # REPORT selects which verification report the coverage numbers trust.
 # Prefer the SHC run (make verify SHC=1) when it exists: it is the strongest

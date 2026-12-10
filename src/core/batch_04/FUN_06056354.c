@@ -8,7 +8,7 @@ extern s32 FUN_06055d2c(u32 a, u32 b);
  * 0x06055D2C; unusually it takes its two pointers in **r0 and r1**, not in
  * r4/r5 (`mov r0,r4` / `and r3,r1` at 0x06055D30-0x06055D36, then `mov.b
  * @r0+,r3` / `mov.b @r1+,r4`), and the original build used the same convention
- * for FUN_060564ac (strcpy). This wrapper therefore copies its arguments across
+ * for mkr_strcpy (strcpy). This wrapper therefore copies its arguments across
  * before the call: `mov r5,r1` just before the `mov.l` of the call target, and
  * `mov r4,r0` in the `jsr` delay slot.
  *

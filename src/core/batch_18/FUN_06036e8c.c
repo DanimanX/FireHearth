@@ -6,10 +6,10 @@ extern u32 FUN_060b4814(u32 a);
 extern u32 FUN_060b48c4(u32 a);
 extern void FUN_060b4ae8(u32 a, u32 *p0, u32 *p1, u32 *p2);
 extern void FUN_060b4954(u32 a);
-extern u32 FUN_06006664(u32 size, u16 bucket);
+extern u32 mkr_malloc(u32 size, u16 bucket);
 extern void FUN_06042e00(void);
 extern void FUN_06042e04(void);
-extern void FUN_060b4bb6(u32 a, u32 b, u32 c, u32 d);
+extern void gfs_load(u32 a, u32 b, u32 c, u32 d);
 
 /* Inserts record `b` of the size computed from the descriptor returned by
  * FUN_060b4814 / FUN_060b48c4.  `b` is spilled to sp+12 on entry.
@@ -25,10 +25,10 @@ extern void FUN_060b4bb6(u32 a, u32 b, u32 c, u32 d);
  *               sp+16.  Only the low 32 bits of the product are used, so a
  *               plain u32 multiply is equivalent.
  *   0x06036ECA  jsr @FUN_060b4954(r14).
- *   0x06036ED4  jsr @FUN_06006664(r4 = sp+16 value, r5 = the spilled b).
+ *   0x06036ED4  jsr @mkr_malloc(r4 = sp+16 value, r5 = the spilled b).
  *               The result replaces r14; when it is 0 the two busy-wait traps
  *               FUN_06042e00 and FUN_06042e04 are entered (they never return).
- *   0x06036EF4  jsr @FUN_060b4bb6(r13, 0, r14, -1) -- `mov #-1,r7`,
+ *   0x06036EF4  jsr @gfs_load(r13, 0, r14, -1) -- `mov #-1,r7`,
  *               `mov r14,r6`, `mov #0,r5`, `mov r13,r4`.
  *   r0 = r14 (`mov r14,r0`) is the return value. */
 u32 FUN_06036e8c(u32 a, u32 b)
@@ -49,12 +49,12 @@ u32 FUN_06036e8c(u32 a, u32 b)
 
     FUN_060b4954(r14);
 
-    r14 = FUN_06006664(size, (u16)b);       /* r5 = *(u32 *)(sp+12) */
+    r14 = mkr_malloc(size, (u16)b);       /* r5 = *(u32 *)(sp+12) */
     if (r14 == 0u) {                        /* tst r14,r14 / bf */
         FUN_06042e00();                     /* endless spin traps */
         FUN_06042e04();
     }
 
-    FUN_060b4bb6(r13, 0, r14, 0xFFFFFFFFu); /* r7 = -1 */
+    gfs_load(r13, 0, r14, 0xFFFFFFFFu); /* r7 = -1 */
     return r14;                             /* mov r14,r0 */
 }

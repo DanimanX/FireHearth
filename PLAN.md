@@ -166,12 +166,12 @@ Cycle per function, smallest first (leaves before callers):
    known-wrong body, does not count as progress).
 
 **Progress (2026-12-10):** **1 280 / 1 285** functions written as C
-(`200 702 / 200 766` code bytes, **100.0 %**), **81 functions verified
-byte-exact (`1 776` bytes)**, **0 compile errors** under both
+(`200 702 / 200 766` code bytes, **100.0 %**), **86 functions verified
+byte-exact (`1 998` bytes, 1.0 %)**, **0 compile errors** under both
 `sh-elf-gcc 13` (`make verify`) and Hitachi `SHC 5.0r32` (`make verify SHC=1`),
-and **73 grouped TUs** under `src/core/tu/` (including the first 100%
-byte-exact multi-function TU, `src/core/tu/tu_060b21e0.c`, and 6/7 `MATCHING`
-in `src/core/tu/tu_0600d01c.c`). The remaining 5 `NON_MATCHING` entries (64
+and **85 grouped TUs** under `src/core/tu/` (including the first 100%
+byte-exact multi-function TUs `tu_060b21e0.c` and `tu_0602c6f4.c`, and 6/7
+`MATCHING` in `tu_0600d01c.c`). The remaining 5 `NON_MATCHING` entries (64
 bytes) are documented mid-function symbol mis-splits.
 
 **Gate 4:** ✅ All 1 285 symbols covered with **0 ERROR** under both
@@ -193,20 +193,21 @@ multi-function TUs and every PC-relative literal-pool reference).
   snapshot with `MSH2`/`SSH2`/`VDP1`/`VDP2`/`SCU`/`SCSP` chunks). MAME 0.289
   (`tools/mame_trace.lua` + `mpr-17933.bin` + `cdb106.bin`) also runs headless
   at ~1160% speed and captures live SH-2 PCs for `tools/trace_mame.py seed`.
-  `tools/test_rebuilt_boot.py` splices an executable into a temporary 2 MB
-  Track 1 prefix without modifying `baserom/`: retail `1ST_READ.BIN` boots
-  cleanly (`boot_in_ram: True`), while `build/1ST_READ.BIN` is loaded by the
-  Saturn BIOS and faults inside `_start` because the `0x06056800..0x060A9B00`
-  `.rodata` tables (including the BSS pointers at `0x060A7174`/`0x060A7178`)
-  are not yet linked into `build/1ST_READ.BIN`.
+  `tools/test_rebuilt_boot.py` (`make boot-test`) splices an executable into a
+  temporary 2 MB Track 1 prefix without modifying `baserom/`: retail
+  `1ST_READ.BIN` boots cleanly (`boot_in_ram: True`), and `build/1ST_READ.BIN`
+  combined with retail `.rodata` (`--rodata-from baserom/usa/1ST_READ.BIN`,
+  preserving `0x06056800..0x060A9B00` including the BSS pointers at
+  `0x060A7174`/`0x060A7178`) has been confirmed to boot 900 frames headless in
+  Yabause (`boot_in_ram: True`).
 - Record the *golden vectors* that are used (input/output of pure
   functions) under `tests/` to prevent regressions. *(Implemented 2026-12-10:
   `TestGoldenVectors` in `tests/run_tests.py` compiles and verifies pure
   `MATCHING` functions natively with zero game data required.)*
 
 **Measured verdict distribution over all 1 285 functions (Hitachi SHC 5.0r32, 2026-12-10):**
-81 `MATCHING` (byte-identical, 1 776 B) · 65 `CLOSE` (same operations, different
-register numbering) · 705 `PARTIAL` · 431 `DIFFERS` (needs review) ·
+86 `MATCHING` (byte-identical, 1 998 B) · 71 `CLOSE` (same operations, different
+register numbering) · 705 `PARTIAL` · 420 `DIFFERS` (needs review) ·
 3 `STUB`. **Zero `ERROR`** (also **0 `ERROR`** across all 1 285 functions under
 `sh-elf-gcc 13`).
 
@@ -245,8 +246,8 @@ README coverage block is generated directly from `work/verify_shc.json`.
    per-position displacement agreement with retail rises from 6/88 (one file
    per function) to 14/87, and on the best-covered units the displacement
    becomes retail's exact value (`0x060B21E0`: `@(0x4,pc)` -> `@(0x18,pc)`).
-   First 100% byte-exact multi-function TU achieved (`src/core/tu/tu_060b21e0.c`,
-   32 B including shared pool), with 73 multi-function TUs now grouped under
+   First 100% byte-exact multi-function TUs achieved (`src/core/tu/tu_060b21e0.c`
+   and `src/core/tu/tu_0602c6f4.c`), with 85 multi-function TUs now grouped under
    `src/core/tu/`. Remaining work is body accuracy on the remaining units, not
    layout.
 3. ~~**`elfcnv.exe` coverage**~~ — **solved 2026-12-08.** `LNK.EXE` was tried

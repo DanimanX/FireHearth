@@ -5,7 +5,7 @@
 extern u32 FUN_06006a50(u32);
 extern u32 FUN_060b4814(u32);
 extern u32 FUN_06006e04(u32, u32, u32, u32);
-extern u32 FUN_060b4bb6(u32, u32, u32, u32, u32, u32);
+extern u32 gfs_load(u32, u32, u32, u32, u32, u32);
 extern u32 FUN_060b28d0(u32 *);
 extern u32 FUN_060b2b30(u32);
 extern u32 FUN_0602c97c(u32);
@@ -74,7 +74,7 @@ void FUN_0602bc70(void)
     *(u32 *)(high_work_ram + (slot_index << 2)) = 0x00030069;
 
     do {
-        result = FUN_060b4bb6(saved_result, param_base, param_value, 0, param_count, low_work_ram);
+        result = gfs_load(saved_result, param_base, param_value, 0, param_count, low_work_ram);
         param_value = result;
     } while ((s32)result >= 0);
 

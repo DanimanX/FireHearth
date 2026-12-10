@@ -4,7 +4,7 @@
 
 extern void FUN_060ba4b4(void *ctx, void *src);
 extern s32  FUN_060ba708(void *ctx, void *rec);
-extern s32  FUN_0605638c(void *a, void *b, s32 len);
+extern s32  mkr_strncmp(void *a, void *b, s32 len);
 extern void FUN_060baa2e(void *dst, void *rec);
 extern void FUN_060567a4(void *dst, void *src, s32 len);
 
@@ -31,7 +31,7 @@ s32 FUN_060ba40e(void *src, u8 *dst, s32 max_count)
         if (rec[8] == 0) {
             break;
         }
-        if (count <= 2 || FUN_0605638c(dst - 12, rec + 12, 12) != 0) {
+        if (count <= 2 || mkr_strncmp(dst - 12, rec + 12, 12) != 0) {
             FUN_060baa2e(dst, rec);
             FUN_060567a4(dst + 12, rec + 12, 12);
         }

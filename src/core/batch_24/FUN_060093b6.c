@@ -10,7 +10,7 @@ typedef struct Hdr {
     u32 field4;  /* +4  buffer pointer */
 } Hdr;
 
-extern u32  FUN_060066ba(u32 base, u32 size);
+extern u32  mkr_realloc(u32 base, u32 size);
 extern void FUN_06042e00(u32 arg);
 extern void FUN_06042e04(void);
 extern void FUN_06055f78(u32 dst, u32 src, u32 count);
@@ -18,7 +18,7 @@ extern void FUN_06055f78(u32 dst, u32 src, u32 count);
 /* Grows (or refills) the buffer of a counted object by `b` elements:
  *
  *   idx = exts.w(b) + h->field2;                       (field2 re-read later)
- *   h->field4 = FUN_060066ba(h->field4, 2 * idx);       (always stored, the
+ *   h->field4 = mkr_realloc(h->field4, 2 * idx);       (always stored, the
  *                                                       store sits in the
  *                                                       bf/s delay slot)
  *   if (that returned 0) {
@@ -40,7 +40,7 @@ s32 FUN_060093b6(Hdr *h, u16 a, s16 b, u32 c)
 
     idx += (s16)h->field2;
 
-    res = FUN_060066ba(h->field4, (u32)idx * 2);
+    res = mkr_realloc(h->field4, (u32)idx * 2);
     h->field4 = res;
 
     if (res == 0) {

@@ -5,9 +5,9 @@
  *
  * Under Hitachi SHC 5.0r32 (-optimize=1 -speed):
  *   - FUN_060b7ce4 (62B): DECOMPILED (68% of 31 insns; tail-call jmp and
- *     FUN_060564ac C ABI vs SHC built-in $strcpy r0/r1 ABI)
+ *     mkr_strcpy C ABI vs SHC built-in $strcpy r0/r1 ABI)
  *   - FUN_060b7d22 (70B): DECOMPILED (87% of 35 insns; SHC 5.0 emits tst
- *     instead of and+tst and tail-call jmp to FUN_060564ac)
+ *     instead of and+tst and tail-call jmp to mkr_strcpy)
  */
 #include "sh2.h"
 
@@ -22,7 +22,7 @@ extern void FUN_060be504(void);
 extern void FUN_060b7cae(void);
 extern void FUN_060b7c58(void);
 extern void FUN_060b7f8e(u32 spot);
-extern u8 *FUN_060564ac(u8 *dst, u8 *src);
+extern u8 *mkr_strcpy(u8 *dst, u8 *src);
 
 /* ROM 0x060B7CE4 */
 // @func 0x060B7CE4 DECOMPILED
@@ -39,7 +39,7 @@ void FUN_060b7ce4(void)
     FUN_060b7cae();
     FUN_060b7c58();
 
-    FUN_060564ac((u8 *)0x060C554C, (u8 *)0x060C58D4);
+    mkr_strcpy((u8 *)0x060C554C, (u8 *)0x060C58D4);
 }
 
 /* ROM 0x060B7D22 */
@@ -55,5 +55,5 @@ void FUN_060b7d22(void)
     }
 
     G_060C556C = 0;
-    FUN_060564ac((u8 *)0x060C554C, (u8 *)0x060C58F0);
+    mkr_strcpy((u8 *)0x060C554C, (u8 *)0x060C58F0);
 }

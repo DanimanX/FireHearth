@@ -10,8 +10,8 @@ extern u8 *FUN_060091a2(s16 id);
 extern void *FUN_06026d8a(const char *filename);
 extern void FUN_06026e00(void *fp, void *buf, s32 size);
 extern void FUN_06026e60(void *fp);
-extern void *FUN_06006664(s32 size, s32 align);
-extern void FUN_06006706(void *ptr);
+extern void *mkr_malloc(s32 size, s32 align);
+extern void mkr_free(void *ptr);
 extern void FUN_06009372(void *dst, s16 id, s16 count, u16 *data);
 extern void FUN_060093b6(void *dst, s16 flag, s16 count, u16 *data);
 extern void FUN_06042e00(const char *msg);
@@ -60,7 +60,7 @@ static u8 *set_object_data_common(s16 id, const char *filename, s32 alloc_flag)
     FUN_06026e00(fp, hdr, 32);
 
     if (alloc_flag != 0) {
-        ptr = FUN_06006664((s32)hdr[1], 2);
+        ptr = mkr_malloc((s32)hdr[1], 2);
         *(u32 *)(obj + 8) = (u32)ptr;
         if (ptr == 0) {
             FUN_06042e00(STR_NO_MEM);
@@ -72,16 +72,16 @@ static u8 *set_object_data_common(s16 id, const char *filename, s32 alloc_flag)
 
     FUN_06026e00(fp, &num_palettes, 4);
     tmp_size = num_palettes << 2;
-    tmp_buf = FUN_06006664(tmp_size, 2);
+    tmp_buf = mkr_malloc(tmp_size, 2);
     if (tmp_buf == 0) {
         FUN_06042e00(STR_NO_MEM);
         FUN_06042e04();
     }
     FUN_06026e00(fp, tmp_buf, tmp_size);
-    FUN_06006706(tmp_buf);
+    mkr_free(tmp_buf);
 
     if (alloc_flag != 0) {
-        ptr = FUN_06006664(num_palettes << 3, 2);
+        ptr = mkr_malloc(num_palettes << 3, 2);
         *(u32 *)(obj + 20) = (u32)ptr;
         if (ptr == 0) {
             FUN_06042e00(STR_NO_MEM);
@@ -103,7 +103,7 @@ static u8 *set_object_data_common(s16 id, const char *filename, s32 alloc_flag)
             }
             if (chunk_hdr[0] >= 80 && chunk_hdr[0] <= 95) {
                 if (chunk_hdr[0] == 80) {
-                    ptr = FUN_06006664(8, 2);
+                    ptr = mkr_malloc(8, 2);
                     *(u32 *)(obj + 24) = (u32)ptr;
                     if (ptr == 0) {
                         FUN_06042e00(STR_NO_MEM);
@@ -130,13 +130,13 @@ static u8 *set_object_data_common(s16 id, const char *filename, s32 alloc_flag)
 
     FUN_06026e00(fp, &num_chars, 4);
     tmp_size = num_chars << 2;
-    tmp_buf = FUN_06006664(tmp_size, 2);
+    tmp_buf = mkr_malloc(tmp_size, 2);
     if (tmp_buf == 0) {
         FUN_06042e00(STR_NO_MEM);
         FUN_06042e04();
     }
     FUN_06026e00(fp, tmp_buf, tmp_size);
-    FUN_06006706(tmp_buf);
+    mkr_free(tmp_buf);
 
     *(u16 *)(obj + 12) = G_CHAR_COUNT;
     *(u16 *)(obj + 14) = (u16)num_chars;

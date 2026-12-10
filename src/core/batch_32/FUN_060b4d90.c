@@ -5,7 +5,7 @@
 extern s32 FUN_060b553a(s32 code);
 extern s32 FUN_060b4a18(s32 *obj);
 extern s32 FUN_060b5a1a(s32 *sub);
-extern s32 FUN_060b4b4c(s32 *obj, s32 count, s32 zero, s32 stack_ptr);
+extern s32 gfs_get_file_info(s32 *obj, s32 count, s32 zero, s32 stack_ptr);
 extern s32 FUN_060b55ac(s32 *obj);
 extern s32 FUN_060bab3a(s32 *obj);
 extern s32 FUN_060bb394(s32 *obj, s32 count, s32 zero);
@@ -58,7 +58,7 @@ s32 FUN_060b4d90(s32 *obj, s32 param2, s32 param3, s32 param4)
     stack_ptr = (s32)&flags;
     flags = 0;
     *(obj + 4) = 1;
-    callback_result = FUN_060b4b4c(obj, clamped_count, 0, stack_ptr);
+    callback_result = gfs_get_file_info(obj, clamped_count, 0, stack_ptr);
 
     if (callback_result & 64) {
         FUN_060bab3a(sub_base);

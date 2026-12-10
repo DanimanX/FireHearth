@@ -2,7 +2,7 @@
 // @func 0x06056368 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_060564ac(u32 dst, u32 src);
+extern void mkr_strcpy(u32 dst, u32 src);
 
 /* String copy wrapper; the callee is the 4-bytes-at-a-time strcpy at
  * 0x060564AC, which reads its pointers from **r0 and r1** (`mov r0,r4` /
@@ -15,5 +15,5 @@ extern void FUN_060564ac(u32 dst, u32 src);
  * the r0/r1 setup is a codegen loss that plain C cannot recover. */
 void FUN_06056368(u32 dst, u32 src)
 {
-    FUN_060564ac(dst, src);
+    mkr_strcpy(dst, src);
 }

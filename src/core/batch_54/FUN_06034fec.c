@@ -10,7 +10,7 @@
 
 typedef s32 (*bup_dir_fn)(u32 device, u8 *filename, u16 tbsize, u8 *dir);
 
-extern u8  *FUN_06006664(u32 size, u32 flags);
+extern u8  *mkr_malloc(u32 size, u32 flags);
 extern u32  FUN_060311c6(void);
 extern void thunk_thunk_FUN_06006706(void *ptr);
 extern void FUN_060304a2(void);
@@ -66,7 +66,7 @@ void FUN_06034fec(void)
     TRACE_IDX = (u8)(idx + 1);
     TRACE_BUF[idx] = 0x000207F5UL;
 
-    dir_buf = FUN_06006664(0x0E10UL, 0);
+    dir_buf = mkr_malloc(0x0E10UL, 0);
 
     idx = TRACE_IDX;
     TRACE_IDX = (u8)(idx + 1);

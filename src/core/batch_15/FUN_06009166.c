@@ -4,7 +4,7 @@
 
 /* Allocates a 36-byte block from pool 2, hangs on failure, clears it, and
  * returns it:
- *   p = FUN_06006664(36, 2);        (`mov #2,r5`, `mov #36,r4`)
+ *   p = mkr_malloc(36, 2);        (`mov #2,r5`, `mov #36,r4`)
  *   if (p == 0) { ... }             (see below)
  *   FUN_06055fbc(p, 0, 36);         (r5 = 0, r6 = 36; memset-like, but it is
  *                                    the SDK's own routine)
@@ -18,14 +18,14 @@
  *   their arguments and never return. The read of r0 in the enclosing
  *   expression is therefore unreachable, and the pushed constant is dead -
  *   which is why the calls are written without that argument here. */
-extern void *FUN_06006664(s32 size, u32 pool);
+extern void *mkr_malloc(s32 size, u32 pool);
 extern void FUN_06042e00(void);
 extern void FUN_06042e04(void);
 extern void *FUN_06055fbc(void *p, u8 value, u32 count);
 
 void *FUN_06009166(void)
 {
-    void *p = FUN_06006664(36, 2);
+    void *p = mkr_malloc(36, 2);
 
     if (p == 0) {
         FUN_06042e00();

@@ -4,7 +4,7 @@
 
 extern u32 FUN_0602c9e4(u8 id);
 extern s32 FUN_060b4814(u32 name_ptr);
-extern s32 FUN_060b4bb6(s32 fd, s32 offset, u32 dst, s32 size);
+extern s32 gfs_load(s32 fd, s32 offset, u32 dst, s32 size);
 extern void FUN_06006e04(const char *fmt, u32 name_ptr);
 
 #define G_060A6CE8 ((volatile u32 *)0x060A6CE8)
@@ -69,7 +69,7 @@ u32 FUN_0602c346(u8 id)
         G_0607AF8C = (u8)(idx + 1U);
         G_060A6CE8[idx] = 0x00030185UL;
 
-        rc = FUN_060b4bb6(fd, 0, dst, -1);
+        rc = gfs_load(fd, 0, dst, -1);
         if (rc < 0) {
             idx = G_0607AF8C;
             G_0607AF8C = (u8)(idx + 1U);

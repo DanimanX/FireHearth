@@ -9,7 +9,7 @@
 extern s32  FUN_060b553a(s32 err_code);
 extern s32  FUN_060b519e(u8 *gfs, s32 para);
 extern s32  FUN_060b4d90(u8 *gfs, s32 nsct, void *buf, s32 bsize);
-extern void FUN_060b4b4c(u8 *gfs, s32 a1, s32 a2, s32 a3, u32 *atr);
+extern void gfs_get_file_info(u8 *gfs, s32 a1, s32 a2, s32 a3, u32 *atr);
 extern s32  FUN_060b4ffe(u8 *gfs);
 extern void FUN_060bc840(u8 *cd_stat);
 extern void FUN_060bd8f4(void);
@@ -42,7 +42,7 @@ s32 FUN_060b4c60(u8 *gfs, s32 nsct, void *buf, s32 bsize)
         return err;
     }
 
-    FUN_060b4b4c(gfs, 0, 0, 0, &atr);
+    gfs_get_file_info(gfs, 0, 0, 0, &atr);
     timer = -1;
 
     for (;;) {

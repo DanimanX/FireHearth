@@ -6,7 +6,7 @@
  *   *(u16 *)obj       = a;                 (`mov.w r5,@r14`)
  *   *(u16 *)(obj + 2) = b;                 (`mov.w r6,@r15` then reload)
  *   n = b * 2;                             (`shll r4`)
- *   h = FUN_06006664(n, 2);                (r5 = 2; allocator, pool literal
+ *   h = mkr_malloc(n, 2);                (r5 = 2; allocator, pool literal
  *                                           0x06006664)
  *   *(u32 *)(obj + 4) = h;                 (store runs in the `bf/s` delay
  *                                           slot, i.e. unconditionally)
@@ -21,7 +21,7 @@
  *                                           r6 = n; FUN_06055f78 is the
  *                                           memmove-shaped byte copier)
  * a/b are the word arguments in r5/r6, src the pointer in r7. */
-extern u32 FUN_06006664(u32 size, u16 bucket);
+extern u32 mkr_malloc(u32 size, u16 bucket);
 extern void FUN_06042e00(void);
 extern void FUN_06042e04(void);
 extern u32 FUN_06055f78(u32 dst, u32 src, u32 n);
@@ -35,7 +35,7 @@ u32 FUN_06009372(u8 *obj, u16 a, u16 b, u32 src)
     *(volatile u16 *)(obj + 2) = b;
 
     n = (u32)b * 2;
-    h = FUN_06006664(n, 2);
+    h = mkr_malloc(n, 2);
     *(volatile u32 *)(obj + 4) = h;
 
     if (h == 0) {

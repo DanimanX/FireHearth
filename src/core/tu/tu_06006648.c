@@ -4,15 +4,15 @@
  * arenas (High Work RAM / Low Work RAM).
  *
  * Under Hitachi SHC 5.0r32 (-optimize=1 -speed):
- *   - FUN_06006648              (4B): MATCHING (same-TU bra FUN_06006664)
+ *   - FUN_06006648              (4B): MATCHING (same-TU bra mkr_malloc)
  *   - thunk_thunk_FUN_06006706  (4B): DECOMPILED (CLOSE 100%; same-TU bra
- *                                     FUN_06006706 with -10B tighter body)
+ *                                     mkr_free with -10B tighter body)
  *   - FUN_06006654             (16B): DECOMPILED (CLOSE 100%; pool disp only)
- *   - FUN_06006664             (82B): DECOMPILED (83%; SHC 5.0r32 emits
+ *   - mkr_malloc             (82B): DECOMPILED (83%; SHC 5.0r32 emits
  *                                     extu.w instead of literal 0xFFFF mask)
- *   - FUN_060066ba             (76B): DECOMPILED (87%; SHC 5.0r32 uses
+ *   - mkr_realloc             (76B): DECOMPILED (87%; SHC 5.0r32 uses
  *                                     post-increment @r5+ in byte copy loop)
- *   - FUN_06006706            (128B): DECOMPILED (85%)
+ *   - mkr_free            (128B): DECOMPILED (85%)
  *   - FUN_06006786             (42B): DECOMPILED (CLOSE 100%; pool disp only)
  */
 #include "sh2.h"
@@ -24,29 +24,29 @@ typedef struct HeapHdr {
 
 #define G_06083F7C ((HeapHdr **)0x06083F7C)
 
-void *FUN_06006664(u32 nbytes, u32 arena);
-void *FUN_060066ba(void *ptr, u32 nbytes);
-void FUN_06006706(void *ap);
+void *mkr_malloc(u32 nbytes, u32 arena);
+void *mkr_realloc(void *ptr, u32 nbytes);
+void mkr_free(void *ap);
 u32 FUN_06006786(u32 addr);
 
 /* ROM 0x06006648 */
 // @func 0x06006648 MATCHING
 void *FUN_06006648(u32 nbytes)
 {
-    return FUN_06006664(nbytes, 0);
+    return mkr_malloc(nbytes, 0);
 }
 
 /* ROM 0x0600664C (unnamed thunk in symbols.txt) */
 void *FUN_0600664c(void *ptr, u32 nbytes)
 {
-    return FUN_060066ba(ptr, nbytes);
+    return mkr_realloc(ptr, nbytes);
 }
 
 /* ROM 0x06006650 */
 // @func 0x06006650 DECOMPILED
 void thunk_thunk_FUN_06006706(void *ap)
 {
-    FUN_06006706(ap);
+    mkr_free(ap);
 }
 
 /* ROM 0x06006654 */
@@ -60,7 +60,7 @@ void FUN_06006654(HeapHdr *base, u32 nbytes, u32 arena)
 
 /* ROM 0x06006664 */
 // @func 0x06006664 DECOMPILED
-void *FUN_06006664(u32 nbytes, u32 arena)
+void *mkr_malloc(u32 nbytes, u32 arena)
 {
     HeapHdr **freep;
     HeapHdr *prevp;
@@ -91,14 +91,14 @@ void *FUN_06006664(u32 nbytes, u32 arena)
 
 /* ROM 0x060066BA */
 // @func 0x060066BA DECOMPILED
-void *FUN_060066ba(void *ptr, u32 nbytes)
+void *mkr_realloc(void *ptr, u32 nbytes)
 {
     u32 arena;
     void *dst;
     u32 i;
 
     arena = FUN_06006786((u32)ptr);
-    if ((dst = FUN_06006664(nbytes, arena)) == 0) {
+    if ((dst = mkr_malloc(nbytes, arena)) == 0) {
         return 0;
     }
 
@@ -106,13 +106,13 @@ void *FUN_060066ba(void *ptr, u32 nbytes)
         ((u8 *)dst)[i] = ((u8 *)ptr)[i];
     }
 
-    FUN_06006706(ptr);
+    mkr_free(ptr);
     return dst;
 }
 
 /* ROM 0x06006706 */
 // @func 0x06006706 DECOMPILED
-void FUN_06006706(void *ap)
+void mkr_free(void *ap)
 {
     HeapHdr *bp;
     HeapHdr *p;

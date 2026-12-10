@@ -3,13 +3,13 @@
  * Hitachi SHC runtime / C library helpers (strlen, strncmp, bit-field insert,
  * word-loop strcmp, and strcpy):
  *   - FUN_0605637c  (16B): MATCHING   (16 bytes byte-identical under SHC 5.0r32)
- *   - FUN_0605638c  (62B): DECOMPILED (strncmp; SHC 5.0r32 keeps b in r5 and i
+ *   - mkr_strncmp  (62B): DECOMPILED (strncmp; SHC 5.0r32 keeps b in r5 and i
  *                          in r7, avoiding retail SHC 3.x's mov r5,r7)
  *   - FUN_060563cc (104B): DECOMPILED (hand-written SHC bit-field insert helper;
  *                          custom ABI in r0/r1/r2)
  *   - FUN_06056438 (114B): DECOMPILED (hand-written SHC strcmp word-loop helper;
  *                          custom ABI in r0/r1)
- *   - FUN_060564ac  (74B): DECOMPILED (hand-written SHC strcpy)
+ *   - mkr_strcpy  (74B): DECOMPILED (hand-written SHC strcpy)
  */
 #include "sh2.h"
 
@@ -29,7 +29,7 @@ u32 FUN_0605637c(const u8 *s)
 
 /* ROM 0x0605638C */
 // @func 0x0605638C DECOMPILED
-s32 FUN_0605638c(const u8 *a, const u8 *b, u32 n)
+s32 mkr_strncmp(const u8 *a, const u8 *b, u32 n)
 {
     u32 i;
 
@@ -118,7 +118,7 @@ s32 FUN_06056438(const u8 *a, const u8 *b)
 // @func 0x060564AC DECOMPILED
 /* Hand-written SHC runtime strcpy (dispatches word-aligned copies to
  * FUN_06056740). */
-u8 *FUN_060564ac(u8 *dst, u8 *src)
+u8 *mkr_strcpy(u8 *dst, u8 *src)
 {
     u8 *out;
     u8 byte;

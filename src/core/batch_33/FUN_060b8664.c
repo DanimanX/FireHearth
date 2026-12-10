@@ -16,7 +16,7 @@
 #define G_060B8890 (*(u32 *)0x060B8890)
 
 extern s32 FUN_060b7c68(s32);
-extern s32 FUN_0605638c(u32, u32, u32, u32);
+extern s32 mkr_strncmp(u32, u32, u32, u32);
 extern s32 FUN_060b8586(s32);
 
 s32 FUN_060b8664(s32 param_r4)
@@ -52,7 +52,7 @@ s32 FUN_060b8664(s32 param_r4)
     local_r5 = (s32)G_060B8710;
     local_r3 = (s32)G_060B8714;
     local_r4 = *(s32 *)local_r11;
-    local_r0 = FUN_0605638c(local_r5, local_r3, local_r4, local_r6);
+    local_r0 = mkr_strncmp(local_r5, local_r3, local_r4, local_r6);
     if (local_r0 != 0) {
         local_r4 = (s32)G_060B8702;
         FUN_060b7c68(local_r4);

@@ -5,7 +5,7 @@
 /* FUN_060B4B4C takes five arguments: r4..r7 plus one stacked word at
  * sp+0 (`mov.l r3,@-r15` pushes the frame pointer of the status local, so it
  * is the 5th argument). FUN_060B4E82(a, d) sets up and returns a status. */
-extern u32 FUN_060b4b4c(u32 a, u32 b, u32 c, u32 d, u32 *out);
+extern u32 gfs_get_file_info(u32 a, u32 b, u32 c, u32 d, u32 *out);
 extern u32 FUN_060b4e82(u32 a, u32 d);
 extern u32 FUN_060ba3a0(u32 a, u32 b, u32 c);
 extern u32 FUN_060ba40e(u32 a, u32 b, u32 c);
@@ -14,7 +14,7 @@ extern u32 FUN_060ba40e(u32 a, u32 b, u32 c);
  *
  *   if (a != 0) {                          (`tst r14,r14`, `bt/s` with
  *                                           `mov r5,r13` in the delay slot)
- *       FUN_060b4b4c(a, 0, 0, 0, &status); (r5 = r6 = r7 = 0, the frame
+ *       gfs_get_file_info(a, 0, 0, 0, &status); (r5 = r6 = r7 = 0, the frame
  *                                           pointer pushed as argument 5)
  *       if ((status & 0x80) == 0)          (`mov.l @r15,r0`, `tst #128,r0`)
  *           return -6;                     (`mov #-6,r0` in the bra delay
@@ -30,14 +30,14 @@ extern u32 FUN_060ba40e(u32 a, u32 b, u32 c);
  *                                          (r5 = *(u32 *)(r13+8) = desc[2],
  *                                           r6 = *(u32 *)(r13+4) = desc[1])
  * The status local at sp+0 is uninitialised in this frame; only a write by
- * FUN_060b4b4c makes it meaningful, exactly as in the original. */
+ * gfs_get_file_info makes it meaningful, exactly as in the original. */
 u32 FUN_060ba1fc(u32 a, u32 *desc, u32 d)
 {
     u32 status;
     u32 r;
 
     if (a != 0) {
-        FUN_060b4b4c(a, 0, 0, 0, &status);
+        gfs_get_file_info(a, 0, 0, 0, &status);
         if ((status & 0x80) == 0)
             return 0xFFFFFFFAu;             /* -6 */
         r = FUN_060b4e82(a, d);
