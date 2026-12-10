@@ -1034,6 +1034,26 @@ class TestSaturnOracle(unittest.TestCase):
         self.assertIn('savestate_file_compression = "false"', cfg)
         self.assertIn('system_directory = "/tmp/sys"', cfg)
 
+    def test_patch_track_prefix_splices_boot_exec_without_touching_source(self):
+        import test_rebuilt_boot as TRB
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = fixture.write_fixture(os.path.join(tmp, "img"), "mode1_2352")
+            new_exec = os.path.join(tmp, "rebuilt.bin")
+            payload = b"\x00\x0b\x00\x09" * 8
+            with open(new_exec, "wb") as f:
+                f.write(payload)
+            out_bin = os.path.join(tmp, "patched.bin")
+            cue = TRB.patch_track_prefix(fx["disc"], new_exec, out_bin, prefix_sectors=64)
+            self.assertTrue(os.path.exists(cue))
+            track, _ = saturn_disc.open_disc(cue)
+            try:
+                iso = saturn_disc.Iso9660(track)
+                _, rec = saturn_disc.find_boot_executable(iso)
+                read_back = iso.read_extent(rec["extent"], len(payload))
+                self.assertEqual(read_back, payload)
+            finally:
+                track.close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
