@@ -55,7 +55,7 @@ Ghidra symbol ranges (`config/symbols.txt`), and recovered translation units
 
 ## 3. Physics, Math & Verified Pure Helpers
 
-- `0x0600D19E` (`mkr_opposite_dir`, `src/core/batch_32/FUN_0600d19e.c`, `MATCHING`): 8-way opposite direction lookup (`0<->1`, `2<->3`, `4<->7`, `5<->6`).
+- `0x0600D19E` (`mkr_opposite_dir`, `src/core/tu/tu_0600d01c.c`, `MATCHING`): 8-way opposite direction lookup (`0<->1`, `2<->3`, `4<->7`, `5<->6`).
 - `0x0600F81C` / `0x0600F82E` (`mkr_phys_apply_vel` / `mkr_phys_euler_step`, `src/core/tu/tu_0600f802.c`, `MATCHING`): 2D position/velocity/acceleration Euler physics step.
 - `0x06056334` (`mkr_strcat`, `src/core/batch_09/FUN_06056334.c`, `MATCHING`): standard C `strcat`.
 - `0x060B21E0` / `0x060B21E6` (`mkr_rand_seed` / `mkr_rand_next`, `src/core/tu/tu_060b21e0.c`, 100% `MATCHING` TU): 32-bit LCG PRNG (`seed = seed * 5 + 0x3573`).

@@ -22,7 +22,7 @@ binary, with a dynamic oracle where it helps.
 | Ghidra 12.1.4 PUBLIC | Available, tested | `/home/danimanx/opt/ghidra_12.1.4_PUBLIC`; language **`SuperH:BE:32:SH-2`** (import verified on a synthetic binary and on the real dump) |
 | JDK 21 | Available | `/home/danimanx/opt/jdk-21` (Temurin 21.0.13.1) |
 | Python | Available | 3.13.5 + `capstone` 5.0.7 (`CS_ARCH_SH` / `CS_MODE_SH2` verified) |
-| MAME | Installed, BIOS missing | 0.289 (`/usr/bin/mame`, `saturn` driver present, `make trace-check` reports `romset "saturn" not found!` — user-supplied Saturn BIOS required for dynamic tracing via `tools/mame_trace.lua` + `tools/trace_mame.py`) |
+| MAME / RetroArch | **Dynamic oracle verified** | RetroArch + `yabause_libretro.so` + user `saturn_bios.bin` (`mpr-17933.bin`): `tools/saturn_oracle.py` boots USA disc 900 frames headless (`boot_in_ram: True`, 4.56 MB state dump). MAME 0.289 `saturn` also requires `cdb106.bin` (LLE CD-Block firmware). |
 | PyGhidra | Available | project venv at `tools/.venv` (pyghidra 3.2.0, capstone 5.0.9, py7zr) |
 | Game dumps (USA, Japan, Undub) | **Present and verified** | `baserom/*.7z` → extracted to `baserom/<version>/`; all three hash-check (Gate 1) |
 | SH-2 toolchain | **Available** | modern `sh-elf-gcc 13.3.0` + binutils 2.44 via `tools/sh-elf/setup.sh` (portable: unpacks the pinned Debian packages with `ar`+`tar` on hosts without dpkg) |
@@ -30,7 +30,7 @@ binary, with a dynamic oracle where it helps.
 | Original Sega compilers | **Both available** | Cygnus `2.7-96q3` (`tools/cc1/`) **and** Hitachi SHC `5.0r32` (`tools/shc/`, run via `tools/shc/cc.py`) — §6 decision now settled: **SHC** |
 | `objdiff` / `asm-differ` | Not installed | `make verify` uses its own comparator and says so |
 
-**Gate 0:** `make test` green with no game data. ✅ (61 tests, 2026-12-10; includes SHC compile through wine, TU pool-literal verifier tests, `TestTraceMame`, and `TestGoldenVectors` for pure `MATCHING` functions)
+**Gate 0:** `make test` green with no game data. ✅ (62 tests, 2026-12-10; includes SHC compile through wine, TU pool-literal verifier tests, `TestTraceMame`, `TestSaturnOracle`, and `TestGoldenVectors` for pure `MATCHING` functions)
 and `make test-ghidra` (SH-2 import + Saturn map + symbol export). ✅
 
 ---
@@ -166,12 +166,13 @@ Cycle per function, smallest first (leaves before callers):
    known-wrong body, does not count as progress).
 
 **Progress (2026-12-10):** **1 280 / 1 285** functions written as C
-(`200 702 / 200 766` code bytes, **100.0 %**), **72 functions verified
-byte-exact (`1 584` bytes)**, **0 compile errors** under both
+(`200 702 / 200 766` code bytes, **100.0 %**), **80 functions verified
+byte-exact (`1 768` bytes)**, **0 compile errors** under both
 `sh-elf-gcc 13` (`make verify`) and Hitachi `SHC 5.0r32` (`make verify SHC=1`),
-and **49 grouped TUs** under `src/core/tu/` (including the first 100%
-byte-exact multi-function TU, `src/core/tu/tu_060b21e0.c`). The remaining 5
-`NON_MATCHING` entries (64 bytes) are documented mid-function symbol mis-splits.
+and **61 grouped TUs** under `src/core/tu/` (including the first 100%
+byte-exact multi-function TU, `src/core/tu/tu_060b21e0.c`, and 6/7 `MATCHING`
+in `src/core/tu/tu_0600d01c.c`). The remaining 5 `NON_MATCHING` entries (64
+bytes) are documented mid-function symbol mis-splits.
 
 **Gate 4:** ✅ All 1 285 symbols covered with **0 ERROR** under both
 `sh-elf-gcc` and Hitachi `SHC 5.0r32` (`tools/verify_func.py` validates
@@ -185,19 +186,21 @@ multi-function TUs and every PC-relative literal-pool reference).
   SH-2 and compares bytes with the original, scoring with a longest common
   subsequence so that register numbering and instruction reordering do not
   count as differences. Only byte identity yields `MATCHING`.
-- **Dynamic (when static matching is not enough):** MAME 0.276 exposes the
-  `saturn` driver; its maturity for this title is **not verified** and must
-  be checked (boot, VDP, CD) before depending on it. Behavioral-oracle
-  alternatives: Mednafen, Yabause/Kronos, SSF. Useful captures: executed
-  PCs, VDP1/VDP2/SCU register reads, RAM state on deterministic frames.
+- **Dynamic (verified 2026-12-10):** `tools/saturn_oracle.py` (`make oracle-check`)
+  boots the USA disc headlessly via RetroArch + `yabause_libretro.so` with the
+  user's Saturn BIOS (`mpr-17933.bin`), confirmed loading `1ST_READ.BIN` into
+  High Work RAM (`boot_in_ram: True` at 900 frames, 4.56 MB uncompressed state
+  snapshot with `MSH2`/`SSH2`/`VDP1`/`VDP2`/`SCU`/`SCSP` chunks). MAME 0.289
+  (`tools/mame_trace.lua`) is also wired up and additionally requires
+  `cdb106.bin` (LLE CD-Block firmware).
 - Record the *golden vectors* that are used (input/output of pure
   functions) under `tests/` to prevent regressions. *(Implemented 2026-12-10:
   `TestGoldenVectors` in `tests/run_tests.py` compiles and verifies pure
   `MATCHING` functions natively with zero game data required.)*
 
 **Measured verdict distribution over all 1 285 functions (Hitachi SHC 5.0r32, 2026-12-10):**
-72 `MATCHING` (byte-identical, 1 584 B) · 56 `CLOSE` (same operations, different
-register numbering) · 713 `PARTIAL` · 441 `DIFFERS` (needs review) ·
+80 `MATCHING` (byte-identical, 1 768 B) · 61 `CLOSE` (same operations, different
+register numbering) · 708 `PARTIAL` · 433 `DIFFERS` (needs review) ·
 3 `STUB`. **Zero `ERROR`** (also **0 `ERROR`** across all 1 285 functions under
 `sh-elf-gcc 13`).
 
@@ -237,7 +240,7 @@ README coverage block is generated directly from `work/verify_shc.json`.
    per function) to 14/87, and on the best-covered units the displacement
    becomes retail's exact value (`0x060B21E0`: `@(0x4,pc)` -> `@(0x18,pc)`).
    First 100% byte-exact multi-function TU achieved (`src/core/tu/tu_060b21e0.c`,
-   32 B including shared pool), with 49 multi-function TUs now grouped under
+   32 B including shared pool), with 61 multi-function TUs now grouped under
    `src/core/tu/`. Remaining work is body accuracy on the remaining units, not
    layout.
 3. ~~**`elfcnv.exe` coverage**~~ — **solved 2026-12-08.** `LNK.EXE` was tried

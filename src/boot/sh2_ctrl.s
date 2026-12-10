@@ -60,3 +60,20 @@ _set_imask:
 	ldc	r0, sr
 	rts
 	nop
+
+/* Freestanding memcpy (r4 = dst, r5 = src, r6 = n; returns dst in r0)
+ * required by GCC -ffreestanding for implicit large struct copies. */
+	.global _memcpy
+_memcpy:
+	mov	r4, r0
+	tst	r6, r6
+	bt	.Lmemcpy_done
+.Lmemcpy_loop:
+	mov.b	@r5+, r1
+	dt	r6
+	mov.b	r1, @r4
+	bf/s	.Lmemcpy_loop
+	add	#1, r4
+.Lmemcpy_done:
+	rts
+	nop

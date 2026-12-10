@@ -21,7 +21,8 @@ args = getScriptArgs()  # noqa: F821
 root = os.environ.get("FIREHEARTH_ROOT", os.getcwd())
 map_path = args[0] if args and not args[0].startswith("-") else os.path.join(
     root, "config/saturn_map.json")
-symbol_path = os.path.join(root, "config/symbols.txt")
+symbol_path = os.environ.get(
+    "FIREHEARTH_SEED_SYMBOLS", os.path.join(root, "config/symbols.txt"))
 
 mem = prog.getMemory()
 st = prog.getSymbolTable()

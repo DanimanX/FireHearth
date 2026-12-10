@@ -153,6 +153,9 @@ audit-gate2:
 trace-check:
 	$(PY) tools/trace_mame.py check
 
+oracle-check:
+	$(PY) tools/saturn_oracle.py --check
+
 # ----------------------------------------------------------------- coverage
 # REPORT selects which verification report the coverage numbers trust.
 # Prefer the SHC run (make verify SHC=1) when it exists: it is the strongest

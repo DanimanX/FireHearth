@@ -845,7 +845,7 @@ class TestGoldenVectors(unittest.TestCase):
             return 0;
         }
         """
-        self._run_harness(["src/core/batch_32/FUN_0600d19e.c"], driver)
+        self._run_harness(["src/core/tu/tu_0600d01c.c"], driver)
 
     def test_2d_euler_physics_step_0600f81c_and_0600f82e(self):
         driver = """
@@ -1015,6 +1015,24 @@ class TestTraceMame(unittest.TestCase):
         syms = [(base, "_start", 0x08)]
         cands = self.TM.scan_pointer_candidates(bytes(buf), syms, base=base)
         self.assertEqual(cands, [base + 0x10])
+
+
+class TestSaturnOracle(unittest.TestCase):
+    """Headless Saturn dynamic oracle config and checks (no game data)."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import saturn_oracle as SO
+        cls.SO = SO
+
+    def test_headless_config_uses_null_drivers_and_uncompressed_state(self):
+        cfg = self.SO.build_retroarch_config("/tmp/sys", "/tmp/states")
+        self.assertIn('video_driver = "null"', cfg)
+        self.assertIn('audio_driver = "null"', cfg)
+        self.assertIn('savestate_auto_save = "true"', cfg)
+        self.assertIn('savestate_file_compression = "false"', cfg)
+        self.assertIn('system_directory = "/tmp/sys"', cfg)
 
 
 if __name__ == "__main__":
