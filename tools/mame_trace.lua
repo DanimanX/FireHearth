@@ -67,7 +67,7 @@ emu.register_frame_done(function()
         record_pc(slave.state["PC"].value)
     end
 
-    if frame_count % 300 == 0 then
+    if frame_count % 60 == 0 then
         flush_pcs()
         if maincpu then
             snapshot_hw(maincpu)
@@ -75,6 +75,12 @@ emu.register_frame_done(function()
     end
 end, "firehearth_trace_frame")
 
-emu.register_stop(function()
-    flush_pcs()
-end, "firehearth_trace_stop")
+if emu.add_machine_stop_notifier then
+    emu.add_machine_stop_notifier(function()
+        flush_pcs()
+    end)
+elseif emu.register_stop then
+    emu.register_stop(function()
+        flush_pcs()
+    end, "firehearth_trace_stop")
+end

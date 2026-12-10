@@ -22,7 +22,7 @@ binary, with a dynamic oracle where it helps.
 | Ghidra 12.1.4 PUBLIC | Available, tested | `/home/danimanx/opt/ghidra_12.1.4_PUBLIC`; language **`SuperH:BE:32:SH-2`** (import verified on a synthetic binary and on the real dump) |
 | JDK 21 | Available | `/home/danimanx/opt/jdk-21` (Temurin 21.0.13.1) |
 | Python | Available | 3.13.5 + `capstone` 5.0.7 (`CS_ARCH_SH` / `CS_MODE_SH2` verified) |
-| MAME / RetroArch | **Dynamic oracle verified** | RetroArch + `yabause_libretro.so` + user `saturn_bios.bin` (`mpr-17933.bin`): `tools/saturn_oracle.py` boots USA disc 900 frames headless (`boot_in_ram: True`, 4.56 MB state dump). MAME 0.289 `saturn` also requires `cdb106.bin` (LLE CD-Block firmware). |
+| MAME / RetroArch | **Both verified** | MAME 0.289 (`saturn` + `mpr-17933.bin` + `cdb106.bin`) runs headless at ~1160% speed with `tools/mame_trace.lua`; RetroArch + `yabause_libretro.so` (`tools/saturn_oracle.py`) boots USA disc 900 frames (`boot_in_ram: True`, 4.56 MB state dump). |
 | PyGhidra | Available | project venv at `tools/.venv` (pyghidra 3.2.0, capstone 5.0.9, py7zr) |
 | Game dumps (USA, Japan, Undub) | **Present and verified** | `baserom/*.7z` → extracted to `baserom/<version>/`; all three hash-check (Gate 1) |
 | SH-2 toolchain | **Available** | modern `sh-elf-gcc 13.3.0` + binutils 2.44 via `tools/sh-elf/setup.sh` (portable: unpacks the pinned Debian packages with `ar`+`tar` on hosts without dpkg) |
@@ -191,8 +191,8 @@ multi-function TUs and every PC-relative literal-pool reference).
   user's Saturn BIOS (`mpr-17933.bin`), confirmed loading `1ST_READ.BIN` into
   High Work RAM (`boot_in_ram: True` at 900 frames, 4.56 MB uncompressed state
   snapshot with `MSH2`/`SSH2`/`VDP1`/`VDP2`/`SCU`/`SCSP` chunks). MAME 0.289
-  (`tools/mame_trace.lua`) is also wired up and additionally requires
-  `cdb106.bin` (LLE CD-Block firmware).
+  (`tools/mame_trace.lua` + `mpr-17933.bin` + `cdb106.bin`) also runs headless
+  at ~1160% speed and captures live SH-2 PCs for `tools/trace_mame.py seed`.
 - Record the *golden vectors* that are used (input/output of pure
   functions) under `tests/` to prevent regressions. *(Implemented 2026-12-10:
   `TestGoldenVectors` in `tests/run_tests.py` compiles and verifies pure
