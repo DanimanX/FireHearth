@@ -1,21 +1,80 @@
-/* ROM 0x0600E740 */
-// @func 0x0600E740 DECOMPILED
+/* Translation unit tu_0600e670 (0x0600E670..0x0600EA06, 918 bytes) */
 #include "sh2.h"
 
-extern u32 FUN_060091a2(u32 id);
-extern u32 FUN_06009166(void);
+extern void FUN_060af91c(u16 v);
+extern u32  FUN_060091a2(u32 id);
+extern u32  FUN_06009166(void);
 extern void FUN_06009198(u32 ent);
-extern void FUN_06055f78(u32 dst, u32 src, u32 len);
-extern u32 FUN_06006648(u32 size);
-extern void FUN_06042e00(u32 msg);
+extern void FUN_06055f78(void *dst, u32 src, u32 len);
+extern u32  FUN_06006648(u32 size);
+extern void FUN_06042e00(const char *fmt, ...);
 extern void FUN_06042e04(void);
 extern void FUN_06009372(u32 slot, s16 pal_id, s16 count, u16 *buf);
-extern s32 FUN_060afa2c(s16 char_no);
+extern s32  FUN_060afa2c(s16 char_no);
 extern void FUN_060af756(s16 char_no, s32 a1, s32 mode, s16 w, s16 h, u32 data);
 
-/* Parses a sprite/palette resource block from *stream, registers or reuses
- * its resource entry by ID, loads palettes via FUN_06009372, and registers
- * each sprite character in VDP1 via FUN_060af756. Returns the resource entry. */
+void FUN_0600e698(void);
+void FUN_0600e6c0(void);
+void FUN_0600e700(s32 idx);
+u32  FUN_0600e740(u32 *stream);
+
+#define G_TBL_AB80   ((u16 *)0x0609AB80)
+#define G_COUNTER_32 (*(u16 *)0x060A1432)
+#define G_IDX_FC30   (*(s8  *)0x060BFC30)
+#define G_IDX_4834   (*(s8  *)0x060A4834)
+#define G_PTR_A6DC   ((u32 *)0x0605A6DC)
+
+/* ROM 0x0600E670 */
+// @func 0x0600E670 DECOMPILED
+void FUN_0600e670(void)
+{
+    G_TBL_AB80[0] = G_COUNTER_32;
+    G_TBL_AB80[1] = (u16)(G_TBL_AB80[0] + 0x100);
+    G_TBL_AB80[2] = (u16)(G_TBL_AB80[1] + 0x100);
+    G_COUNTER_32 = (u16)(G_TBL_AB80[2] + 0x100);
+    FUN_0600e698();
+}
+
+/* ROM 0x0600E698 */
+// @func 0x0600E698 CLOSE
+void FUN_0600e698(void)
+{
+    u16 saved = G_COUNTER_32;
+
+    G_COUNTER_32 = G_TBL_AB80[G_IDX_FC30];
+    FUN_0600e700(G_IDX_FC30);
+    G_COUNTER_32 = saved;
+}
+
+/* ROM 0x0600E6C0 */
+// @func 0x0600E6C0 DECOMPILED
+void FUN_0600e6c0(void)
+{
+    u16 i;
+    u16 base = G_TBL_AB80[G_IDX_4834];
+
+    for (i = 0; i < 256; i++) {
+        FUN_060af91c((u16)(base + i));
+    }
+}
+
+/* ROM 0x0600E700 */
+// @func 0x0600E700 DECOMPILED
+void FUN_0600e700(s32 idx)
+{
+    u32 base;
+    u32 p;
+    s32 i;
+
+    base = G_PTR_A6DC[1] + 4;
+    p = base + ((*(u32 *)(base + idx * 4) >> 2) << 2);
+    for (i = idx * 4; i < idx * 4 + 4; i++) {
+        FUN_0600e740(&p);
+    }
+}
+
+/* ROM 0x0600E740 */
+// @func 0x0600E740 DECOMPILED
 u32 FUN_0600e740(u32 *stream)
 {
     u8 file_hdr[32];
@@ -50,7 +109,7 @@ u32 FUN_0600e740(u32 *stream)
         *(s16 *)(ent + 0) = (s16)id;
     }
 
-    FUN_06055f78((u32)file_hdr, *stream, 32);
+    FUN_06055f78(file_hdr, *stream, 32);
     *stream += 32;
     if (is_new != 0) {
         *(u32 *)(ent + 8) = *stream;
@@ -63,7 +122,7 @@ u32 FUN_0600e740(u32 *stream)
         ptr = FUN_06006648((u32)pal_num << 3);
         *(u32 *)(ent + 20) = ptr;
         if (ptr == 0) {
-            FUN_06042e00(0x060A7750);
+            FUN_06042e00((const char *)0x060A7750);
             FUN_06042e04();
         }
         *(s8 *)(ent + 18) = (s8)pal_num;
@@ -71,9 +130,9 @@ u32 FUN_0600e740(u32 *stream)
 
     pal_idx = 0;
     for (i = 0; i < pal_num; i++) {
-        FUN_06055f78((u32)pal_info, *stream, 4);
+        FUN_06055f78(pal_info, *stream, 4);
         *stream += 4;
-        FUN_06055f78((u32)pal_buf, *stream, (u32)((s32)pal_info[1] << 1));
+        FUN_06055f78(pal_buf, *stream, (u32)((s32)pal_info[1] << 1));
         *stream += (u32)((s32)pal_info[1] << 1);
 
         for (j = 0; j < (s32)pal_info[1]; j++) {
@@ -100,16 +159,16 @@ u32 FUN_0600e740(u32 *stream)
     }
 
     if ((s32)*(u16 *)0x060A1432 >= 3584) {
-        FUN_06042e00(0x060A7778);
+        FUN_06042e00((const char *)0x060A7778);
         FUN_06042e04();
     }
 
     for (i = 0; i < spr_num; i++) {
-        FUN_06055f78((u32)spr_hdr, *stream, 8);
+        FUN_06055f78(spr_hdr, *stream, 8);
         *stream += 8;
 
         if ((s32)*(u16 *)0x060A1432 >= 3584) {
-            FUN_06042e00(0x060A7778);
+            FUN_06042e00((const char *)0x060A7778);
             FUN_06042e04();
         }
         char_no = *(s16 *)0x060A1432;

@@ -1,0 +1,251 @@
+/* Translation unit tu_0601d930 (0x0601D930..0x0601DCC2, 914 bytes)
+ *
+ * Trigger/event condition evaluators, event-flag bitmap (set/clear/test),
+ * display fade wait loops, and byte field accessors at offset +0xE8.
+ */
+#include "sh2.h"
+
+extern void vdp2_enable_display(void);
+extern void vdp2_disable_display(void);
+extern void FUN_06005b24(void);
+extern void FUN_0600612c(void);
+extern void FUN_06006134(void);
+extern u32  FUN_0600613c(void);
+extern s32  FUN_06006144(void);
+extern u16  FUN_0600d17e(s32 arg);
+
+u32 FUN_0601dbae(u16 idx);
+
+#define G_0607AF5E (*(s16 *)0x0607AF5E)
+#define G_060A13D2 (*(u16 *)0x060A13D2)
+#define G_060A47AC (*(s16 *)0x060A47AC)
+#define G_060A481C (*(u8 **)0x060A481C)
+#define G_060BFBBC (*(u16 *)0x060BFBBC)
+#define G_060BFBCC (*(s16 *)0x060BFBCC)
+#define G_060BFC6A ((u8 *)0x060BFC6A)
+
+typedef struct {
+    s16 id;       /* +0x00 */
+    s16 pad02;    /* +0x02 */
+    s16 flags[3]; /* +0x04..+0x08 */
+    s16 x1;       /* +0x0A */
+    s16 y1;       /* +0x0C */
+    s16 x2;       /* +0x0E */
+    s16 y2;       /* +0x10 */
+    s8  f12;      /* +0x12 */
+    s8  f13;      /* +0x13 */
+} TriggerObj;
+
+typedef struct {
+    u8 pad[0xE8];
+    s8 fE8;       /* +0xE8 */
+} ObjE8;
+
+/* ROM 0x0601D930 */
+// @func 0x0601D930 DECOMPILED
+s32 FUN_0601d930(TriggerObj *obj)
+{
+    u16 mask;
+    u8 *target;
+    s8 idx;
+    u16 bits;
+    s16 mode;
+    s8 flags;
+
+    if (obj->f12 == -1) {
+        return -1;
+    }
+
+    mask = (u16)(G_060A13D2 & G_060BFBBC);
+    if (mask == 0) {
+        return 0;
+    }
+
+    target = G_060A481C;
+    if (*(s32 *)(target + 36) != 0) {
+        return 0;
+    }
+
+    idx = (s8)target[24];
+    if (idx >= 4) {
+        return 0;
+    }
+
+    bits = FUN_0600d17e((s32)idx);
+    mode = G_060BFBCC;
+
+    if (mode == 10 || mode == 29) {
+        if ((((s32)(u32)bits & (s32)obj->f12) & 0x7F) == 0) {
+            return 0;
+        }
+        return (mask != 0) ? 1 : 2;
+    }
+
+    flags = obj->f12;
+    if ((((s32)(u32)bits & (s32)flags) & 0x7F) == 0) {
+        return 0;
+    }
+
+    if (((flags >> 7) & 1) != G_060A47AC) {
+        return 0;
+    }
+
+    return (mask != 0) ? 1 : 2;
+}
+
+/* ROM 0x0601D9E4 */
+// @func 0x0601D9E4 DECOMPILED
+s32 FUN_0601d9e4(s16 *param)
+{
+    s16 flag_val;
+    s16 *p;
+    s32 i;
+    s32 ret;
+    s16 entry;
+    s32 bit15;
+
+    flag_val = G_0607AF5E;
+    if (flag_val < 0) {
+        if ((flag_val & 0x7FFF) == param[0]) {
+            G_0607AF5E = 0;
+            return 1;
+        }
+    }
+
+    p = param + 2;
+    ret = -1;
+    for (i = 0; i < 3; i++) {
+        entry = *p++;
+        if (entry == -1) {
+            return ret;
+        }
+        bit15 = ((s32)entry >> 15) & 1;
+        if ((s16)FUN_0601dbae((u16)(entry & 0x7FFF)) != bit15) {
+            return 0;
+        }
+        ret = 1;
+    }
+
+    return ret;
+}
+
+/* ROM 0x0601DA8E */
+// @func 0x0601DA8E DECOMPILED
+s32 FUN_0601da8e(TriggerObj *obj)
+{
+    u8 *player;
+    s16 px;
+    s16 py;
+    s16 x1;
+    s16 y1;
+    s16 x2;
+    s16 y2;
+
+    player = G_060A481C;
+    px = (s16)((*(u32 *)(player + 28) + 0x00008000UL) >> 16);
+    py = (s16)((*(u32 *)(player + 32) + 0x00008000UL) >> 16);
+
+    x1 = obj->x1;
+    y1 = obj->y1;
+    x2 = obj->x2;
+    y2 = obj->y2;
+
+    if (x1 < 0 || y1 < 0 || x2 < 0 || y2 < 0) {
+        return -1;
+    }
+
+    if (px < x1) {
+        obj->f13 = 0;
+        return 0;
+    }
+    if (py < y1) {
+        obj->f13 = 0;
+        return 0;
+    }
+    if (x2 < px) {
+        obj->f13 = 0;
+        return 0;
+    }
+    if (y2 < py) {
+        obj->f13 = 0;
+        return 0;
+    }
+
+    if (obj->f12 != -1) {
+        obj->f13 = 1;
+        return 1;
+    }
+
+    if (obj->f13 == 0) {
+        obj->f13 = 1;
+        return 1;
+    }
+
+    return 0;
+}
+
+/* ROM 0x0601DB64 */
+// @func 0x0601DB64 DECOMPILED
+void FUN_0601db64(u16 idx)
+{
+    G_060BFC6A[idx >> 3] |= (u8)(1 << (idx & 7));
+}
+
+/* ROM 0x0601DB88 */
+// @func 0x0601DB88 DECOMPILED
+void FUN_0601db88(u16 idx)
+{
+    G_060BFC6A[idx >> 3] &= (u8)~(1 << (idx & 7));
+}
+
+/* ROM 0x0601DBAE */
+// @func 0x0601DBAE DECOMPILED
+u32 FUN_0601dbae(u16 idx)
+{
+    return (G_060BFC6A[idx >> 3] & (1 << (idx & 7))) != 0;
+}
+
+/* ROM 0x0601DBF4 */
+// @func 0x0601DBF4 MATCHING
+void FUN_0601dbf4(void)
+{
+}
+
+/* ROM 0x0601DBF8 */
+// @func 0x0601DBF8 DECOMPILED
+void FUN_0601dbf8(void)
+{
+    vdp2_enable_display();
+    FUN_0600612c();
+    while (FUN_0600613c() != 1) {
+        FUN_06005b24();
+    }
+}
+
+/* ROM 0x0601DC26 */
+// @func 0x0601DC26 DECOMPILED
+void FUN_0601dc26(void)
+{
+    FUN_06006134();
+    while (FUN_06006144() != 1) {
+        FUN_06005b24();
+    }
+    vdp2_disable_display();
+}
+
+/* ROM 0x0601DC50 */
+// @func 0x0601DC50 DECOMPILED
+s32 FUN_0601dc50(ObjE8 *p, s8 v)
+{
+    s32 old = p->fE8;
+
+    p->fE8 = v;
+    return old;
+}
+
+/* ROM 0x0601DC5A */
+// @func 0x0601DC5A DECOMPILED
+s32 FUN_0601dc5a(ObjE8 *base)
+{
+    return (s32)base->fE8;
+}

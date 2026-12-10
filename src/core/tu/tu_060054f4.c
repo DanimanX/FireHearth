@@ -1,21 +1,15 @@
-/* ROM 0x060054F4 */
-// @func 0x060054F4 DECOMPILED
+/* Translation unit tu_060054f4 (0x060054F4..0x06005B24, 1584 bytes)
+ *
+ * Main gameplay mode state machine loop, stage mode selector flags,
+ * and stage resource table loader.
+ */
 #include "sh2.h"
 
-/* Main gameplay mode state machine loop (runs while G_MAIN_MODE == 2).
- * Sub-states:
- *   0: System & memory heap initialization
- *   1: Stage/level setup and resource loading
- *   2: Transition wait, scene/object setup, and start callback
- *   3: Per-frame gameplay update, render, and debug overlay toggles
- *   4: Stage teardown and transition back to sub-state 1 */
 extern void FUN_060043da(void);
 extern void FUN_06004490(void);
 extern void sys_push_vblank_handlers(void *a0, void *a1);
 extern void vdp2_disable_display(void);
 extern void FUN_060051ac(void);
-extern void FUN_06005992(void);
-extern void FUN_06005a10(void);
 extern void FUN_06005c98(void);
 extern void FUN_06005dc0(void);
 extern void FUN_06005e20(void);
@@ -25,6 +19,8 @@ extern void FUN_060060e0(s32 a0, s32 a1, s32 a2);
 extern void FUN_06006106(s32 a0, s32 a1, s32 a2);
 extern void FUN_060064ac(void);
 extern void FUN_06006654(void *base, u32 size, s32 heap_id);
+extern void FUN_060067f0(s8 *name, void *dst);
+extern void FUN_06006a50(void);
 extern void FUN_06006b20(void *a0);
 extern void FUN_06006fe0(void);
 extern void FUN_06007818(void);
@@ -78,6 +74,8 @@ extern void FUN_0603f7a4(void);
 extern void FUN_0604152c(void);
 extern void FUN_06041538(void);
 extern void FUN_060416c4(void);
+extern void FUN_06042e00(const char *fmt, ...);
+extern void FUN_06042e04(void);
 extern void FUN_06055fbc(void *dst, s32 val, u32 size);
 extern void FUN_060aeb48(void);
 extern void FUN_060af43c(void);
@@ -85,25 +83,39 @@ extern void FUN_060af984(void);
 extern void FUN_060afb14(s32 a0);
 extern void FUN_060afbd8(void);
 
+void FUN_06005992(void);
+void FUN_06005a10(void);
+
 typedef s32 (*poll_cb_t)(void);
 typedef void (*void_cb_t)(void);
 
-#define G_CB_3F28       (*(volatile void_cb_t *)0x06083F28)
-#define G_CB_3F2C       (*(volatile void_cb_t *)0x06083F2C)
-#define G_CB_3F30       (*(volatile poll_cb_t *)0x06083F30)
-#define G_CB_3F34       (*(volatile poll_cb_t *)0x06083F34)
+#define G_CB_3F28       (*(void_cb_t *)0x06083F28)
+#define G_CB_3F2C       (*(void_cb_t *)0x06083F2C)
+#define G_CB_3F30       (*(poll_cb_t *)0x06083F30)
+#define G_CB_3F34       (*(poll_cb_t *)0x06083F34)
 
-#define G_MAIN_MODE     (*(volatile s32 *)0x060A13CC)
-#define G_PAD_HELD      (*(volatile u16 *)0x060A13D0)
-#define G_PAD_TRIG      (*(volatile u16 *)0x060A13D2)
-#define G_CNT_1418      (*(volatile u16 *)0x060A1418)
-#define G_SUB_STATE     (*(volatile s32 *)0x060A141C)
-#define G_FRAME_COUNTER (*(volatile s32 *)0x060A1424)
-#define G_CNT_142C      (*(volatile u16 *)0x060A142C)
-#define G_DBG_ENABLE_B8 (*(volatile s8 *)0x060BFBB8)
-#define G_DBG_FLAG_B9   (*(volatile s8 *)0x060BFBB9)
-#define G_DBG_FLAG_BA   (*(volatile s8 *)0x060BFBBA)
+#define G_MAIN_MODE     (*(s32 *)0x060A13CC)
+#define G_PAD_HELD      (*(u16 *)0x060A13D0)
+#define G_PAD_TRIG      (*(u16 *)0x060A13D2)
+#define G_CNT_1418      (*(u16 *)0x060A1418)
+#define G_SUB_STATE     (*(s32 *)0x060A141C)
+#define G_FRAME_COUNTER (*(s32 *)0x060A1424)
+#define G_CNT_142C      (*(u16 *)0x060A142C)
+#define G_060A1430      (*(u8 *)0x060A1430)
+#define G_060A1450      (*(u8 *)0x060A1450)
+#define G_060A1451      (*(u8 *)0x060A1451)
+#define G_060A1452      (*(u8 *)0x060A1452)
+#define G_DBG_ENABLE_B8 (*(s8 *)0x060BFBB8)
+#define G_DBG_FLAG_B9   (*(s8 *)0x060BFBB9)
+#define G_DBG_FLAG_BA   (*(s8 *)0x060BFBBA)
+#define G_STAGE_ID      (*(s16 *)0x060BFBCC)
 
+#define G_STAGE_LISTS   ((s8 **)0x06056AA4)
+#define G_STAGE_FNAME   ((s8 *)0x06056AE4)
+#define G_STAGE_LOADED  (*(u32 *)0x060D0000)
+
+/* ROM 0x060054F4 */
+// @func 0x060054F4 DECOMPILED
 void FUN_060054f4(void)
 {
     G_SUB_STATE = 0;
@@ -249,4 +261,63 @@ void FUN_060054f4(void)
         FUN_06004490();
         G_FRAME_COUNTER++;
     }
+}
+
+/* ROM 0x06005992 */
+// @func 0x06005992 DECOMPILED
+void FUN_06005992(void)
+{
+    s32 code = G_STAGE_ID;
+
+    G_060A1430 = 0;
+    G_060A1451 = 0;
+    G_060A1450 = 0;
+    G_060A1452 = 0;
+
+    if (code == 29 || code == 36 || code == 17 || code == 33 ||
+        code == 16 || code == 26 || code == 35 || code == 13 ||
+        code == 76 || code == 73 || code == 9) {
+        G_060A1450 = 1;
+    }
+
+    if (code == 29 || code == 36) {
+        G_060A1451 = 1;
+    }
+
+    if (code == 29 || code == 36) {
+        G_060A1430 = 1;
+    }
+}
+
+/* ROM 0x06005A10 */
+// @func 0x06005A10 DECOMPILED
+void FUN_06005a10(void)
+{
+    s32 i;
+    s32 stage = G_STAGE_ID;
+    s8 *p;
+
+    for (i = 0; i < 16; i++) {
+        p = G_STAGE_LISTS[i];
+        while (*p != -1) {
+            if (*p == stage) {
+                goto found;
+            }
+            p++;
+        }
+    }
+
+    FUN_06042e00((const char *)0x060A7230);
+    FUN_06042e04();
+
+found:
+    if (G_STAGE_LOADED == ((u32)i | 0x80000000UL)) {
+        return;
+    }
+
+    G_STAGE_FNAME[2] = (s8)(i / 10 + '0');
+    G_STAGE_FNAME[3] = (s8)(i % 10 + '0');
+    FUN_06006a50();
+    FUN_060067f0(G_STAGE_FNAME, (void *)0x060D0000);
+    FUN_06006b20((void *)0x060BFBD6);
 }

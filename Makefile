@@ -14,6 +14,7 @@
 #   make ghidra      import into Ghidra and export config/symbols.txt
 #   make split       write asm/ listings from config/symbols.txt
 #   make build       compile src/ with the SH-2 toolchain
+#   make build-bootable  assemble build/1ST_READ_BOOTABLE.BIN (+ retail .rodata)
 #   make verify      compile src/ for SH-2 and diff every function
 #                    (CC1=1 uses the original 1996 compiler, SHC=1 uses
 #                    Hitachi SHC under wine, otherwise modern gcc)
@@ -50,7 +51,7 @@ OBJS    := $(patsubst src/%.c,build/%.o,$(SRCS)) \
            $(patsubst src/%.s,build/%.o,$(ASMS))
 
 .PHONY: all help test test-ghidra versions extract check ghidra split \
-        build verify inspect fingerprint calibrate matrix signatures \
+        build build-bootable verify inspect fingerprint calibrate matrix signatures \
         tu-bounds coverage clean
 
 all: check
@@ -158,6 +159,10 @@ oracle-check:
 
 boot-test: build
 	$(PY) tools/test_rebuilt_boot.py --bin build/1ST_READ.BIN --rodata-from baserom/$(VERSION)/1ST_READ.BIN --frames 900
+
+build-bootable: build
+	@test -f "$(BIN)" || { echo "error: retail binary not found: $(BIN)"; exit 2; }
+	@$(PY) -c 'import sys; b=open("build/1ST_READ.BIN","rb").read(); r=open(sys.argv[1],"rb").read(); ro=0x06056800-0x06004000; re_=0x060A9B00-0x06004000; assert len(b)<=ro, f"build too large ({len(b)} > {ro})"; out=bytearray(b.ljust(len(r),b"\x00")); out[ro:re_]=r[ro:re_]; open("build/1ST_READ_BOOTABLE.BIN","wb").write(out); print(f"built: build/1ST_READ_BOOTABLE.BIN ({len(out)} B, .text={len(b)} B + retail .rodata={re_-ro} B)")' "$(BIN)"
 
 # ----------------------------------------------------------------- coverage
 # REPORT selects which verification report the coverage numbers trust.
