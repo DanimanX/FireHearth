@@ -94,9 +94,9 @@ found:
         cur[1] = c;
         cur[0] = node[0];
     } else {
-        cur[0] = node;
+        cur[0] = (u32)node;
     }
 
-    G_06083F7C[idx] = cur;
+    G_06083F7C[idx] = (u32)cur;
     return G_06083F7C;
 }

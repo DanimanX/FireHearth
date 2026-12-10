@@ -22,7 +22,7 @@ s32 FUN_060b5770(u32 *out_struct)
     s32 result;
 
     work_ram_base = (u32 *)G_060B5808;
-    entry = ((u32 *)*work_ram_base)[G_060B57FA];
+    entry = (u32 *)((u32 *)*work_ram_base)[G_060B57FA];
 
     if (!(entry[0] & 1))
         return -2;
@@ -34,8 +34,8 @@ s32 FUN_060b5770(u32 *out_struct)
     data_ptr = work_ram_base + G_060B57FC + G_060B57FE;
     FUN_06055f78(out_struct, data_ptr + 6, 4);
 
-    data_ptr = out_struct[0] + G_060B5800;
-    out_struct[0] = data_ptr;
+    data_ptr = (u32 *)(out_struct[0] + G_060B5800);
+    out_struct[0] = (u32)data_ptr;
 
     if ((s32)data_ptr < (s32)G_060B5802)
         return -3;

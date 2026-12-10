@@ -44,16 +44,16 @@ void FUN_06035358(void)
     }
 
     list_head = &G_0607443C;
-    list_entry = FUN_06031462(list_head);
+    list_entry = (u32 *)FUN_06031462(list_head);
 
     next_entry = list_entry;
-    FUN_06031220(G_06074444, next_entry, 0, 10, list_entry);
+    FUN_06031220(G_06074444, (u32)next_entry, 0, 10, (u32)list_entry);
 
     result = FUN_0601DBAE(G_06035458);
     if (result != 0) {
         next_entry = list_head + 1;
-        list_entry = FUN_06031462(next_entry);
-        FUN_06031220(G_06074444 + 4, list_entry, 0, 10, list_entry);
+        list_entry = (u32 *)FUN_06031462(next_entry);
+        FUN_06031220(G_06074444 + 4, (u32)list_entry, 0, 10, (u32)list_entry);
     }
 
     FUN_060311A0();
@@ -61,15 +61,15 @@ void FUN_06035358(void)
     if ((s32)table_base >= 0) {
         FUN_060311AC(1);
 
-        list_entry = FUN_06031462(list_head);
+        list_entry = (u32 *)FUN_06031462(list_head);
         next_entry = list_entry;
-        FUN_06031220(G_06074444, next_entry, 0, 10, list_entry);
+        FUN_06031220(G_06074444, (u32)next_entry, 0, 10, (u32)list_entry);
 
         result = FUN_0601DBAE(G_06035458);
         if (result != 0) {
             next_entry = list_head + 1;
-            list_entry = FUN_06031462(next_entry);
-            FUN_06031220(G_06074444 + 4, list_entry, 0, 10, list_entry);
+            list_entry = (u32 *)FUN_06031462(next_entry);
+            FUN_06031220(G_06074444 + 4, (u32)list_entry, 0, 10, (u32)list_entry);
         }
     }
 

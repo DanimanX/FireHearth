@@ -21,7 +21,7 @@ void FUN_0602d42c(void)
     u8 loop_index;
     u8 result;
 
-    work_ram = G_060A4920;
+    work_ram = (u8 *)G_060A4920;
     if (work_ram != 0) {
         FUN_060b4954();
         return;
@@ -33,7 +33,7 @@ void FUN_0602d42c(void)
     const_0x20000000 = 0x20000000;
     buffer_base = G_0609D158;
     buffer_ptr = (u8 *)(buffer_base + const_0x20000000 + 8);
-    second_buffer = buffer_base + const_0x20000000;
+    second_buffer = (u8 *)(buffer_base + const_0x20000000);
 
     *buffer_ptr = 0;
     *(buffer_ptr + 9) = 0;

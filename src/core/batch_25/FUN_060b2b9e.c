@@ -10,20 +10,10 @@ extern u8 FUN_060b391e(void);
 
 /* The routine saves the interrupt mask with `stc sr` / `shlr2;shlr2;and #15`
  * and raises it to 15 with `and 0xFF0F` + `or #240`; the mask word 0xFF0F is
- * the mov.w pool word at 0x060B2BE0.  sh2.h has no control-register accessor,
- * so the two transfers are inline assembly, as in src/core/batch_04. */
-static u32 sr_get(void)
-{
-    u32 v;
-
-    __asm__ ("stc sr,%0" : "=r"(v));
-    return v;
-}
-
-static void sr_put(u32 v)
-{
-    __asm__ ("ldc %0,sr" : : "r"(v));
-}
+ * the mov.w pool word at 0x060B2BE0.  SH-2 status register access:
+ * get_sr() executes `stc sr, r0`; set_sr(v) executes `ldc r4, sr`. */
+extern u32 get_sr(void);
+extern void set_sr(u32 v);
 
 /* Queues a byte command.  The byte arrives in r4 and is spilled to the stack
  * before the mask is raised.  When FUN_060b391e() returns non-zero (u8 test)
@@ -33,21 +23,21 @@ static void sr_put(u32 v)
  * saved mask is restored in both paths, `(sr & 0xFF0F) | (saved << 4)`. */
 s32 FUN_060b2b9e(u32 cmd)
 {
-    u32 saved = (sr_get() >> 4) & 15;
+    u32 saved = (get_sr() >> 4) & 15;
     u32 byte = cmd & 0xFF;
     u32 r;
     u32 *pp;
 
-    sr_put((sr_get() & 0xFF0F) | 0x00F0);
+    set_sr((get_sr() & 0xFF0F) | 0x00F0);
     r = FUN_060b391e();
     if ((u8)r == 0) {
-        sr_put((sr_get() & 0xFF0F) | ((saved & 15) << 4));
+        set_sr((get_sr() & 0xFF0F) | ((saved & 15) << 4));
         return 1;
     }
     pp = (u32 *)P_060C46C0;
     ((u8 *)*pp)[2] = (u8)byte;
     pp = (u32 *)P_060C46C0;
     *(u16 *)pp = 0x8300;
-    sr_put((sr_get() & 0xFF0F) | ((saved & 15) << 4));
+    set_sr((get_sr() & 0xFF0F) | ((saved & 15) << 4));
     return 0;
 }

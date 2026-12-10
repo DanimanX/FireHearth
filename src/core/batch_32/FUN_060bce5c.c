@@ -90,8 +90,8 @@ done:
         copy_idx = 0;
         do {
             FUN_06055c34(
-                (u32 *)(92 + copy_idx * 16),
-                (u32 *)(92 + item_index * 16),
+                92 + copy_idx * 16,
+                92 + item_index * 16,
                 16
             );
             item_index = item_index + 1;

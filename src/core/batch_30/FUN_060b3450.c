@@ -17,30 +17,34 @@
  * The MMIO-free SR access needs the assembler; sh2.h exposes no control
  * register accessors, so the same `stc sr` / `ldc %0,sr` inline assembly is
  * used as in FUN_0602CDE0. */
+/* SH-2 status register helpers: get_sr() executes `stc sr,r0` and
+ * set_sr(v) executes `ldc r4,sr`. */
+extern u32 get_sr(void);
+extern void set_sr(u32 v);
 extern u8 FUN_060b391e(void);
 
 u32 FUN_060b3450(u32 arg)
 {
     u32 imask, sr;
 
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr();
     imask = (sr >> 4) & 15;
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr();
     sr = (sr & 0xFF0F) | 0xF0;
-    __asm__ ("ldc %0,sr" : : "r"(sr));
+    set_sr(sr);
 
     if ((u8)FUN_060b391e() == 0) {
-        __asm__ ("stc sr,%0" : "=r"(sr));
+        sr = get_sr();
         sr = (sr & 0xFF0F) | (imask << 4);
-        __asm__ ("ldc %0,sr" : : "r"(sr));
+        set_sr(sr);
         return 1;
     }
 
     *(u8 *)(*(u32 *)0x060C46C0 + 2) = (u8)arg;
     *(u16 *)(*(u32 *)0x060C46C0) = 0x8600;
 
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr();
     sr = (sr & 0xFF0F) | (imask << 4);
-    __asm__ ("ldc %0,sr" : : "r"(sr));
+    set_sr(sr);
     return 0;
 }

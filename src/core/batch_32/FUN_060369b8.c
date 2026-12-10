@@ -49,7 +49,7 @@ void FUN_060369b8(void)
         entry = (u32 *)((u32)base_ptr + stride);
         data_ptr = (u32 *)((u32)base_ptr + stride + *(u32 *)(entry + 2));
         FUN_060af756(
-            (u32 *)(u16)entry[1],
+            (u32 *)(u32)(u16)entry[1],
             loop_count,
             0,
             (u32)(u16)entry[0],
@@ -61,5 +61,5 @@ void FUN_060369b8(void)
         loop_count++;
     } while (loop_count < max_count);
 
-    FUN_06006706((u32)base_ptr);
+    FUN_06006706(base_ptr);
 }

@@ -29,20 +29,20 @@ void FUN_06026ffc(u32 *dest, u32 source, u32 index)
         dst_ptr = G_0609BF78 + index * 52;
         src_ptr = dst_ptr;
 
-        FUN_06026dac(dest, src_ptr, 2);
-        FUN_06026dac(dest, src_ptr + 2, 2);
-        FUN_06026dac(dest, src_ptr + 4, 2);
-        FUN_06026dac(dest, src_ptr + 6, 2);
-        FUN_06026dac(dest, src_ptr + 8, 2);
-        FUN_06026dac(dest, src_ptr + 10, 2);
-        FUN_06026dac(dest, src_ptr + 12, 2);
-        FUN_06026dac(dest, src_ptr + 14, 2);
+        FUN_06026dac(dest, (u32)src_ptr, 2);
+        FUN_06026dac(dest, (u32)(src_ptr + 2), 2);
+        FUN_06026dac(dest, (u32)(src_ptr + 4), 2);
+        FUN_06026dac(dest, (u32)(src_ptr + 6), 2);
+        FUN_06026dac(dest, (u32)(src_ptr + 8), 2);
+        FUN_06026dac(dest, (u32)(src_ptr + 10), 2);
+        FUN_06026dac(dest, (u32)(src_ptr + 12), 2);
+        FUN_06026dac(dest, (u32)(src_ptr + 14), 2);
 
         if (index != 4) {
             dst_ptr = G_0609BF78 + index * 52;
             word_count = dst_ptr[1];
             product = dst_ptr[0] * word_count;
-            FUN_06026dac(dest, dst_ptr + 16, product);
+            FUN_06026dac(dest, (u32)(dst_ptr + 16), product);
         }
     }
 
@@ -51,7 +51,7 @@ void FUN_06026ffc(u32 *dest, u32 source, u32 index)
 
         offset = index * 16;
         dst_ptr = G_0609C0B0 + offset;
-        FUN_06026dac(dest, dst_ptr, 4);
-        FUN_06026dac(dest, dst_ptr + 4, 2);
+        FUN_06026dac(dest, (u32)dst_ptr, 4);
+        FUN_06026dac(dest, (u32)(dst_ptr + 4), 2);
     }
 }

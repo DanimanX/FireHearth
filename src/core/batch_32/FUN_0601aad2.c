@@ -66,17 +66,17 @@ void FUN_0601aad2(void)
 
     work_ram = G_0601AC50;
 
-    local_buf = work_ram + 20;
-    ptr_field1 = work_ram + 12;
-    ptr_field2 = work_ram + 28;
-    ptr_field3 = work_ram + 24;
-    ptr_field4 = work_ram + 20;
-    ptr_field5 = work_ram + 16;
-    ptr_field6 = work_ram + 4;
+    local_buf = (u32 *)(work_ram + 20);
+    ptr_field1 = (u32 *)(work_ram + 12);
+    ptr_field2 = (u32 *)(work_ram + 28);
+    ptr_field3 = (u32 *)(work_ram + 24);
+    ptr_field4 = (u32 *)(work_ram + 20);
+    ptr_field5 = (u32 *)(work_ram + 16);
+    ptr_field6 = (u32 *)(work_ram + 4);
 
     *ptr_field1 = work_ram;
     byte_val = *(u8 *)(work_ram + 17);
-    FUN_0601b10c(local_buf, 10, byte_val);
+    FUN_0601b10c((u32)local_buf, 10, byte_val);
 
     FUN_0601afd6(64, *ptr_field2, base_addr_b);
     FUN_0601afd6(72, *ptr_field3, base_addr_b);
@@ -85,10 +85,10 @@ void FUN_0601aad2(void)
     FUN_0601afd6(104, 78, base_addr_b);
     FUN_0601afd6(112, 61, base_addr_b);
 
-    ptr_field5 = work_ram + 40;
-    *ptr_field6 = ptr_field5;
+    ptr_field5 = (u32 *)(work_ram + 40);
+    *ptr_field6 = (u32)ptr_field5;
     byte_val = *(u8 *)(ptr_field5 + 17);
-    FUN_0601b10c(ptr_field4, 10, byte_val);
+    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
 
     FUN_0601afd6(120, *ptr_field2, base_addr_b);
     FUN_0601afd6(G_0601AC3C, *ptr_field3, base_addr_b);
@@ -97,10 +97,10 @@ void FUN_0601aad2(void)
     FUN_0601afd6(80 + 80, 80, base_addr_b);
     FUN_0601afd6(107 + 61, 61, base_addr_b);
 
-    ptr_field5 = work_ram + 60;
-    *ptr_field5 = ptr_field5;
+    ptr_field5 = (u32 *)(work_ram + 60);
+    *ptr_field5 = (u32)ptr_field5;
     byte_val = *(u8 *)(ptr_field5 + 17);
-    FUN_0601b10c(ptr_field4, 10, byte_val);
+    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
 
     FUN_0601afd6(G_0601AC40, *ptr_field2, base_addr_b);
     FUN_0601afd6(G_0601AC42, *ptr_field3, base_addr_b);
@@ -109,10 +109,10 @@ void FUN_0601aad2(void)
     FUN_0601afd6(80, 80, base_addr_b);
     FUN_0601afd6(G_0601AC46, 61, base_addr_a);
 
-    ptr_field5 = work_ram + 80;
-    *ptr_field5 = ptr_field5;
+    ptr_field5 = (u32 *)(work_ram + 80);
+    *ptr_field5 = (u32)ptr_field5;
     byte_val = *(u8 *)(ptr_field5 + 17);
-    FUN_0601b10c(ptr_field4, 10, byte_val);
+    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
 
     FUN_0601afd6(G_0601AC48, *ptr_field2, base_addr_b);
     FUN_0601afd6(G_0601AC4A, *ptr_field3, base_addr_b);
@@ -121,10 +121,10 @@ void FUN_0601aad2(void)
     FUN_0601afd6(G_0601ADB2, 71, base_addr_b);
     FUN_0601afd6(G_0601ADB4, 61, base_addr_b);
 
-    ptr_field5 = work_ram + 100;
-    *ptr_field5 = ptr_field5;
+    ptr_field5 = (u32 *)(work_ram + 100);
+    *ptr_field5 = (u32)ptr_field5;
     byte_val = *(u8 *)(ptr_field5 + 17);
-    FUN_0601b10c(ptr_field4, 10, byte_val);
+    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
 
     FUN_0601afd6(G_0601ADB6, *ptr_field2, base_addr_b);
     FUN_0601afd6(G_0601ADB8, *ptr_field3, base_addr_b);
@@ -137,7 +137,7 @@ void FUN_0601aad2(void)
     FUN_0601afd6(56, 61, base_addr_b);
 
     byte_val = *(u8 *)(*ptr_field1 + 18);
-    FUN_0601b10c(ptr_field4, 10, byte_val);
+    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
 
     FUN_0601afd6(64, *ptr_field2, base_addr_b);
     FUN_0601afd6(72, *ptr_field3, base_addr_b);
@@ -147,7 +147,7 @@ void FUN_0601aad2(void)
     FUN_0601afd6(112, 61, base_addr_b);
 
     byte_val = *(u8 *)(*ptr_field6 + 18);
-    FUN_0601b10c(ptr_field4, 10, byte_val);
+    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
 
     FUN_0601afd6(120, *ptr_field2, base_addr_b);
     FUN_0601afd6(G_0601ADBE, *ptr_field3, base_addr_b);
@@ -157,7 +157,7 @@ void FUN_0601aad2(void)
     FUN_0601afd6(107 + 61, 61, base_addr_b);
 
     byte_val = *(u8 *)(*ptr_field5 + 18);
-    FUN_0601b10c(ptr_field4, 10, byte_val);
+    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
 
     FUN_0601afd6(G_0601ADC2, *ptr_field2, base_addr_b);
     FUN_0601afd6(G_0601ADC4, *ptr_field3, base_addr_b);
@@ -167,7 +167,7 @@ void FUN_0601aad2(void)
     FUN_0601afd6(G_0601ADC8, 61, base_addr_a);
 
     byte_val = *(u8 *)(*ptr_field5 + 18);
-    FUN_0601b10c(ptr_field4, 10, byte_val);
+    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
 
     FUN_0601afd6(G_0601ADCA, *ptr_field2, base_addr_b);
     FUN_0601afd6(G_0601ADCC, *ptr_field3, base_addr_b);
@@ -177,5 +177,5 @@ void FUN_0601aad2(void)
     FUN_0601afd6(G_0601ADB4, 61, base_addr_b);
 
     byte_val = *(u8 *)(*ptr_field5 + 18);
-    FUN_0601b10c(ptr_field4, 10, byte_val);
+    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
 }

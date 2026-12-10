@@ -51,11 +51,11 @@ void FUN_06039c08(void)
     /* Process entries 0, 1, 2 in a loop */
     do {
         /* Compute entry address from index */
-        table_base = *data_ptr;
-        entry_addr = table_base + (entry_index << 2);
+        table_base = (u32 *)*data_ptr;
+        entry_addr = (u32)(table_base + (entry_index << 2));
         sub_entry = *(u32 *)(entry_addr + 56);
         sub_entry = (sub_entry >> 2) << 2;
-        sub_entry = sub_entry + table_base;
+        sub_entry = (u32)(sub_entry + table_base);
 
         /* Compute data offset from sub_entry */
         data_offset = sub_entry + 16;
@@ -91,11 +91,11 @@ void FUN_06039c08(void)
     } while (entry_index < 48);
 
     /* Process entry 48 */
-    table_base = *data_ptr;
-    entry_addr = table_base + (G_06039DB4 << 2);
+    table_base = (u32 *)*data_ptr;
+    entry_addr = (u32)(table_base + (G_06039DB4 << 2));
     sub_entry = *(u32 *)entry_addr;
     sub_entry = (sub_entry >> 2) << 2;
-    sub_entry = sub_entry + table_base;
+    sub_entry = (u32)(sub_entry + table_base);
 
     data_offset = sub_entry + 16;
     arg0 = *(u16 *)(sub_entry + 2);
@@ -125,11 +125,11 @@ void FUN_06039c08(void)
     entry_index = entry_index + 1;
 
     /* Process entry 49 */
-    table_base = *data_ptr;
-    entry_addr = table_base + (G_06039DB6 << 2);
+    table_base = (u32 *)*data_ptr;
+    entry_addr = (u32)(table_base + (G_06039DB6 << 2));
     sub_entry = *(u32 *)entry_addr;
     sub_entry = (sub_entry >> 2) << 2;
-    sub_entry = sub_entry + table_base;
+    sub_entry = (u32)(sub_entry + table_base);
 
     data_offset = sub_entry + 16;
     arg0 = *(u16 *)(sub_entry + 2);
@@ -159,6 +159,6 @@ void FUN_06039c08(void)
     entry_index = entry_index + 1;
 
     /* Final operation with G_060A4CCE */
-    table_base = G_060A4CCE;
+    table_base = (u32 *)G_060A4CCE;
     arg0 = *(u16 *)table_base;
 }

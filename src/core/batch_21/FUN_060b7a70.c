@@ -26,6 +26,8 @@
  *   inner result. */
 extern u32 FUN_060b78de(u32 a, u32 b, u32 block);
 extern void FUN_060b7b24(u32 block, u32 dst);
+extern u32 get_sr(void);     /* SH-2: stc sr,r0 */
+extern void set_sr(u32 val); /* SH-2: ldc r4,sr */
 
 #define G_060C4748 0x060C4748u
 
@@ -38,16 +40,16 @@ u32 FUN_060b7a70(u32 a1, u32 a2, u8 *block, u32 flag)
     r = FUN_060b78de(a1, a2, (u32)block);
     if (r != 0)
         return r;
-    __asm__ volatile ("stc sr,%0" : "=r"(sr));
+    sr = get_sr();
     old = (sr >> 2 >> 2) & 15u;
-    __asm__ volatile ("stc sr,%0" : "=r"(sr));
-    __asm__ volatile ("ldc %0,sr" : : "r"((sr & 0xFF0Fu) | 0xF0u));
+    sr = get_sr();
+    set_sr((sr & 0xFF0Fu) | 0xF0u);
     if (flag != 0) {
         FUN_060b7b24((u32)block, G_060C4748);
     } else {
         *(vu8 *)G_060C4748 = block[0];
     }
-    __asm__ volatile ("stc sr,%0" : "=r"(sr));
-    __asm__ volatile ("ldc %0,sr" : : "r"((sr & 0xFF0Fu) | (old << 4)));
+    sr = get_sr();
+    set_sr((sr & 0xFF0Fu) | (old << 4));
     return r;
 }

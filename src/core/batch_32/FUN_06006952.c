@@ -19,7 +19,7 @@ void FUN_06006952(u32 *descriptor, u32 param_r5, u32 param_r6)
     u32 shift_count;
 
     amount_to_move = param_r6;
-    source_ptr = descriptor;
+    source_ptr = (u32)descriptor;
     dest_ptr = param_r5;
 
     if (amount_to_move <= *(s32 *)(descriptor + 4)) {

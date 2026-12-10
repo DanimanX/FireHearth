@@ -27,7 +27,7 @@ void FUN_060b9a62(u32 *p_descriptor)
     u32 accumulator;
     u32 final_offset;
 
-    base = *p_descriptor + 52;
+    base = (u32 *)(*p_descriptor + 52);
     command = *(s32 *)(base + 4);
 
     result = 0;

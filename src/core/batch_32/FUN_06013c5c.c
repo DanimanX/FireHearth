@@ -13,7 +13,7 @@ void FUN_06013c5c(s8 arg_byte)
     s32 loop_counter;
     u32 *base_ptr;
     u32 *current_ptr;
-    u32 limit_ptr;
+    u32 *limit_ptr;
     s32 byte_value;
     s32 direction;
     s32 sign_flag;

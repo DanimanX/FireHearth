@@ -44,24 +44,24 @@ void FUN_060affc4(u32 *param_a, u16 *param_b)
 
     counter = G_060C4668;
     if (counter < 80) {
-        ptr = G_060C466C;
+        ptr = (u32 *)G_060C466C;
         dest = (u32 *)(G_060C466C + ((G_060C466C * 4) * 4));
         src = (u32 *)G_060C3C08;
-        FUN_060a9b60(dest, G_060C3C66, 80, src, G_060C3C66, G_060B0074);
+        FUN_060a9b60((u32)dest, G_060C3C66, 80, (u32)src, G_060C3C66, G_060B0074);
         FUN_060a9c90();
         G_060C466C = G_060C466C + 80;
         G_060C4668 = 0;
         G_060C4670 = G_060C3C66;
     }
 
-    ptr = G_060C4670;
+    ptr = (u32 *)G_060C4670;
     dest = ptr + 32;
-    G_060C4670 = dest;
+    G_060C4670 = (u32)dest;
     G_060C4668 = G_060C4668 + 1;
     G_060C3BEC = G_060C3BEC + 1;
 
     *(u16 *)dest = 8;
-    src = param_b;
+    src = (u32 *)param_b;
     *(u16 *)(dest + 12) = *src++;
     *(u16 *)(dest + 14) = *src++;
     *(u16 *)(dest + 20) = *src++;

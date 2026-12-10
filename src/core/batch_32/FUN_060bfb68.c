@@ -18,7 +18,7 @@ void FUN_060bfb68(u32 *arg_r4, u32 *arg_r5, u32 arg_r6, u32 arg_r7)
     src_base = arg_r5;
     dst_base = arg_r4;
 
-    FUN_060bfaf2(arg_r7, arg_r7, diff);
+    FUN_060bfaf2((u32 *)arg_r7, (u32 *)arg_r7, diff);
 
     FUN_060bfaf2(src_base + (arg_r7 << 2), arg_r5, diff);
 

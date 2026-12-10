@@ -36,14 +36,14 @@ u32 FUN_060b5918(u32 entity)
         u32 (*sub_c)(u32 *, u32 *);
 
         sub_a = (u32 (*)(u32 *))0x060BB338;
-        result = sub_a(entity + 108);
+        result = sub_a((u32 *)(entity + 108));
 
         if (result == 0) {
             sub_b = (u32 (*)(u32 *))0x060BAC7E;
-            result = sub_b(entity);
+            result = sub_b((u32 *)entity);
         } else {
             sub_c = (u32 (*)(u32 *, u32 *))0x060BABFC;
-            result = sub_c(entity, &local_buf);
+            result = sub_c((u32 *)entity, &local_buf);
         }
 
         if (result != 6) {

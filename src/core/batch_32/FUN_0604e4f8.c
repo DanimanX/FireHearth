@@ -12,7 +12,7 @@ extern u32 FUN_06007d3e(u16 arg);
 extern u32 FUN_0600b424(u32 arg1, u32 arg2);
 extern u32 FUN_06056308(u8 arg);
 extern u32 FUN_0600a590(u32 arg);
-extern void FUN_0600ab36(u32 arg1, u32 arg2) __attribute__((noreturn));
+extern void FUN_0600ab36(u32 arg1, u32 arg2);
 
 void FUN_0604e4f8(u32 *entity)
 {
@@ -26,7 +26,7 @@ void FUN_0604e4f8(u32 *entity)
     struct_base = *(u32 **)((u8 *)entity + G_0604E5BA);
     case_type = FUN_06056308(*(u8 *)((u8 *)struct_base + 8));
     mask = G_0604E5BC;
-    result = (case_type & mask) + struct_base;
+    result = (u32)((case_type & mask) + struct_base);
 
     if (result == 0) {
         result = FUN_06007d3e(G_0604E5BE);
@@ -51,9 +51,9 @@ void FUN_0604e4f8(u32 *entity)
         *(u8 *)((u8 *)result + 105) = 0;
     } else {
         *(u8 *)((u8 *)entity + G_0604E5C2) = 17;
-        tail_result = FUN_0600a590(entity);
+        tail_result = FUN_0600a590((u32)entity);
         if ((s32)tail_result >= 0) {
-            FUN_0600ab36(entity, tail_result);
+            FUN_0600ab36((u32)entity, tail_result);
         }
     }
 }

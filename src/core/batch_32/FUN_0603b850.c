@@ -34,7 +34,7 @@ void FUN_0603b850(u16 item_index)
     local_buf[2] = (u32)next_element_ptr;
     element_value = *next_element_ptr;
 
-    FUN_0603bdbc(element_ptr, &element_value, next_element_ptr, *(u16 *)element_ptr, 0, 26);
+    FUN_0603bdbc(element_ptr, (u32 *)&element_value, next_element_ptr, *(u16 *)element_ptr, 0, 26);
 
     element_ptr = &local_buf[3];
     element_value = local_buf[1];
@@ -42,8 +42,8 @@ void FUN_0603b850(u16 item_index)
     element_ptr = element_ptr + element_offset;
 
     local_buf[0] = (u32)element_ptr;
-    next_element_ptr = local_buf[2];
+    next_element_ptr = (u32 *)local_buf[2];
     element_value = *next_element_ptr;
 
-    FUN_0603d6d8(element_ptr, &element_value, next_element_ptr, *(u16 *)element_ptr, 0, G_0603B8F8);
+    FUN_0603d6d8(element_ptr, (u32 *)&element_value, next_element_ptr, *(u16 *)element_ptr, 0, G_0603B8F8);
 }

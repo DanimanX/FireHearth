@@ -44,18 +44,18 @@ u32 FUN_060bcc5c(void)
     result = FUN_060bd810(G_060BCFE);
     if (result != 1) {
         FUN_060b7814(G_0000FBFF);
-        FUN_060bc840(work_ram + 16);
+        FUN_060bc840((u32)(work_ram + 16));
 
         field_val = work_ram[19];
         if (field_val != 0) {
             tmp = work_ram[20];
-            result = ((u32 (*)(u32, u32))tmp)(work_ram, 20);
+            result = ((u32 (*)(u32, u32))tmp)((u32)work_ram, 20);
         } else {
             buf_val = local_buf[1];
             field_val = (buf_val & 0xF) == 10 ? 12 : 2;
         }
     } else {
-        FUN_060bc840(local_buf + 1);
+        FUN_060bc840((u32)(local_buf + 1));
         buf_val = local_buf[1];
         field_val = (buf_val & 0xF) == 10 ? 12 : 2;
     }
@@ -65,7 +65,7 @@ u32 FUN_060bcc5c(void)
         if (result != 0) {
             break;
         }
-        tmp = FUN_060bcdc6(work_ram + 16, local_buf + 1, 12);
+        tmp = FUN_060bcdc6((u32)(work_ram + 16), (u32)(local_buf + 1), 12);
         if ((s32)tmp < 0) {
             return tmp;
         }

@@ -19,6 +19,10 @@
  * sh2.h has no control-register accessors, so the `stc`/`ldc` pairs are
  * written as inline assembly (same approach as
  * src/core/batch_04/FUN_0602cde0.c). */
+/* SH-2 status register helpers: get_sr() executes `stc sr,r0` and
+ * set_sr(v) executes `ldc r4,sr`. */
+extern u32 get_sr(void);
+extern void set_sr(u32 v);
 extern void FUN_06055c34(u32 count, void *dst, const void *src);
 
 #define G_060C4748 0x060C4748u
@@ -28,15 +32,15 @@ void FUN_060b7ae0(void *dst)
     u32 sr;
     u32 saved;
 
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr();
     saved = (sr >> 4) & 15u;
 
     sr = (sr & 0xFF0Fu) | 0xF0u;
-    __asm__ ("ldc %0,sr" : : "r"(sr));
+    set_sr(sr);
 
     FUN_06055c34(12, dst, (const void *)G_060C4748);
 
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr();
     sr = (saved << 4) | (sr & 0xFF0Fu);
-    __asm__ ("ldc %0,sr" : : "r"(sr));
+    set_sr(sr);
 }

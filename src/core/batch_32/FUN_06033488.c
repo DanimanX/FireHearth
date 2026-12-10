@@ -43,7 +43,7 @@ void FUN_06033488(u32 *param)
 
     G_06074430 = G_0603351C;
 
-    table_base = G_060A6CE8;
+    table_base = (u32 *)G_060A6CE8;
     slot_index = G_0607AF8C;
     G_0607AF8C = slot_index + 1;
     slot_index = slot_index - 1;
@@ -80,7 +80,7 @@ void FUN_06033488(u32 *param)
         field_6 = 92;
     }
 
-    FUN_060b0514(0x0000FFFF, G_0603351E, G_06033520, 0x0000FFFF, result, result, &field_4, &saved_param);
+    FUN_060b0514(0x0000FFFF, G_0603351E, G_06033520, 0x0000FFFF, result, result, (u32)&field_4, (u32)&saved_param);
 
     FUN_060afbd8();
     FUN_060aeb48();

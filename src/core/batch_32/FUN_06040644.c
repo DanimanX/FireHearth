@@ -33,7 +33,7 @@ void FUN_06040644(u32 *param_struct, u8 *char_buffer)
     space_width = 32;
     tab_stop = (u32)(s16)param_struct[8];
 
-    FUN_06055958(3, width_table, width_table, 0, 0);
+    FUN_06055958(3, (u32)width_table, (u32)width_table, 0, 0);
 
     goto loop_entry;
 

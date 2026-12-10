@@ -36,11 +36,11 @@ s32 FUN_060b8664(s32 param_r4)
     s32 local_r5;
     s32 local_r6;
 
-    local_r8 = param_r4;
+    local_r8 = (s32 *)param_r4;
     local_r10 = (s32)G_060B870C;
     local_r0 = (s32)G_060B8700;
     local_r4 = *(s32 *)local_r8;
-    local_r14 = local_r4;
+    local_r14 = (s32 *)local_r4;
     local_r13 = (s32 *)(local_r4 + local_r0);
     local_r14 = local_r14 + 52;
     local_r3 = local_r14[72 / 4];
@@ -102,7 +102,7 @@ s32 FUN_060b8664(s32 param_r4)
             break;
         }
         local_r0 = local_r4;
-        local_r3 = local_r13 + 64 / 4;
+        local_r3 = (s32)(local_r13 + 64 / 4);
         local_r0 = local_r0 * 4;
         local_r0 = local_r0 * 4;
         local_r0 = local_r0 + (s32)local_r3;
@@ -115,7 +115,7 @@ s32 FUN_060b8664(s32 param_r4)
             }
         }
         local_r0 = local_r4;
-        local_r3 = local_r13 + 64 / 4;
+        local_r3 = (s32)(local_r13 + 64 / 4);
         local_r0 = local_r0 * 4;
         local_r0 = local_r0 * 4;
         local_r0 = local_r0 + (s32)local_r3;
@@ -136,7 +136,7 @@ s32 FUN_060b8664(s32 param_r4)
             break;
         }
         local_r6 = local_r5;
-        local_r3 = local_r13 + 64 / 4;
+        local_r3 = (s32)(local_r13 + 64 / 4);
         local_r6 = local_r6 * 4;
         local_r6 = local_r6 * 4;
         local_r6 = local_r6 + (s32)local_r3;
@@ -210,7 +210,7 @@ s32 FUN_060b8664(s32 param_r4)
         local_r3 = ((u8 *)local_r13)[36] & 0xFF;
         local_r5 = local_r3;
         local_r14[52 / 4] = local_r3;
-        local_r4 = local_r8;
+        local_r4 = (s32)local_r8;
         FUN_060b8586(local_r4);
     }
     local_r2 = local_r13[40 / 4];

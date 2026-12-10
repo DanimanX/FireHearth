@@ -70,7 +70,7 @@ void FUN_060316f0(void)
     *counter_byte_ptr = (u8)tmp;
     tmp = tmp - 1;
     slot_index = (tmp & 0xFF) << 2;
-    table_base[slot_index] = param_a;
+    table_base[slot_index] = (u32)param_a;
 
     if (*(u32 *)G_06074434 != 1) {
         goto done;
@@ -115,7 +115,7 @@ loop_body:
     *counter_byte_ptr = (u8)tmp;
     tmp = tmp - 1;
     slot_index = (tmp & 0xFF) << 2;
-    table_base[slot_index] = param_b;
+    table_base[slot_index] = (u32)param_b;
 
     *work_base = val_0143;
     tmp = *counter_byte_ptr;
@@ -132,7 +132,7 @@ loop_body:
     *counter_byte_ptr = (u8)tmp;
     tmp = tmp - 1;
     slot_index = (tmp & 0xFF) << 2;
-    table_base[slot_index] = param_c;
+    table_base[slot_index] = (u32)param_c;
     FUN_06033488(--tmp);
 
     if (tmp != 0) {
@@ -147,7 +147,7 @@ loop_body:
     *counter_byte_ptr = (u8)tmp;
     tmp = tmp - 1;
     slot_index = (tmp & 0xFF) << 2;
-    table_base[slot_index] = param_b;
+    table_base[slot_index] = (u32)param_b;
 
     *work_base = val_0143;
     tmp = *counter_byte_ptr;
@@ -164,7 +164,7 @@ loop_body:
     *counter_byte_ptr = (u8)tmp;
     tmp = tmp - 1;
     slot_index = (tmp & 0xFF) << 2;
-    table_base[slot_index] = param_c;
+    table_base[slot_index] = (u32)param_c;
     tmp = tmp - 1;
 
     if (tmp != 0) {

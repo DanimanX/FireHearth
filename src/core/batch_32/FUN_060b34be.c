@@ -7,6 +7,10 @@
 #define G_060B35E8 (*(u32 *)0x060B35E8)
 #define G_060B35EC (*(u32 *)0x060B35EC)
 
+/* SH-2 status register helpers: get_sr() executes `stc sr,r0` and
+ * set_sr(v) executes `ldc r4,sr`. */
+extern u32 get_sr(void);
+extern void set_sr(u32 v);
 extern u32 FUN_060b391e(void);
 extern u32 FUN_060b38d4(u32);
 
@@ -24,18 +28,18 @@ u32 FUN_060b34be(u8 *source)
     u32 temp2;
 
     saved_sr = (G_060B3500 & 0xFFFF) | 0xF0;
-    __asm__ volatile ("stc sr, %0" : "=r"(cache_index));
+    cache_index = get_sr();
     cache_index = (cache_index >> 4) & 0xF;
 
-    __asm__ volatile ("ldc %0, sr" :: "r"(saved_sr));
+    set_sr(saved_sr);
 
     alloc_result = FUN_060b391e();
 
     if ((alloc_result & 0xFF) != 0) {
         temp = (cache_index & 0xF) << 4;
-        __asm__ volatile ("stc sr, %0" : "=r"(temp2));
+        temp2 = get_sr();
         temp2 = (temp2 & (G_060B3500 & 0xFFFF)) | temp;
-        __asm__ volatile ("ldc %0, sr" :: "r"(temp2));
+        set_sr(temp2);
         return 1;
     }
 
@@ -63,9 +67,9 @@ u32 FUN_060b34be(u8 *source)
     *(u16 *)(out_ptr + 6) = (u16)G_060B35EC;
 
     temp = (cache_index & 0xF) << 4;
-    __asm__ volatile ("stc sr, %0" : "=r"(temp2));
+    temp2 = get_sr();
     temp2 = (temp2 & (G_060B35E6 & 0xFFFF)) | temp;
-    __asm__ volatile ("ldc %0, sr" :: "r"(temp2));
+    set_sr(temp2);
 
     return 0;
 }

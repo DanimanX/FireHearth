@@ -24,6 +24,10 @@
  * does at 0x060B2C4A and 0x060B2C80. */
 #define G_060C46C0 (*(volatile u32 *)0x060C46C0)
 
+/* SH-2 status register helpers: get_sr() executes `stc sr,r0` and
+ * set_sr(v) executes `ldc r4,sr`. */
+extern u32 get_sr(void);
+extern void set_sr(u32 v);
 extern u32 FUN_060b391e(void);
 
 u32 FUN_060b2c18(u32 a, u32 b)
@@ -33,14 +37,14 @@ u32 FUN_060b2c18(u32 a, u32 b)
     u32 imask;
     u32 sr;
 
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr();
     imask = (sr >> 4) & 0xF;
     sr = (sr & 0xFF0Fu) | 0xF0u;
-    __asm__ ("ldc %0,sr" : : "r"(sr));
+    set_sr(sr);
     if (FUN_060b391e() == 0) {
-        __asm__ ("stc sr,%0" : "=r"(sr));
+        sr = get_sr();
         sr = (sr & 0xFF0Fu) | (imask << 4);
-        __asm__ ("ldc %0,sr" : : "r"(sr));
+        set_sr(sr);
         return 1;
     }
     {
@@ -50,8 +54,8 @@ u32 FUN_060b2c18(u32 a, u32 b)
         p[3] = bb;
         *(volatile u16 *)p = 0x8700;
     }
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr();
     sr = (sr & 0xFF0Fu) | (imask << 4);
-    __asm__ ("ldc %0,sr" : : "r"(sr));
+    set_sr(sr);
     return 0;
 }

@@ -22,6 +22,8 @@
  *   re-loaded from 0x060C46C0 before each of the two stores.
  *   Return value is 1 on the status path and 0 on the store path. */
 extern u32 FUN_060b391e(void);
+extern u32 get_sr(void);     /* SH-2: stc sr,r0 */
+extern void set_sr(u32 val); /* SH-2: ldc r4,sr */
 
 #define G_060C46C0 (*(u32 *)0x060C46C0)
 
@@ -30,25 +32,25 @@ u32 FUN_060b2f44(u32 value)
     u32 saved;
     u32 sr;
 
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr();
     saved = (sr >> 4) & 15;
 
     sr &= 0x0000FF0Fu;
     sr |= 0xF0;
-    __asm__ ("ldc %0,sr" : : "r"(sr));
+    set_sr(sr);
 
     if ((u8)FUN_060b391e() == 0) {
-        __asm__ ("stc sr,%0" : "=r"(sr));
+        sr = get_sr();
         sr = (sr & 0x0000FF0Fu) | (saved << 4);
-        __asm__ ("ldc %0,sr" : : "r"(sr));
+        set_sr(sr);
         return 1;
     }
 
     *(u8 *)(G_060C46C0 + 2) = (u8)value;
     *(u16 *)(G_060C46C0) = 0x0200;
 
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr();
     sr = (sr & 0x0000FF0Fu) | (saved << 4);
-    __asm__ ("ldc %0,sr" : : "r"(sr));
+    set_sr(sr);
     return 0;
 }

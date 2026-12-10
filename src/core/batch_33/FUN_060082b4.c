@@ -64,7 +64,7 @@ u32 FUN_060082b4(u32 param1, u32 param2)
     if ((val & result) != 0)
         goto check_next_a;
 
-    temp = *(u32 **)(*(u32 *)(*(u32 *)(struct_b + 4) + 4) + 4);
+    temp = *(u32 *)(*(u32 *)(*(u32 *)(struct_b + 4) + 4) + 4);
 
     if ((*(u32 *)(temp + 100) != 0) || (*(u32 *)(temp + 104) != 0))
         goto check_next_a;

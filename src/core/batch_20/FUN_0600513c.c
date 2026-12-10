@@ -4,6 +4,8 @@
 
 #define G_0607AF8C (*(volatile u8 *)0x0607AF8C)
 
+extern u32 get_vbr(void); /* SH-2: stc vbr,r0 */
+
 /* Appends two words to the growing table at 0x060A6CE8 and installs four
  * VBR-relative vector slots.
  *
@@ -18,15 +20,14 @@
  * two appended words (0x00010305, 0x0001030B) are pool literals; the second
  * append is in the delay slot of `rts`, so it happens on the way out.
  *
- * `stc vbr` has no C spelling in this toolchain (sh2.h carries no
- * control-register accessors), so it is written as inline asm, as in
- * src/core/batch_04/FUN_0602cde0.c. */
+ * `stc vbr` has no C spelling in this toolchain, so it is declared as an
+ * extern helper (`get_vbr`) for clean C89 compatibility across SHC and GCC. */
 void FUN_0600513c(void)
 {
     u32 vbr;
     u8 n;
 
-    __asm__ ("stc vbr,%0" : "=r"(vbr));
+    vbr = get_vbr(); /* stc vbr,r0 */
 
     n = G_0607AF8C;
     G_0607AF8C = (u8)(n + 1);

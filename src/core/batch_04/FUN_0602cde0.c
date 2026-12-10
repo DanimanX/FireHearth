@@ -18,14 +18,16 @@
  * (not yet cross-checked against the hardware manual; offsets are exact).
  *
  * `stc vbr,r4` has no C-level equivalent in this toolchain (sh2.h carries no
- * control-register accessors), so the read is written as an inline `stc`. The
+ * control-register accessors), so the read is exposed via `get_vbr()`. The
  * four `mov.l r5,@(disp,r4)` stores are the function body; the last one is in
  * the delay slot of `rts`. */
+extern u32 get_vbr(void); /* SH-2: stc vbr,r0 */
+
 void FUN_0602cde0(void)
 {
     u32 vbr;
 
-    __asm__ ("stc vbr,%0" : "=r"(vbr));
+    vbr = get_vbr();
     *(volatile u32 *)(vbr + 0x10) = 0x0602CDD6u;
     *(volatile u32 *)(vbr + 0x18) = 0x0602CDD6u;
     *(volatile u32 *)(vbr + 0x24) = 0x0602CDD6u;

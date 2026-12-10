@@ -19,14 +19,14 @@ void FUN_060bae68(s32 *obj)
     field_12 = obj[0x03];
 
     if (field_44 > 1) {
-        linked = field_12;
+        linked = (s32 *)field_12;
         field_12 = linked[2];
         alloc_size = obj[0x08];
         result = alloc_size;
     } else {
         field_12 = obj[0x03];
         field_32 = obj[0x08];
-        linked = field_12;
+        linked = (s32 *)field_12;
         alloc_size = linked[2] - field_32;
         result = FUN_060bb338(alloc_size, obj);
         if (alloc_size >= 0) {

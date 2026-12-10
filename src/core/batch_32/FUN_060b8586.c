@@ -35,16 +35,16 @@ void FUN_060b8586(u32 *base)
     ptr2 = base + G_060B8658;
     ptr3 = base + G_060B865C;
 
-    temp = G_060B864E + base + G_060B864C;
+    temp = (u32)(G_060B864E + base + G_060B864C);
     *ptr0 = temp;
 
-    temp = G_060B8652 + base + G_060B864C;
+    temp = (u32)(G_060B8652 + base + G_060B864C);
     *ptr1 = temp;
 
-    temp = G_060B8656 + base + G_060B864C;
+    temp = (u32)(G_060B8656 + base + G_060B864C);
     *ptr2 = temp;
 
-    temp = G_060B865A + base + G_060B864C;
+    temp = (u32)(G_060B865A + base + G_060B864C);
     *ptr3 = temp;
 
     loop_index = 0;
@@ -55,16 +55,16 @@ void FUN_060b8586(u32 *base)
         offset = loop_index * 4;
 
         dest = ptr0 + offset;
-        FUN_06055db0(dest, fill_value, G_060B8650 + base + offset);
+        FUN_06055db0(dest, fill_value, (u32)(G_060B8650 + base + offset));
 
         dest = ptr1 + offset;
-        FUN_06055db0(dest, fill_value, G_060B8654 + base + offset);
+        FUN_06055db0(dest, fill_value, (u32)(G_060B8654 + base + offset));
 
         dest = ptr2 + offset;
-        FUN_06055db0(dest, fill_value, G_060B8658 + base + offset);
+        FUN_06055db0(dest, fill_value, (u32)(G_060B8658 + base + offset));
 
         dest = ptr3 + offset;
-        FUN_06055db0(dest, fill_value, G_060B865C + base + offset);
+        FUN_06055db0(dest, fill_value, (u32)(G_060B865C + base + offset));
 
         loop_index++;
     } while (loop_index < G_060B864A);

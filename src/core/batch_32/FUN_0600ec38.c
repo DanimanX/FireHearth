@@ -63,9 +63,9 @@ void FUN_0600ec38(void)
     dest_base = G_060A486C;
     src_base = dest_base + 20;
 
-    FUN_0600b424(dest_base, *slot0, 28);
-    FUN_0600b424(dest_base + 4, *slot1, 28);
-    FUN_0600b424(dest_base + 8, *slot2, 28);
+    FUN_0600b424((u8 *)dest_base, (u8 *)*slot0, 28);
+    FUN_0600b424((u8 *)(dest_base + 4), (u8 *)*slot1, 28);
+    FUN_0600b424((u8 *)(dest_base + 8), (u8 *)*slot2, 28);
 
     byte_val = src_base[25];
     dest_base[24] = byte_val;

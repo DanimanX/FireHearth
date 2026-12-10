@@ -34,7 +34,7 @@ u32 FUN_06028244(u32 *param2, u32 *param1)
     for (;;) {
         table_size = *(u16 *)table_size_ptr;
         entry_offset = (u32)(s16)loop_index;
-        entry_base = table_base + (table_size * 52);
+        entry_base = (u32)(table_base + (table_size * 52));
         entry_base = entry_base + (entry_offset << 16);
         entry_base = entry_base + (entry_offset << 2);
         entry_base = entry_base + (entry_offset << 1);
@@ -64,7 +64,7 @@ u32 FUN_06028244(u32 *param2, u32 *param1)
 
         table_size = *(u16 *)table_size_ptr;
         entry_offset = (u32)(s16)loop_index;
-        entry_base = table_base + (table_size * 52);
+        entry_base = (u32)(table_base + (table_size * 52));
         entry_base = entry_base + (entry_offset << 16);
         entry_base = entry_base + (entry_offset << 2);
         entry_base = entry_base + (entry_offset << 1);

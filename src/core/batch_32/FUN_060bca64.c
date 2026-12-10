@@ -25,7 +25,7 @@ s32 FUN_060bca64(s32 vertex_x, s32 vertex_y, s32 vertex_z)
     u32 *dest;
     u32 *counter_ptr;
 
-    work_base = *(u32 *)G_060BCAF4;
+    work_base = (u32 *)*(u32 *)G_060BCAF4;
     table_offset = G_060BCAF0;
     param_c = (s16)G_060BCAF2;
 

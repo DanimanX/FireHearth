@@ -28,7 +28,7 @@ void FUN_06039a44(void)
     mask_b = 0xC84C;
     counter = 63;
 
-    base_table = G_060A4CE0;
+    base_table = (u32 *)G_060A4CE0;
     index = (u32)(work_val & 0xFFFF);
     index = index << 2;
     entry = base_table + (index >> 2);

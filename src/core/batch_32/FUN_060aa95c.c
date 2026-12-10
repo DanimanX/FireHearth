@@ -19,18 +19,18 @@ u32 FUN_060aa95c(void)
     u32 status;
     u32 status_byte;
 
-    work_pointers[0] = G_060C0CB0;
-    work_pointers[1] = G_060C0CAC;
-    work_pointers[2] = G_060C0CE8;
-    work_pointers[3] = G_060C0CE4;
-    work_pointers[4] = G_060C0CA4;
-    work_pointers[5] = G_060C0CFC;
+    work_pointers[0] = (u32 *)G_060C0CB0;
+    work_pointers[1] = (u32 *)G_060C0CAC;
+    work_pointers[2] = (u32 *)G_060C0CE8;
+    work_pointers[3] = (u32 *)G_060C0CE4;
+    work_pointers[4] = (u32 *)G_060C0CA4;
+    work_pointers[5] = (u32 *)G_060C0CFC;
 
-    status = FUN_060aa9a6(work_pointers);
+    status = FUN_060aa9a6((u32 *)work_pointers);
     status_byte = status & 0xFFu;
 
     if (status_byte != 0u)
         return status_byte;
 
-    return FUN_060aa9a6(work_pointers);
+    return FUN_060aa9a6((u32 *)work_pointers);
 }

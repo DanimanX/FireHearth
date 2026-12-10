@@ -18,7 +18,7 @@ void FUN_0600801a(void)
     u32 *next_node;
     u32 *temp;
     u32 *base;
-    u32 *result;
+    u32 result;
     u16 search_value;
     u16 compare_value;
     s8 type_field;

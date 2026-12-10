@@ -3,6 +3,8 @@
 #include "sh2.h"
 
 extern u8 FUN_060b391e(void);
+extern u32 get_sr(void);      /* SH-2: stc sr,r0 */
+extern void set_sr(u32 v);    /* SH-2: ldc r4,sr */
 
 #define G_060C46C0 (*(u32 *)0x060C46C0)
 
@@ -20,34 +22,35 @@ extern u8 FUN_060b391e(void);
  *   SR = (SR & 0xFF0F) | (mask << 4);
  *   return 1;
  *
- * Both SR accesses are inline asm, as in FUN_060a9b10: sh2.h carries no
- * control-register accessors.  The byte argument is spilled to the frame and
- * reloaded with `mov.b`, so only its low byte reaches the queue.  The two
- * return paths use `mov #1,r0` (queue idle) and `mov #0,r0` (byte queued). */
+ * Both SR accesses use extern helpers (`get_sr`/`set_sr`) for C89
+ * compatibility across SHC and GCC.  The byte argument is spilled to the
+ * frame and reloaded with `mov.b`, so only its low byte reaches the queue.
+ * The two return paths use `mov #1,r0` (queue idle) and `mov #0,r0` (byte
+ * queued). */
 u32 FUN_060b2b30(u8 code)
 {
     u32 mask;
     u32 sr;
 
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr(); /* stc sr,r0 */
     mask = (sr >> 4) & 15;
 
     sr = (sr & 0x0000FF0Fu) | 0xF0u;
-    __asm__ ("ldc %0,sr" : : "r"(sr));
+    set_sr(sr); /* ldc r4,sr */
 
     if (FUN_060b391e() == 0) {
-        __asm__ ("stc sr,%0" : "=r"(sr));
+        sr = get_sr(); /* stc sr,r0 */
         sr = (sr & 0x0000FF0Fu) | (mask << 4);
-        __asm__ ("ldc %0,sr" : : "r"(sr));
+        set_sr(sr); /* ldc r4,sr */
         return 1;
     }
 
     *((u8 *)G_060C46C0 + 2) = code;
     *(u16 *)G_060C46C0 = 0x8200;
 
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr(); /* stc sr,r0 */
     sr = (sr & 0x0000FF0Fu) | (mask << 4);
-    __asm__ ("ldc %0,sr" : : "r"(sr));
+    set_sr(sr); /* ldc r4,sr */
 
     return 0;
 }

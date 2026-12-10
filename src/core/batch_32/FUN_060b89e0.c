@@ -34,11 +34,11 @@ s32 FUN_060b89e0(u32 *param5, u32 **param4)
     error_handler = (s32 (*)(u32))0x060B7C68;
 
     source_struct = *param4;
-    source_data = *(u32 *)((u32)source_struct + G_060B8A20);
+    source_data = (u32 *)*(u32 *)((u32)source_struct + G_060B8A20);
     source_sub = source_struct + 52;
 
-    dest_struct = *param5;
-    dest_data = *(u32 *)((u32)dest_struct + G_060B8A20);
+    dest_struct = (u32 *)*param5;
+    dest_data = (u32 *)*(u32 *)((u32)dest_struct + G_060B8A20);
     dest_sub = dest_struct + 52;
 
     if (*(u32 *)((u32)dest_sub + 4) == 0) {

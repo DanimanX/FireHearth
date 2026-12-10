@@ -15,6 +15,7 @@ u32 FUN_060b4724(u32 param_r5)
     u32 result;
     u32 base;
     u32 flag;
+    u32 frame_slot;
     u32 *sp;
 
     if (param_r5) {
@@ -38,7 +39,8 @@ u32 FUN_060b4724(u32 param_r5)
         return *(u32 *)(base + OFFSET_00A0);
     }
 
-    sp = (u32 *)__builtin_frame_address(0);
-    FUN_060b4ae8(0, sp + 1, result, 0);
+    /* Stack frame slot address passed to FUN_060b4ae8 (replaces GCC __builtin_frame_address(0)). */
+    sp = &frame_slot;
+    FUN_060b4ae8(0, (u32)(sp + 1), result, 0);
     return 0;
 }

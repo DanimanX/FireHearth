@@ -21,7 +21,7 @@ void FUN_060b99d4(u32 **object_slot)
     u32 status;
     u32 result;
 
-    object = *object_slot;
+    object = (u32)*object_slot;
     object_plus_52 = object + 52;
 
     status = get_sr();

@@ -87,12 +87,12 @@ void FUN_060afdce(u32 *param_a, u32 *param_b)
         G_060C4670 = (u32)ptr_c3c66;
     }
 
-    elem_ptr = G_060C4670 + 32;
-    G_060C4670 = elem_ptr;
+    elem_ptr = (u32 *)(G_060C4670 + 32);
+    G_060C4670 = (u32)elem_ptr;
     G_060C4668 = G_060C4668 + 1;
     G_060C3BEC = G_060C3BEC + 1;
 
-    tmp = elem_ptr - 32;
+    tmp = (u32)(elem_ptr - 32);
     *(u16 *)tmp = 10;
 
     data_lo = *saved_b;

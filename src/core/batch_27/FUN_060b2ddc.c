@@ -14,34 +14,36 @@
  *   sr = (sr & 0xFF0F) | (mask << 4);
  *   return 1;                               -- `mov #1,r0`
  *
- * The SR accesses have no C-level equivalent in this toolchain and are
- * written as inline `stc`/`ldc`, as done for `stc vbr` in
- * src/core/batch_04/FUN_0602cde0.c.  The second `stc sr` re-reads SR after
+ * The SR accesses have no C-level equivalent in this toolchain and use
+ * extern helpers (`get_sr`/`set_sr` for `stc sr,r0` / `ldc r4,sr`) for clean
+ * C89 compatibility across SHC and GCC.  The second `stc sr` re-reads SR after
  * the mask was forced to 15, so the restore keeps every other bit as it is
  * at that moment. */
 #define G_060C46C0 (*(volatile u32 *)0x060C46C0)
 
 extern u32 FUN_060b391e(void);
+extern u32 get_sr(void);   /* SH-2: stc sr,r0 */
+extern void set_sr(u32 v); /* SH-2: ldc r4,sr */
 
 u32 FUN_060b2ddc(void)
 {
     u32 sr;
     u32 mask;
 
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr(); /* stc sr,r0 */
     mask = (sr >> 4) & 15;
 
-    __asm__ ("ldc %0,sr" : : "r"((sr & 0xFF0Fu) | 0xF0u));
+    set_sr((sr & 0xFF0Fu) | 0xF0u); /* ldc r4,sr */
 
     if ((u8)FUN_060b391e() == 0) {
-        __asm__ ("stc sr,%0" : "=r"(sr));
-        __asm__ ("ldc %0,sr" : : "r"((sr & 0xFF0Fu) | (mask << 4)));
+        sr = get_sr(); /* stc sr,r0 */
+        set_sr((sr & 0xFF0Fu) | (mask << 4)); /* ldc r4,sr */
         return 1;
     }
 
     *(volatile u16 *)G_060C46C0 = 0x0C00;
 
-    __asm__ ("stc sr,%0" : "=r"(sr));
-    __asm__ ("ldc %0,sr" : : "r"((sr & 0xFF0Fu) | (mask << 4)));
+    sr = get_sr(); /* stc sr,r0 */
+    set_sr((sr & 0xFF0Fu) | (mask << 4)); /* ldc r4,sr */
     return 0;
 }

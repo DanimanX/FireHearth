@@ -40,14 +40,14 @@ void FUN_0604158a(u32 ptr)
         i = i - 1;
     } while ((s32)i >= 0);
 
-    result = FUN_060b4814(i + 48, work_base);
+    result = FUN_060b4814(i + 48, (u32)work_base);
     if ((s32)result < 0) {
         work_base[4] = 48;
     }
 
-    result = FUN_060b4814(0, work_base);
+    result = FUN_060b4814(0, (u32)work_base);
     if ((s32)result >= 0) {
-        alloc_result = FUN_06006830(work_base);
+        alloc_result = FUN_06006830((u32)work_base);
         if (alloc_result != 0) {
             result = FUN_06006da8(alloc_result, 0, 0);
             FUN_06006952(alloc_result, result, HIGH_WORK_RAM_3);

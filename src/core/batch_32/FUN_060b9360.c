@@ -25,7 +25,7 @@ void FUN_060b9360(u32 *param_1)
     u32 multiplier;
     u32 shifted;
 
-    struct_base = *param_1;
+    struct_base = (u32 *)(*param_1);
     field_38 = *(u32 *)((u8 *)struct_base + G_060B9410);
     field_54 = *(u32 *)((u8 *)struct_base + 52);
     field_6C = *(u32 *)((u8 *)struct_base + 108);

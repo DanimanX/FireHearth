@@ -14,7 +14,7 @@ u32 FUN_060b391e(void)
 {
     u32 *base_ptr;
     u32 *cursor_ptr;
-    u32 *node;
+    u32 node;
     u32 limit;
     u32 flag;
 

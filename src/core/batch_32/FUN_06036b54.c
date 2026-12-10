@@ -37,7 +37,7 @@ void FUN_06036b54(u32 *param4, u32 param5, u32 param6, u32 param7)
 
     if (G_06036C1C == local_r14) {
         local_r4 = G_06036C2C;
-        FUN_06006664(0, param4, param5, param7);
+        FUN_06006664(0, (u32)param4, param5, param7);
         local_r14 = G_06036C34 & local_r14;
     } else {
         local_r0 = param7 & 3;
@@ -64,7 +64,7 @@ store_dest:
     local_r7 = local_r7 >> 1;
     local_r7 = local_r7 >> 1;
     local_r7 = local_r7 >> 1;
-    local_r5 = param4;
+    local_r5 = (u32)param4;
     local_r2 = *(u32 *)(local_r5 + 32);
     local_r2 = (local_r2 + 16) >> 1;
     local_r2 = (s16)local_r2;

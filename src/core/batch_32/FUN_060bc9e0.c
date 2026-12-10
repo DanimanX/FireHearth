@@ -42,7 +42,7 @@ process:
     field_e_ptr = (u32 *)((u32)G_060BCA58 + (u32)context);
     *field_e_ptr = (u32)(s16)arg_e;
 
-    field_10_ptr = (u32)((u32)G_060BCA58 + (u32)context + 2);
+    field_10_ptr = (u32 *)((u32)G_060BCA58 + (u32)context + 2);
     *field_10_ptr = (u32)(s16)arg_10;
 
     field_e_ptr = (u32 *)((u32)G_060BCA58 + (u32)context + 4);

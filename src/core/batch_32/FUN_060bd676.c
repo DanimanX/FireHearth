@@ -60,7 +60,7 @@ loop_body:
     }
 
     entry = work_base + G_060BD778 + (entry_index * 12);
-    result = FUN_060be400(entry, p_arg1, p_arg2, p_arg3, field_b, field_c);
+    result = FUN_060be400(entry, p_arg1, (u32)p_arg2, (u32)p_arg3, field_b, field_c);
 
     if (result != 0) {
         goto loop_check;
@@ -98,7 +98,7 @@ loop_check:
             field_b = copy_index * 12;
             field_c = entry_index * 12;
 
-            temp = work_base + offset + field_a;
+            temp = (s32)(work_base + offset + field_a);
             entry = work_base + offset + field_b;
             work_base[offset + field_b + 0] = work_base[offset + field_c + 0];
             work_base[offset + field_b + 4] = work_base[offset + field_c + 4];

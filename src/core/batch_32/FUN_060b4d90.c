@@ -14,7 +14,7 @@ extern s32 FUN_060bab5a(s32 *obj);
 s32 FUN_060b4d90(s32 *obj, s32 param2, s32 param3, s32 param4)
 {
     s32 result;
-    s32 sub_base;
+    s32 *sub_base;
     s32 *field12;
     s32 *field20;
     s32 field20_value;

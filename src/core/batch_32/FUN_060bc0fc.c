@@ -183,8 +183,8 @@ u32 FUN_060bc0fc(u32 arg4, u32 arg5)
         if (temp) {
             result = (u32)-2;
         } else {
-            FUN_060b25bc(local_buf + 2, 0, 0, 0);
-            FUN_060b25bc(local_buf + 2, 0, 0, (u32)(u8)*(u8 *)(local_buf + 2));
+            FUN_060b25bc((u32)(local_buf + 2), 0, 0, 0);
+            FUN_060b25bc((u32)(local_buf + 2), 0, 0, (u32)(u8)*(u8 *)(local_buf + 2));
             idx = (u32)(u8)local_buf[2];
             idx = idx - 1;
             idx = idx << 2;

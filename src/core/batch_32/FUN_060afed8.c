@@ -72,7 +72,7 @@ void FUN_060afed8(u32 *param1, u16 *param2)
         shift_val <<= 2;
         shift_val <<= 1;
         word_val = G_060C3C08;
-        FUN_060a9b60(shift_val + word_val, 0, 0, 0, 0, G_060AFF80);
+        FUN_060a9b60((u32 *)(shift_val + word_val), 0, 0, 0, 0, G_060AFF80);
         FUN_060a9c90();
 
         entry_index = G_060C466C;
@@ -82,9 +82,9 @@ void FUN_060afed8(u32 *param1, u16 *param2)
         G_060C4670 = (u32)ptr_c3c66;
     }
 
-    entry = G_060C4670;
+    entry = (u32 *)G_060C4670;
     entry += 32;
-    G_060C4670 = entry;
+    G_060C4670 = (u32)entry;
     entry -= 32;
 
     word_val2 = G_060C4668;

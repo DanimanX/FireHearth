@@ -11,21 +11,25 @@
  *   *(u32 *)arg1 = (u8)*(u8 *)r5;      (`mov.b @r5,r3` / `extu.b` / store)
  *   SR = (SR & 0xFF0F) | (imask << 4);
  *   `rts` with a `nop` delay slot: no return value.
- * sh2.h has no control-register accessors, so the SR read/write uses the same
- * inline assembly as FUN_0602CDE0. */
+ * sh2.h has no control-register accessors, so the SR read/write uses extern
+ * helpers (`get_sr`/`set_sr` for `stc sr,r0` / `ldc r4,sr`) for clean C89
+ * compatibility across SHC and GCC. */
+extern u32 get_sr(void);   /* SH-2: stc sr,r0 */
+extern void set_sr(u32 v); /* SH-2: ldc r4,sr */
+
 void FUN_060b5cf4(u32 *out, u32 idx)
 {
     u32 imask, sr;
 
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr(); /* stc sr,r0 */
     imask = (sr >> 4) & 15;
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr(); /* stc sr,r0 */
     sr = (sr & 0xFF0F) | 0xF0;
-    __asm__ ("ldc %0,sr" : : "r"(sr));
+    set_sr(sr); /* ldc r4,sr */
 
     *out = *(u8 *)(0x060C46E8 + idx);
 
-    __asm__ ("stc sr,%0" : "=r"(sr));
+    sr = get_sr(); /* stc sr,r0 */
     sr = (sr & 0xFF0F) | (imask << 4);
-    __asm__ ("ldc %0,sr" : : "r"(sr));
+    set_sr(sr); /* ldc r4,sr */
 }
