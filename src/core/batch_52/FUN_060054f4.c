@@ -11,7 +11,7 @@
  *   4: Stage teardown and transition back to sub-state 1 */
 extern void FUN_060043da(void);
 extern void FUN_06004490(void);
-extern void FUN_06004708(void *a0, void *a1);
+extern void sys_push_vblank_handlers(void *a0, void *a1);
 extern void FUN_06004b74(void);
 extern void FUN_060051ac(void);
 extern void FUN_06005992(void);
@@ -121,7 +121,7 @@ void FUN_060054f4(void)
             FUN_0600e200();
             FUN_0600e61a();
             FUN_06005e20();
-            FUN_06004708((void *)0x06006412, (void *)0x06006438);
+            sys_push_vblank_handlers((void *)0x06006412, (void *)0x06006438);
             FUN_06005fd0();
             FUN_06005fb6();
             FUN_06007be6(0);

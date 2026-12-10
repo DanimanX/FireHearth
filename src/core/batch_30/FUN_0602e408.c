@@ -9,7 +9,7 @@
  *   *(u8 *)0x060C3568 |= 4           (pool 0x0602E520, `or #4` then `mov.b`)
  *   *(u16 *)0x060C3556 &= 0x0000FFBF (pool 0x0602E51C / 0x0602E524; the same
  *                                    0xFFBF constant is reused from r3)
- *   FUN_06004708(0x0602E4A2, 0)      (pools 0x0602E528 / 0x0602E52C)
+ *   sys_push_vblank_handlers(0x0602E4A2, 0)      (pools 0x0602E528 / 0x0602E52C)
  *   FUN_0600addc(0x0602E4B0)         (pools 0x0602E530 / 0x0602E534)
  *   FUN_060af224(&local)            (pool 0x0602E538; the frame slot at sp)
  *   FUN_060af3b2(0x00008000, 0, 0, 0x013F, 0x00DF)
@@ -22,7 +22,7 @@
  * The frame is `add #-4,r15` plus the 4-byte push, undone by `add #8,r15`. */
 extern u32 FUN_060acce8(u32 a, u32 b);
 extern u32 FUN_060aca88(u32 a, u32 b, u32 c);
-extern u32 FUN_06004708(u32 a, u32 b);
+extern u32 sys_push_vblank_handlers(u32 a, u32 b);
 extern u32 FUN_0600addc(u32 a);
 extern u32 FUN_060af224(u32 p);
 extern u32 FUN_060af3b2(u32 a, u32 b, u32 c, u32 d, u32 e);
@@ -38,7 +38,7 @@ void FUN_0602e408(void)
     FUN_060aca88(1, 1, 1);
     *(u8 *)0x060C3568 = *(u8 *)0x060C3568 | 4;
     *(u16 *)0x060C3556 = *(u16 *)0x060C3556 & 0xFFBF;
-    FUN_06004708(0x0602E4A2, 0);
+    sys_push_vblank_handlers(0x0602E4A2, 0);
     FUN_0600addc(0x0602E4B0);
     FUN_060af224((u32)&local);
     FUN_060af3b2(0x00008000, 0, 0, 0x013F, 0x00DF);

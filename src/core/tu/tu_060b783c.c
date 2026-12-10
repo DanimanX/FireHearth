@@ -5,9 +5,9 @@
  * 0x060B7860..0x060B786C.
  *
  * Under Hitachi SHC 5.0r32 (-optimize=1 -speed):
- *   - FUN_060b783c (18B): PARTIAL 78% (identical logic and registers;
+ *   - cdc_wait_hirq (18B): PARTIAL 78% (identical logic and registers;
  *     external call to 0x060B7828 uses mov.l+jsr instead of same-library bsr)
- *   - FUN_060b784e (12B): PARTIAL 83% (SHC 5.0 omits redundant extu.w r4,r4)
+ *   - cdc_clr_hirq (12B): PARTIAL 83% (SHC 5.0 omits redundant extu.w r4,r4)
  */
 #include "sh2.h"
 
@@ -17,7 +17,7 @@
 
 /* ROM 0x060B783C */
 // @func 0x060B783C DECOMPILED
-void FUN_060b783c(void)
+void cdc_wait_hirq(void)
 {
     CALL_060B7828(0x0BE1);
     G_HIRQ_ACC = 0;
@@ -25,7 +25,7 @@ void FUN_060b783c(void)
 
 /* ROM 0x060B784E */
 // @func 0x060B784E DECOMPILED
-void FUN_060b784e(u16 bits)
+void cdc_clr_hirq(u16 bits)
 {
     G_HIRQ_ACC |= bits;
 }

@@ -20,7 +20,7 @@
 #define G_06004A20 (*(u32 *)0x06004A20)
 
 extern u32 FUN_060046ae(u32 a, u32 b, u32 c, u32 d);
-extern u32 FUN_06004708(u32 a, u32 b, u32 c, u32 d);
+extern u32 sys_push_vblank_handlers(u32 a, u32 b, u32 c, u32 d);
 
 void FUN_06004f08(void)
 {
@@ -80,10 +80,10 @@ void FUN_06004f08(void)
     work_table[slot_index] = 0x000102BF;
     FUN_060046ae(0, 0, 0x000102BF, 0);
 
-    /* Slot 8: call FUN_06004708 with (0x06004A20, 0x06004A64, 0x000102C1, 0) */
+    /* Slot 8: call sys_push_vblank_handlers with (0x06004A20, 0x06004A64, 0x000102C1, 0) */
     slot_index = (u32)(*slot_counter++);
     work_table[slot_index] = 0x000102C1;
-    FUN_06004708(G_06004A20, G_06004A64, 0x000102C1, 0);
+    sys_push_vblank_handlers(G_06004A20, G_06004A64, 0x000102C1, 0);
 
     /* Conditional block based on two flag bytes */
     if (G_060BFBB8 == G_060BFBB9) {

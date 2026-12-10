@@ -166,13 +166,14 @@ Cycle per function, smallest first (leaves before callers):
    known-wrong body, does not count as progress).
 
 **Progress (2026-12-10):** **1 280 / 1 285** functions written as C
-(`200 702 / 200 766` code bytes, **100.0 %**), **86 functions verified
-byte-exact (`1 998` bytes, 1.0 %)**, **0 compile errors** under both
+(`200 702 / 200 766` code bytes, **100.0 %**), **90 functions verified
+byte-exact (`2 130` bytes, 1.1 %)**, **0 compile errors** under both
 `sh-elf-gcc 13` (`make verify`) and Hitachi `SHC 5.0r32` (`make verify SHC=1`),
-and **85 grouped TUs** under `src/core/tu/` (including the first 100%
-byte-exact multi-function TUs `tu_060b21e0.c` and `tu_0602c6f4.c`, and 6/7
-`MATCHING` in `tu_0600d01c.c`). The remaining 5 `NON_MATCHING` entries (64
-bytes) are documented mid-function symbol mis-splits.
+and **101 grouped TUs** under `src/core/tu/` (including the 100% byte-exact
+multi-function TUs `tu_060b21e0.c` and `tu_0602c6f4.c`, 6/7 `MATCHING` in
+`tu_0600d01c.c`, and 96-byte `FUN_06005dc0` in `tu_06005dc0.c`). The remaining
+5 `NON_MATCHING` entries (64 bytes) are documented mid-function symbol
+mis-splits.
 
 **Gate 4:** ✅ All 1 285 symbols covered with **0 ERROR** under both
 `sh-elf-gcc` and Hitachi `SHC 5.0r32` (`tools/verify_func.py` validates
@@ -206,8 +207,8 @@ multi-function TUs and every PC-relative literal-pool reference).
   `MATCHING` functions natively with zero game data required.)*
 
 **Measured verdict distribution over all 1 285 functions (Hitachi SHC 5.0r32, 2026-12-10):**
-86 `MATCHING` (byte-identical, 1 998 B) · 71 `CLOSE` (same operations, different
-register numbering) · 705 `PARTIAL` · 420 `DIFFERS` (needs review) ·
+90 `MATCHING` (byte-identical, 2 130 B) · 77 `CLOSE` (same operations, different
+register numbering) · 708 `PARTIAL` · 407 `DIFFERS` (needs review) ·
 3 `STUB`. **Zero `ERROR`** (also **0 `ERROR`** across all 1 285 functions under
 `sh-elf-gcc 13`).
 
@@ -247,9 +248,9 @@ README coverage block is generated directly from `work/verify_shc.json`.
    per function) to 14/87, and on the best-covered units the displacement
    becomes retail's exact value (`0x060B21E0`: `@(0x4,pc)` -> `@(0x18,pc)`).
    First 100% byte-exact multi-function TUs achieved (`src/core/tu/tu_060b21e0.c`
-   and `src/core/tu/tu_0602c6f4.c`), with 85 multi-function TUs now grouped under
-   `src/core/tu/`. Remaining work is body accuracy on the remaining units, not
-   layout.
+   and `src/core/tu/tu_0602c6f4.c`), with 101 multi-function TUs now grouped
+   under `src/core/tu/`. Remaining work is body accuracy on the remaining units,
+   not layout.
 3. ~~**`elfcnv.exe` coverage**~~ — **solved 2026-12-08.** `LNK.EXE` was tried
    and does not help (needs `EXIT` on stdin, produces a SYSROF module that
    `elfcnv`/`rof2bin` reject, and fails on not-yet-decompiled symbols). What

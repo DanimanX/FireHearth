@@ -2,7 +2,7 @@
 // @func 0x06004000 DECOMPILED
 #include "sh2.h"
 
-void FUN_0600406c(void);
+void mkr_main(void);
 
 /* Boot entry (hand-written SDK startup assembly, strt1_g.src).
  * Resolved pool literals and operations:
@@ -13,7 +13,7 @@ void FUN_0600406c(void);
  *   pool[0x06004058] = 0x060A7168  -> direct address, NOT dereferenced (copy src)
  *   pool[0x06004060] = 0x060A7170  -> direct address, NOT dereferenced (copy end)
  *   pool[0x06004050] = 0xFFFFFF08  -> mov.w r1,@r0 with r1 = 1
- *   pool[0x0600404C] = 0x0600406C  -> jsr @r3 (FUN_0600406c)
+ *   pool[0x0600404C] = 0x0600406C  -> jsr @r3 (mkr_main)
  *   Followed by an infinite spin loop (`bra 0x600403E`).
  *
  * Note on loop 2: unlike loop 1, the retail binary omits the indirect loads
@@ -50,7 +50,7 @@ void _start(void)
     }
 
     sh2_wr16(0xFFFFFF08, 1);
-    FUN_0600406c();
+    mkr_main();
 
     for (;;)
         ;

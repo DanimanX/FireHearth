@@ -6,7 +6,7 @@ extern void FUN_06036864(void);
 extern void FUN_06036f2a(void);
 extern void FUN_06038114(void);
 extern void FUN_060aeb48(void);
-extern void FUN_060044a8(void);
+extern void mkr_soft_reset(void);
 
 /* Runs the frame loop until the driver clears the flag it sets here.
  *   pool[0x06036850] = 0x060A4B2C  loop flag (r13), set to 1 in the `bra`
@@ -36,5 +36,5 @@ void FUN_06036808(void)
     while ((G_060A13D2 & sh2_rd16(0x0603684E)) == 0)
         FUN_060aeb48();
 
-    FUN_060044a8();
+    mkr_soft_reset();
 }

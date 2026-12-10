@@ -18,14 +18,14 @@ extern void FUN_0602d046(void);
 extern void FUN_060b23ac(void);
 extern void FUN_0602cdae(void);
 extern void FUN_060048b0(void);
-extern u32 sh2_get_sr(void);
-extern void sh2_set_sr(u32);
+extern u32 get_sr(void);
+extern void set_sr(u32 sr);
 extern void _start(void);
 
 typedef void (*sys_chg_imask_fn)(s32, u32);
 typedef void (*sys_exec_fn)(void);
 
-void FUN_060044a8(void)
+void mkr_soft_reset(void)
 {
     volatile u32 *log_buf;
     volatile u8 *log_idx;
@@ -75,7 +75,7 @@ void FUN_060044a8(void)
     FUN_060048b0();
 
     log_buf[(*log_idx)++] = 0x00010127U;
-    sh2_set_sr(sh2_get_sr() & 0xFFFFFF0FU);
+    set_sr(get_sr() & 0xFFFFFF0FU);
 
     log_buf[(*log_idx)++] = 0x00010129U;
     (*(sys_chg_imask_fn *)0x06000344)(-1, 0x0000BFFFU);

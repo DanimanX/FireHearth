@@ -2,8 +2,7 @@
 // @func 0x0600406C DECOMPILED
 #include "sh2.h"
 
-extern u32 get_sr(void);
-extern void set_sr(u32 sr);
+extern void set_imask(int mask);
 
 extern void FUN_060043da(void);
 extern void FUN_06004490(void);
@@ -24,19 +23,14 @@ extern void FUN_06035358(void);
 extern void FUN_06036808(void);
 extern u16 FUN_06042c36(void);
 
-#define TRACE_LOG(val) \
-    do { \
-        u8 _idx = *trace_idx; \
-        *trace_idx = (u8)(_idx + 1); \
-        trace_buf[_idx] = (val); \
-    } while (0)
+#define TRACE_LOG(val) (trace_buf[(*trace_idx)++] = (val))
 
 /* Main game initialization and top-level state machine loop.
  * Records execution checkpoints into a 256-entry ring buffer at 0x060A6CE8
  * indexed by *(u8 *)0x0607AF8C, initializes system/boot mode from
  * *(u8 **)0x06056A44, masks interrupts during FUN_0600513c, and then loops
  * forever dispatching on the game state at *(u32 *)0x060A13CC. */
-void FUN_0600406c(void)
+void mkr_main(void)
 {
     u32 *trace_buf;
     u8 *trace_idx;
@@ -63,7 +57,7 @@ void FUN_0600406c(void)
         break;
     case 1:
         boot_cnt = *(u8 **)0x06056A48;
-        *boot_cnt = (u8)(*boot_cnt + 1);
+        (*boot_cnt)++;
         *mode_reg = 1;
         break;
     case 2:
@@ -76,7 +70,7 @@ void FUN_0600406c(void)
         FUN_06005f54();
         TRACE_LOG(0x0001005AUL);
         boot_cnt = *(u8 **)0x06056A48;
-        *boot_cnt = (u8)(*boot_cnt + 1);
+        (*boot_cnt)++;
         *mode_reg = 2;
         break;
     default:
@@ -85,13 +79,13 @@ void FUN_0600406c(void)
 
     TRACE_LOG(0x00010060UL);
     TRACE_LOG(0x00010063UL);
-    set_sr((get_sr() & 0xFFFFFF0FUL) | 0x000000F0UL);
+    set_imask(15);
 
     TRACE_LOG(0x00010065UL);
     FUN_0600513c();
 
     TRACE_LOG(0x00010067UL);
-    set_sr(get_sr() & 0xFFFFFF0FUL);
+    set_imask(0);
 
     TRACE_LOG(0x00010069UL);
 
@@ -126,6 +120,15 @@ void FUN_0600406c(void)
             TRACE_LOG(0x000100BFUL);
             break;
 
+        case 4:
+            TRACE_LOG(0x000100C4UL);
+            FUN_06004f08();
+            TRACE_LOG(0x000100C6UL);
+            *sub_state = FUN_06042c36();
+            TRACE_LOG(0x000100C8UL);
+            *game_state = 2;
+            break;
+
         case 2:
             TRACE_LOG(0x000100CEUL);
             FUN_06004f08();
@@ -142,15 +145,6 @@ void FUN_0600406c(void)
             TRACE_LOG(0x000100DAUL);
             FUN_06036808();
             TRACE_LOG(0x000100DCUL);
-            break;
-
-        case 4:
-            TRACE_LOG(0x000100C4UL);
-            FUN_06004f08();
-            TRACE_LOG(0x000100C6UL);
-            *sub_state = FUN_06042c36();
-            TRACE_LOG(0x000100C8UL);
-            *game_state = 2;
             break;
 
         default:

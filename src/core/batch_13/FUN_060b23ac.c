@@ -3,7 +3,7 @@
 #include "sh2.h"
 
 extern void FUN_060b7a48(u8 *buf);
-extern void FUN_060b784e(u32 cmd);
+extern void cdc_clr_hirq(u32 cmd);
 extern u32  FUN_060b7a5e(u32 cmd, u8 *buf);
 
 /* 8-byte stack command block (FUN_060b7a48 zero/sets it up), first byte
@@ -16,6 +16,6 @@ u32 FUN_060b23ac(void)
 
     FUN_060b7a48(buf);
     buf[0] = 0x75;
-    FUN_060b784e(0x200);
+    cdc_clr_hirq(0x200);
     return FUN_060b7a5e(0x200, buf);
 }

@@ -3,9 +3,9 @@
 #include "sh2.h"
 
 extern u32 FUN_060b7a48(u32 *dst, u32 *src);
-extern u32 FUN_060b784e(u32 count);
+extern u32 cdc_clr_hirq(u32 count);
 extern u32 FUN_060b7a5e(u32 type, u32 *params);
-extern u32 FUN_060b783c(void);
+extern u32 cdc_wait_hirq(void);
 
 #define G_060B26AA (*(u16 *)0x060B26AA)
 
@@ -42,12 +42,12 @@ u32 FUN_060b2610(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
         local_buf[0] = count;
     }
 
-    FUN_060b784e(65);
+    cdc_clr_hirq(65);
 
     result = FUN_060b7a5e(64, &local_buf[5]);
 
     if (result == 0) {
-        FUN_060b783c();
+        cdc_wait_hirq();
     }
 
     return result;
