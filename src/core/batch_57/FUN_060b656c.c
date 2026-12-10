@@ -1,0 +1,330 @@
+/* ROM 0x060B656C */
+// @func 0x060B656C DECOMPILED
+#include "sh2.h"
+
+extern s32  FUN_060b1b94(s32 a, s32 b);
+extern s32  FUN_060b1ba8(s32 a, s32 b);
+extern s32  FUN_060b615c(s32 angle);
+extern s32  FUN_060b61f8(s32 angle);
+extern void FUN_060b7234(s32 z_angle);
+extern void FUN_060b73a8(s32 arg);
+
+/* Internal helper at ROM 0x060B67C0: X-axis rotation + VDP2 K-table build */
+static void rbg_rot_x(s32 angle)
+{
+    u32 cur;
+    u32 idx;
+    s32 sin_v;
+    s32 cos_v;
+    s32 *m;
+    s32 m1, m2, m4, m5, m7, m8;
+    u8 *rpara;
+    s16 px, py, pz;
+    s16 cx, cy, cz;
+    s32 num;
+    s32 den0;
+    s32 roll;
+    s32 kmode;
+    u16 *ktab;
+    u32 i;
+    s32 den;
+    s32 kval;
+
+    cur = *(u32 *)0x060C54D4;
+    if (cur == 1) {
+        idx = 0;
+        *(u16 *)0x060C26E0 = (u16)((*(u16 *)0x060C26E0 & 0xFF00) | 0x0003);
+    } else if (cur == 2) {
+        idx = 1;
+        *(u16 *)0x060C26E0 = (u16)((*(u16 *)0x060C26E0 & 0x00FF) | 0x0300);
+    } else {
+        return;
+    }
+
+    sin_v = FUN_060b615c(angle);
+    cos_v = FUN_060b61f8(angle);
+
+    m = (s32 *)(0x060C46FC + idx * 36);
+    m1 = m[1];
+    m2 = m[2];
+    m4 = m[4];
+    m5 = m[5];
+    m7 = m[7];
+    m8 = m[8];
+
+    m[1] = FUN_060b1b94(m1, cos_v) + FUN_060b1b94(m2, sin_v);
+    m[2] = -FUN_060b1b94(m1, sin_v) + FUN_060b1b94(m2, cos_v);
+    m[4] = FUN_060b1b94(m4, cos_v) + FUN_060b1b94(m5, sin_v);
+    m[5] = -FUN_060b1b94(m4, sin_v) + FUN_060b1b94(m5, cos_v);
+    m[7] = FUN_060b1b94(m7, cos_v) + FUN_060b1b94(m8, sin_v);
+    m[8] = -FUN_060b1b94(m7, sin_v) + FUN_060b1b94(m8, cos_v);
+
+    rpara = (u8 *)0x060C270C + (idx << 7);
+    *(s32 *)(rpara + 28) = m[0];
+    *(s32 *)(rpara + 32) = m[1];
+    *(s32 *)(rpara + 36) = m[2];
+    *(s32 *)(rpara + 44) = m[4];
+    *(s32 *)(rpara + 48) = m[5];
+
+    px = *(s16 *)(rpara + 52);
+    py = *(s16 *)(rpara + 54);
+    pz = *(s16 *)(rpara + 56);
+    cx = *(s16 *)(rpara + 60);
+    cy = *(s16 *)(rpara + 62);
+    cz = *(s16 *)(rpara + 64);
+
+    num = m[6] * (s32)(px - cx)
+        + m[7] * (s32)(py - cy)
+        + m[8] * (s32)(pz - cz)
+        + ((s32)cz << 16)
+        + ((s32 *)0x060C351C)[idx];
+    den0 = -(m[6] * (s32)px) - (m[8] * (s32)pz);
+
+    roll = ((s32 *)0x060C3514)[idx];
+    ktab = (u16 *)(0x060C280C + idx * 1640);
+
+    if (roll != 0) {
+        *(s32 *)(rpara + 84) = *(s32 *)(rpara + 4) + 0x012C0000;
+        *(s32 *)(rpara + 88) = FUN_060b61f8(roll);
+        *(s32 *)(rpara + 92) = FUN_060b615c(roll);
+        ((u32 *)0x060C34DC)[idx] = 819;
+
+        for (i = 0; i < ((u32 *)0x060C34DC)[idx]; i++) {
+            den = m[7] * ((s32)i - (s32)py - 300) + den0;
+            if (den / 256 == 0) {
+                ktab[i] = 0x8000;
+            } else {
+                kval = -FUN_060b1ba8(num, den);
+                if (kval > 0x00040000 || kval < 0) {
+                    ktab[i] = 0x8000;
+                } else {
+                    ktab[i] = (u16)((kval >> 6) & 0x7FFF);
+                }
+            }
+        }
+    } else {
+        kmode = ((s32 *)0x060C34F0)[idx];
+        if (kmode != -1 && kmode != 0) {
+            *(s32 *)(rpara + 84) = *(s32 *)(rpara + 4) + ((kmode / 2) << 16);
+        } else {
+            *(s32 *)(rpara + 84) = *(s32 *)(rpara + 4);
+        }
+        *(s32 *)(rpara + 88) = FUN_060b61f8(0);
+        *(s32 *)(rpara + 92) = FUN_060b615c(0);
+        ((u32 *)0x060C34DC)[idx] = (u32)*(u16 *)0x060C54DC;
+
+        for (i = 0; i < ((u32 *)0x060C34DC)[idx]; i++) {
+            den = m[7] * ((s32)i - (s32)py) + den0;
+            if (den / 256 == 0) {
+                ktab[i] = 0x8000;
+            } else {
+                kval = -FUN_060b1ba8(num, den);
+                if (kval > 0x00040000 || kval < 0) {
+                    ktab[i] = 0x8000;
+                } else {
+                    ktab[i] = (u16)((kval >> 6) & 0x7FFF);
+                }
+            }
+        }
+    }
+
+    ((u16 *)0x060C34E4)[idx] = 1;
+}
+
+/* Internal helper at ROM 0x060B6D28: Y-axis rotation + VDP2 K-table build */
+static void rbg_rot_y(s32 angle)
+{
+    u32 cur;
+    u32 idx;
+    s32 sin_v;
+    s32 cos_v;
+    s32 *m;
+    s32 m0, m2, m3, m5, m6, m8;
+    u8 *rpara;
+    s16 px, py, pz;
+    s16 cx, cy, cz;
+    s32 num;
+    s32 den0;
+    s32 roll;
+    u16 *ktab;
+    u32 i;
+    s32 den;
+    s32 kval;
+
+    cur = *(u32 *)0x060C54D4;
+    if (cur == 1) {
+        idx = 0;
+        *(u16 *)0x060C26E0 = (u16)((*(u16 *)0x060C26E0 & 0xFF00) | 0x0003);
+    } else if (cur == 2) {
+        idx = 1;
+        *(u16 *)0x060C26E0 = (u16)((*(u16 *)0x060C26E0 & 0x00FF) | 0x0300);
+    } else {
+        return;
+    }
+
+    sin_v = FUN_060b615c(angle);
+    cos_v = FUN_060b61f8(angle);
+
+    m = (s32 *)(0x060C46FC + idx * 36);
+    m0 = m[0];
+    m2 = m[2];
+    m3 = m[3];
+    m5 = m[5];
+    m6 = m[6];
+    m8 = m[8];
+
+    m[0] = FUN_060b1b94(m0, cos_v) - FUN_060b1b94(m2, sin_v);
+    m[2] = FUN_060b1b94(m0, sin_v) + FUN_060b1b94(m2, cos_v);
+    m[3] = FUN_060b1b94(m3, cos_v) - FUN_060b1b94(m5, sin_v);
+    m[5] = FUN_060b1b94(m3, sin_v) + FUN_060b1b94(m5, cos_v);
+    m[6] = FUN_060b1b94(m6, cos_v) - FUN_060b1b94(m8, sin_v);
+    m[8] = FUN_060b1b94(m6, sin_v) + FUN_060b1b94(m8, cos_v);
+
+    rpara = (u8 *)0x060C270C + (idx << 7);
+    *(s32 *)(rpara + 28) = m[0];
+    *(s32 *)(rpara + 36) = m[2];
+    *(s32 *)(rpara + 40) = m[3];
+    *(s32 *)(rpara + 44) = m[4];
+    *(s32 *)(rpara + 48) = m[5];
+
+    px = *(s16 *)(rpara + 52);
+    py = *(s16 *)(rpara + 54);
+    pz = *(s16 *)(rpara + 56);
+    cx = *(s16 *)(rpara + 60);
+    cy = *(s16 *)(rpara + 62);
+    cz = *(s16 *)(rpara + 64);
+
+    num = m[6] * (s32)(px - cx)
+        + m[7] * (s32)(py - cy)
+        + m[8] * (s32)(pz - cz)
+        + ((s32)cz << 16)
+        + ((s32 *)0x060C351C)[idx];
+    den0 = -(m[7] * (s32)py) - (m[8] * (s32)pz);
+
+    roll = ((s32 *)0x060C3514)[idx];
+    ktab = (u16 *)(0x060C280C + idx * 1640);
+
+    if (roll != 0) {
+        *(s32 *)(rpara + 84) = *(s32 *)(rpara + 0) + 0x012C0000;
+        *(s32 *)(rpara + 88) = FUN_060b61f8(roll + 0x005A0000);
+        *(s32 *)(rpara + 92) = FUN_060b615c(roll + 0x005A0000);
+        ((u32 *)0x060C34DC)[idx] = 819;
+
+        for (i = 0; i < ((u32 *)0x060C34DC)[idx]; i++) {
+            den = m[6] * ((s32)i - (s32)px - 300) + den0;
+            if (den / 256 == 0) {
+                ktab[i] = 0x8000;
+            } else {
+                kval = -FUN_060b1ba8(num, den);
+                if (kval > 0x00040000 || kval < 0) {
+                    ktab[i] = 0x8000;
+                } else {
+                    ktab[i] = (u16)((kval >> 6) & 0x7FFF);
+                }
+            }
+        }
+    } else {
+        *(s32 *)(rpara + 84) = *(s32 *)(rpara + 0);
+        *(s32 *)(rpara + 88) = FUN_060b61f8(0x005A0000);
+        *(s32 *)(rpara + 92) = FUN_060b615c(0x005A0000);
+        ((u32 *)0x060C34DC)[idx] = (u32)*(u16 *)0x060C54DA;
+
+        for (i = 0; i < ((u32 *)0x060C34DC)[idx]; i++) {
+            den = m[6] * ((s32)i - (s32)px) + den0;
+            if (den / 256 == 0) {
+                ktab[i] = 0x8000;
+            } else {
+                kval = -FUN_060b1ba8(num, den);
+                if (kval > 0x00040000 || kval < 0) {
+                    ktab[i] = 0x8000;
+                } else {
+                    ktab[i] = (u16)((kval >> 6) & 0x7FFF);
+                }
+            }
+        }
+    }
+
+    ((u16 *)0x060C34E4)[idx] = 1;
+}
+
+void FUN_060b656c(s32 angle_xy, s32 angle_z, s32 arg2)
+{
+    u32 cur;
+    u32 idx;
+    s32 *m;
+    s32 *rot_xy;
+    s32 *rot_z;
+    u8 *rpara;
+
+    cur = *(u32 *)0x060C54D4;
+    if (cur == 1) {
+        idx = 0;
+    } else if (cur == 2) {
+        idx = 1;
+    } else {
+        return;
+    }
+
+    m = (s32 *)(0x060C46FC + idx * 36);
+    m[0] = 0x00010000;
+    m[1] = 0;
+    m[2] = 0;
+    m[3] = 0;
+    m[4] = 0x00010000;
+    m[5] = 0;
+    m[6] = 0;
+    m[7] = 0;
+    m[8] = 0x00010000;
+
+    rot_xy = (s32 *)0x060C3504;
+    rot_z = (s32 *)0x060C350C;
+
+    if (((s32 *)0x060C34E8)[idx] != 0) {
+        rot_xy[idx] += angle_xy;
+    } else {
+        rot_xy[idx] = 0;
+    }
+
+    rot_z[idx] += angle_z;
+
+    if (rot_xy[idx] == 0 && angle_xy != 0) {
+        cur = *(u32 *)0x060C54D4;
+        if (cur == 1) {
+            *(u16 *)0x060C26E0 &= 0xFF00;
+        } else if (cur == 2) {
+            *(u16 *)0x060C26E0 &= 0x00FF;
+        }
+    }
+
+    if (arg2 != 0) {
+        FUN_060b73a8(arg2);
+    }
+
+    if (((s32 *)0x060C34F0)[idx] != 0 && ((s32 *)0x060C3514)[idx] != 0) {
+        rot_xy[idx] = 0;
+    }
+
+    rpara = (u8 *)0x060C270C + (idx << 7);
+    if (rot_xy[idx] != 0 || ((s32 *)0x060C351C)[idx] != 0) {
+        m[0] = *(s32 *)(rpara + 76);
+        m[4] = *(s32 *)(rpara + 80);
+    } else if ((idx == 0 && (*(u16 *)0x060C26E0 & 0x00FF) != 0) ||
+               (idx == 1 && (*(u16 *)0x060C26E0 & 0xFF00) != 0)) {
+        m[0] = *(s32 *)(rpara + 76);
+        m[4] = *(s32 *)(rpara + 80);
+        *(s32 *)(rpara + 28) = *(s32 *)(rpara + 76);
+        *(s32 *)(rpara + 44) = *(s32 *)(rpara + 80);
+    }
+
+    if (rot_z[idx] != 0) {
+        FUN_060b7234(rot_z[idx]);
+    }
+
+    if (rot_xy[idx] != 0 || ((s32 *)0x060C351C)[idx] != 0) {
+        if (((u16 *)0x060C34F8)[idx] != 0 && ((s32 *)0x060C34F0)[idx] == 0) {
+            rbg_rot_y(rot_xy[idx]);
+        } else {
+            rbg_rot_x(rot_xy[idx]);
+        }
+    }
+}

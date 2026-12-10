@@ -1,5 +1,5 @@
 /* ROM 0x06056740 */
-// @func 0x06056740 NON_MATCHING
+// @func 0x06056740 DECOMPILED
 #include "sh2.h"
 
 /* 4-byte-at-a-time strcpy.

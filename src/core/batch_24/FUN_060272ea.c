@@ -1,5 +1,5 @@
 /* ROM 0x060272EA */
-// @func 0x060272EA NON_MATCHING
+// @func 0x060272EA DECOMPILED
 #include "sh2.h"
 
 extern s32 FUN_06027150(u32 sel, u32 table, u32 raw);

@@ -1,5 +1,5 @@
 /* ROM 0x060B7A5A */
-// @func 0x060B7A5A NON_MATCHING
+// @func 0x060B7A5A DECOMPILED
 #include "sh2.h"
 
 extern void FUN_060b7a70(u32, u32, u32, u32);

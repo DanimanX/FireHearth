@@ -1,5 +1,5 @@
 /* ROM 0x06004000 */
-// @func 0x06004000 NON_MATCHING
+// @func 0x06004000 DECOMPILED
 #include "sh2.h"
 
 void FUN_0600406c(void);

@@ -1,5 +1,5 @@
 /* ROM 0x060B7D22 */
-// @func 0x060B7D22 NON_MATCHING
+// @func 0x060B7D22 DECOMPILED
 #include "sh2.h"
 
 extern void FUN_060b7f8e(u32 spot);

@@ -1,5 +1,5 @@
 /* ROM 0x060B7A48 */
-// @func 0x060B7A48 NON_MATCHING
+// @func 0x060B7A48 DECOMPILED
 #include "sh2.h"
 
 /* Block copy through FUN_06055c34, which is not a normal C function: it is a

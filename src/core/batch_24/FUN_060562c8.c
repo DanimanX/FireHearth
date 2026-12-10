@@ -1,5 +1,5 @@
 /* ROM 0x060562C8 */
-// @func 0x060562C8 NON_MATCHING
+// @func 0x060562C8 DECOMPILED
 #include "sh2.h"
 
 /* Normalises a value into the high/low word pair of a 64-bit float.

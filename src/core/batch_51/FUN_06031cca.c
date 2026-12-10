@@ -1,0 +1,161 @@
+/* ROM 0x06031CCA */
+// @func 0x06031CCA DECOMPILED
+#include "sh2.h"
+
+extern void FUN_060043da(void);
+extern void FUN_06004490(void);
+extern void FUN_06004af6(void);
+extern void FUN_06004b74(void);
+extern void FUN_06006b20(void *arg);
+extern void FUN_0602e14c(void *arg);
+extern void FUN_06032444(void);
+extern void FUN_06032c74(void);
+extern void FUN_06032dc4(void);
+extern void FUN_06032f80(void);
+extern void FUN_060332c0(void);
+extern void FUN_06033574(void);
+extern void FUN_06033e14(s32 counter);
+extern void FUN_060348b4(void);
+extern void FUN_06034b80(s32 arg);
+extern void FUN_060aeb48(void);
+
+#define TRACE_06031CCA(line) \
+    do { \
+        u8 _idx; \
+        *(volatile u16 *)0x06074430 = (u16)(line); \
+        _idx = *(volatile u8 *)0x0607AF8C; \
+        *(volatile u8 *)0x0607AF8C = (u8)(_idx + 1); \
+        ((volatile u32 *)0x060A6CE8)[_idx] = 0x00020000UL | (u32)(u16)(line); \
+    } while (0)
+
+void FUN_06031cca(void)
+{
+    s32 counter;
+
+    counter = 0;
+    TRACE_06031CCA(0x01F1);
+
+    for (;;) {
+        switch (*(volatile s16 *)0x060A49CA) {
+        case 0:
+            TRACE_06031CCA(0x01F5);
+            TRACE_06031CCA(0x01F6);
+            TRACE_06031CCA(0x01F7);
+            TRACE_06031CCA(0x01F8);
+            FUN_06033574();
+            TRACE_06031CCA(0x01FA);
+            TRACE_06031CCA(0x01FB);
+            TRACE_06031CCA(0x01FC);
+            TRACE_06031CCA(0x01FD);
+            FUN_060aeb48();
+            *(volatile s16 *)0x060A49CA = 1;
+            TRACE_06031CCA(0x0200);
+            break;
+
+        case 1:
+            FUN_06004af6();
+            TRACE_06031CCA(0x0204);
+            TRACE_06031CCA(0x0205);
+            TRACE_06031CCA(0x0206);
+            TRACE_06031CCA(0x0207);
+            FUN_060aeb48();
+            TRACE_06031CCA(0x0209);
+            *(volatile s16 *)0x060A49CA = 2;
+            break;
+
+        case 2:
+            TRACE_06031CCA(0x020D);
+            FUN_060348b4();
+            TRACE_06031CCA(0x020F);
+            FUN_06034b80(*(volatile s16 *)0x060A49C4);
+            TRACE_06031CCA(0x0211);
+            FUN_06033e14(counter);
+            TRACE_06031CCA(0x0213);
+            counter++;
+            break;
+
+        case 3:
+            TRACE_06031CCA(0x0231);
+            TRACE_06031CCA(0x0232);
+            TRACE_06031CCA(0x0233);
+            TRACE_06031CCA(0x0234);
+            TRACE_06031CCA(0x0235);
+            FUN_06032f80();
+            TRACE_06031CCA(0x0237);
+            FUN_0602e14c((void *)0x060A8AFC);
+            TRACE_06031CCA(0x0239);
+            TRACE_06031CCA(0x023A);
+            TRACE_06031CCA(0x023B);
+            TRACE_06031CCA(0x023C);
+            TRACE_06031CCA(0x023D);
+            FUN_060332c0();
+            TRACE_06031CCA(0x023F);
+            TRACE_06031CCA(0x0240);
+            TRACE_06031CCA(0x0241);
+            TRACE_06031CCA(0x0242);
+            TRACE_06031CCA(0x0243);
+            return;
+
+        case 4:
+            TRACE_06031CCA(0x0217);
+            TRACE_06031CCA(0x0218);
+            TRACE_06031CCA(0x0219);
+            TRACE_06031CCA(0x021A);
+            TRACE_06031CCA(0x021B);
+            FUN_06032f80();
+            TRACE_06031CCA(0x021D);
+            TRACE_06031CCA(0x021E);
+            TRACE_06031CCA(0x021F);
+            TRACE_06031CCA(0x0220);
+            TRACE_06031CCA(0x0221);
+            FUN_06032444();
+            TRACE_06031CCA(0x0223);
+            TRACE_06031CCA(0x0224);
+            TRACE_06031CCA(0x0225);
+            TRACE_06031CCA(0x0226);
+            TRACE_06031CCA(0x0227);
+            FUN_060332c0();
+            TRACE_06031CCA(0x0229);
+            TRACE_06031CCA(0x022A);
+            TRACE_06031CCA(0x022B);
+            TRACE_06031CCA(0x022C);
+            TRACE_06031CCA(0x022D);
+            return;
+
+        case 5:
+            TRACE_06031CCA(0x0247);
+            FUN_06004b74();
+            TRACE_06031CCA(0x0249);
+            FUN_06032dc4();
+            TRACE_06031CCA(0x024B);
+            FUN_06032f80();
+            TRACE_06031CCA(0x024D);
+            FUN_06006b20((void *)0x060A8AD0);
+            TRACE_06031CCA(0x024F);
+            *(volatile s16 *)0x060A49CA = 0;
+            break;
+
+        case 6:
+            TRACE_06031CCA(0x0253);
+            FUN_06004b74();
+            TRACE_06031CCA(0x0255);
+            FUN_06032c74();
+            TRACE_06031CCA(0x0257);
+            FUN_06032f80();
+            TRACE_06031CCA(0x0259);
+            FUN_06006b20((void *)0x060A8AD0);
+            TRACE_06031CCA(0x025B);
+            *(volatile s16 *)0x060A49CA = 0;
+            break;
+
+        default:
+            break;
+        }
+
+        TRACE_06031CCA(0x025F);
+        FUN_060043da();
+        TRACE_06031CCA(0x0261);
+        FUN_06004490();
+        TRACE_06031CCA(0x0263);
+    }
+}
