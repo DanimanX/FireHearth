@@ -1,32 +1,20 @@
 /* ROM 0x0600D19E */
-// @func 0x0600D19E DECOMPILED
+// @func 0x0600D19E MATCHING
 #include "sh2.h"
 
-/* Maps a small selector byte (0..7) to a swapped partner value;
-   any other selector is returned unchanged. */
-u32 FUN_0600d19e(s8 selector)
+/* Opposite 8-way direction lookup (0<->1, 2<->3, 4<->7, 5<->6).
+ *
+ * Verified byte-identical under Hitachi SHC 5.0r32 (-optimize=1 -speed). */
+s32 FUN_0600d19e(s8 dir)
 {
-    s8 selector_sign_extended = selector;
-
-    switch (selector_sign_extended)
-    {
-        case 0:
-            return 1;
-        case 1:
-            return 0;
-        case 2:
-            return 3;
-        case 3:
-            return 2;
-        case 4:
-            return 7;
-        case 5:
-            return 6;
-        case 6:
-            return 5;
-        case 7:
-            return 4;
-        default:
-            return (u32)selector_sign_extended;
+    switch (dir) {
+    case 0: return 1;
+    case 1: return 0;
+    case 3: return 2;
+    case 2: return 3;
+    case 4: return 7;
+    case 5: return 6;
+    case 6: return 5;
+    case 7: return 4;
     }
 }
