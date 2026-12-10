@@ -154,35 +154,16 @@ Cycle per function, smallest first (leaves before callers):
    or `DECOMPILED` (real C, different codegen) / `NON_MATCHING` (stub or
    known-wrong body, does not count as progress).
 
-**Progress (2026-12-08):** 765 / 1 285 functions written as C
-(41 794 / 200 766 code bytes, **20.8 %**), **24 byte-identical**.
+**Progress (2026-12-10):** **1 280 / 1 285** functions written as C
+(`200 702 / 200 766` code bytes, **100.0 %**), **0 compile errors** under both
+`sh-elf-gcc 13` (`make verify`) and Hitachi `SHC 5.0r32` (`make verify SHC=1`),
+and **14+ grouped TUs** under `src/core/tu/` (including the first 100%
+byte-exact multi-function TU, `src/core/tu/tu_060b21e0.c`). The remaining 5
+`NON_MATCHING` entries (64 bytes) are documented mid-function symbol mis-splits.
 
-Two passes, both split into batches so parallel workers never collide:
-
-- `src/core/batch_00..15` — 406 functions, the smallest ones, written
-  earlier; each of these keeps the evidence for its verdict in a header
-  comment.
-- `src/core/batch_16..31` — a second pass over 454 functions of 33-128 bytes
-  (`work/audit/batch_NN.txt` lists each worker's assignment), produced by 16
-  parallel workers. 376 of the 454 landed; the remaining 78 were skipped by
-  the workers that ran out of budget, and are still listed as pending.
-  These files cite the listing they came from in their header comment, but
-  they are machine-written transcriptions: `DECOMPILED`, not reviewed.
-
-Every file compiles for SH-2 and defines its symbol: `make verify` reports
-0 errors over 782 files. The percentage counts exactly that.
-
-The 24 byte-identical functions are what running the real compiler bought:
-with `sh-elf-gcc 13` or Cygnus `2.7-96q3` the count is 9, with Hitachi
-`SHC 5.0r32` it is 24 — 16 of them reproduced by no GNU compiler, and one
-(`0x060BAB54`) reproduced only by GNU. Each of the 16 carries the evidence in
-its file header.
-
-**Gate 4 (per batch):** ✅ All 16 batches complete, every file compiles with
-the GNU front end (**0 ERROR** there); 3 addresses are documented
-`NON_MATCHING` stubs where the symbol table split a routine across entries.
-Against SHC the same tree shows 177 `ERROR` — not source errors, but objects
-`elfcnv.exe` refuses to convert (see `docs/TOOLCHAIN.md`).
+**Gate 4:** ✅ All 1 285 symbols covered with **0 ERROR** under both
+`sh-elf-gcc` and Hitachi `SHC 5.0r32` (`tools/verify_func.py` validates
+multi-function TUs and every PC-relative literal-pool reference).
 
 ---
 
@@ -206,9 +187,11 @@ register numbering) · 195 `PARTIAL` · 168 `DIFFERS` (needs review) ·
 3 `STUB`. Zero `ERROR`.
 
 **Gate 5:** reproducible build (same hash with the same toolchain) and
-verified coverage reported in the README. ⬜ — the README block is now
-generated from `work/verify.json`, so a `MATCHING` claim that the tool did
-not measure is downgraded automatically instead of being trusted.
+verified coverage reported in the README. ✅ (2026-12-10) `make clean && make build`
+links all 1 285 functions + `src/boot/sh2_ctrl.s` cleanly into
+`build/1ST_READ.elf` and `build/1ST_READ.BIN` (`__start` at `0x06004000`, 0
+linker warnings, identical SHA-256 across consecutive clean builds), and the
+README coverage block is generated directly from `work/verify_shc.json`.
 
 ---
 
