@@ -750,5 +750,37 @@ class TestTuBounds(unittest.TestCase):
                                      os.path.join(tmp, "a", "x.c")})
 
 
+class TestVerifyPoolMatch(unittest.TestCase):
+    """PC-relative literal-pool verification for multi-function TUs."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import verify_func as V
+        cls.V = V
+
+    def test_matching_pool_literal_passes(self):
+        # f at +0: mov.l @(4,pc),r3 ; rts ; nop ; .long 0x060C5548
+        text = bytes.fromhex("d301000b00090000060c5548")
+        self.assertTrue(
+            self.V.pool_literals_match(text[:6], 0, text, 0x06004000,
+                                       0x06004000, text))
+
+    def test_differing_pool_literal_fails(self):
+        orig = bytes.fromhex("d301000b00090000060c5548")
+        ours = bytes.fromhex("d301000b00090000deadbeef")
+        self.assertFalse(
+            self.V.pool_literals_match(ours[:6], 0, ours, 0x06004000,
+                                       0x06004000, orig))
+
+    def test_misaligned_mov_l_parity_fails(self):
+        # mov.l @(disp,pc) truncates PC to 4-byte boundary; parity mismatch
+        # between object offset and ROM address must not pass.
+        text = bytes.fromhex("0009d301000b0009060c5548")
+        self.assertFalse(
+            self.V.pool_literals_match(text[2:8], 2, text, 0x06004000,
+                                       0x06004000, text[2:]))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

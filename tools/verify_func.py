@@ -278,10 +278,48 @@ def index_sources(paths: list[str]) -> dict[int, tuple[str, str]]:
     return out
 
 
+def pool_literals_match(code: bytes, off: int, text: bytes,
+                        addr: int, base: int, binary: bytes) -> bool:
+    """Verify that every PC-relative literal load in ``code`` resolves to the
+    exact same bytes in ``text`` as it does in ``binary``.
+
+    Without this check, a function whose instructions are byte-identical to
+    retail could still point at a different constant in the shared literal
+    pool (or an unrelocated 0x00000000 slot).
+    """
+    orig_off = addr - base
+    for i in range(0, len(code) - 1, 2):
+        word = (code[i] << 8) | code[i + 1]
+        op = word & 0xF000
+        disp = word & 0x00FF
+        if op == 0x9000:  # mov.w @(disp, PC), Rn
+            p_ours = off + i + 4 + disp * 2
+            p_orig = orig_off + i + 4 + disp * 2
+            if (p_ours + 2 > len(text) or p_orig + 2 > len(binary)
+                    or text[p_ours:p_ours + 2] != binary[p_orig:p_orig + 2]):
+                return False
+        elif op == 0xD000:  # mov.l @(disp, PC), Rn
+            if ((off + i) & 3) != ((addr + i) & 3):
+                return False
+            p_ours = ((off + i) & ~3) + 4 + disp * 4
+            p_orig = (((addr + i) & ~3) - base) + 4 + disp * 4
+            if (p_ours + 4 > len(text) or p_orig + 4 > len(binary)
+                    or text[p_ours:p_ours + 4] != binary[p_orig:p_orig + 4]):
+                return False
+    return True
+
+
 def verify_one(src: str, addr: int, name: str, size: int, binary: bytes,
                base: int, outdir: str, state: str = "DECOMPILED",
-               frontend: str = "gcc") -> dict:
-    ok, obj, err = compile_file(src, outdir, frontend)
+               frontend: str = "gcc",
+               compile_cache: dict | None = None) -> dict:
+    cache_key = (os.path.abspath(src), frontend)
+    if compile_cache is not None and cache_key in compile_cache:
+        ok, obj, err = compile_cache[cache_key]
+    else:
+        ok, obj, err = compile_file(src, outdir, frontend)
+        if compile_cache is not None:
+            compile_cache[cache_key] = (ok, obj, err)
     if not ok:
         return {"addr": addr, "name": name, "verdict": "ERROR",
                 "reason": "compile error", "detail": err.splitlines()[:6],
@@ -303,12 +341,16 @@ def verify_one(src: str, addr: int, name: str, size: int, binary: bytes,
                 "src": src}
     off, csize = syms[key]
     text = section_bytes(obj)
-    if csize == 0:
-        # cygnus-2.7-96q3 emits no .size directive, so the assembler records
-        # a 0-size NOTYPE symbol. Everything up to the end of .text belongs
-        # to the routine (including any literal pool it carries), which is
-        # exactly the range we want to compare.
-        csize = len(text) - off
+    unsized = (csize == 0)
+    if unsized:
+        # SHC (as route) and cygnus-2.7-96q3 emit no .size directive, so the
+        # assembler records a 0-size NOTYPE symbol. In a multi-function TU
+        # stop at the next function symbol (ignoring SHC's local L<n> branch
+        # and pool labels); for the last function in .text extend to the end
+        # of .text (which includes any trailing literal pool).
+        next_offs = [o for sym_n, (o, _) in syms.items()
+                     if o > off and not re.match(r"^L\d+$", sym_n)]
+        csize = (min(next_offs) - off) if next_offs else (len(text) - off)
     ours = text[off:off + csize]
     orig = binary[addr - base:addr - base + size]
 
@@ -319,12 +361,31 @@ def verify_one(src: str, addr: int, name: str, size: int, binary: bytes,
            and ours[-2:] in (b"\x00\x09", b"\x00\x00")):
         ours = ours[:-2]
 
+    # For the last function of an unsized TU (SHC / cygnus), `ours` includes
+    # the TU's trailing literal pool. If the function bytes match retail and
+    # the trailing pool bytes also match retail (allowing a 2-byte alignment
+    # pad right before a 4-byte aligned pool, where gas writes 0x0000 and
+    # older Sega libraries sometimes have 0xFFFF), trim `ours` to `orig`.
+    if unsized and len(ours) > len(orig) and ours[:len(orig)] == orig:
+        tail_ours = ours[len(orig):]
+        tail_orig = binary[addr - base + len(orig):addr - base + len(ours)]
+        pool_matches = (tail_ours == tail_orig)
+        if (not pool_matches and ((off + len(orig)) & 3) == 2
+                and len(tail_ours) >= 2
+                and tail_ours[:2] in (b"\x00\x00", b"\x00\x09")
+                and tail_orig[:2] in (b"\x00\x00", b"\x00\x09", b"\xff\xff")
+                and tail_ours[2:] == tail_orig[2:]):
+            pool_matches = True
+        if pool_matches:
+            ours = ours[:len(orig)]
+
     res = {"addr": addr, "name": name, "src": src,
            "orig_size": size, "our_size": len(ours)}
     if src in _CC1_DEGRADED:
         res["cc1_degraded"] = True
 
-    if ours == orig:
+    if (ours == orig
+            and pool_literals_match(ours, off, text, addr, base, binary)):
         res.update(verdict="MATCHING", identical=len(orig),
                    similarity=1.0, instructions=0)
         if src in _CC1_DEGRADED:
@@ -465,6 +526,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     results = []
+    compile_cache: dict = {}
     with tempfile.TemporaryDirectory() as outdir:
         for addr, (src, state) in sorted(index.items()):
             if addr not in symbols:
@@ -474,7 +536,8 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             name, size = symbols[addr]
             results.append(verify_one(src, addr, name, size, binary, base,
-                                      outdir, state, args.frontend))
+                                      outdir, state, args.frontend,
+                                      compile_cache=compile_cache))
 
     counts = {}
     for r in results:
