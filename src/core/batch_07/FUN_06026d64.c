@@ -12,9 +12,7 @@
 
 u32 FUN_06026d64(u32 *p)
 {
-    u32 v = *p;
-
-    if (v >= VDP2_VRAM_CT_BASE && v < VDP2_VRAM_CT_END)
+    if (*p >= VDP2_VRAM_CT_BASE && *p < VDP2_VRAM_CT_END)
         return 1;
     return 0;
 }

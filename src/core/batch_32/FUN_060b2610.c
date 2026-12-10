@@ -13,7 +13,7 @@ extern u32 FUN_060b783c(void);
    a resource based on the low bits of the first argument. */
 u32 FUN_060b2610(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
 {
-    u32 local_buf[5];
+    u32 local_buf[11];
     u32 result;
     u32 count;
 
@@ -27,7 +27,7 @@ u32 FUN_060b2610(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
 
     local_buf[5] = 4;
     local_buf[6] = arg0 & 0xFF;
-    *(u16 *)&local_buf[7] = arg1 & 0xFFFF;
+    local_buf[7] = (local_buf[7] & 0x0000FFFFu) | ((arg1 & 0xFFFFu) << 16);
     local_buf[9] = arg2 & 0xFF;
     local_buf[10] = arg3 & 0xFF;
 

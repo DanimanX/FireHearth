@@ -9,14 +9,14 @@ extern void FUN_060abe50(u8 *buf);
 void FUN_06029ac0(s16 mode, ...)
 {
     u8 buf[16];
-    u8 *ap;
+    volatile u32 ap_addr;
     s32 arg1;
 
-    ap = (u8 *)&mode + sizeof(s16);
-    if (((u32)ap & 3U) != 0) {
-        ap += 2;
+    ap_addr = (u32)&mode + sizeof(s16);
+    if ((ap_addr & 3U) != 0) {
+        ap_addr += 2;
     }
-    arg1 = *(s32 *)ap;
+    arg1 = *(s32 *)ap_addr;
 
     FUN_06055f78(buf, (const void *)0x06069BBC, 16);
 

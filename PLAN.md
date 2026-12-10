@@ -7,6 +7,7 @@ in Ghidra 12.1.4 plus differential verification against the original
 binary, with a dynamic oracle where it helps.
 
 > References: [`docs/SATURN_HW_MAP.md`](docs/SATURN_HW_MAP.md) ·
+> [`docs/SUBSYSTEMS.md`](docs/SUBSYSTEMS.md) ·
 > [`docs/DISC_FORMAT.md`](docs/DISC_FORMAT.md) ·
 > [`docs/VERSIONS.md`](docs/VERSIONS.md) ·
 > [`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md) ·
@@ -21,7 +22,7 @@ binary, with a dynamic oracle where it helps.
 | Ghidra 12.1.4 PUBLIC | Available, tested | `/home/danimanx/opt/ghidra_12.1.4_PUBLIC`; language **`SuperH:BE:32:SH-2`** (import verified on a synthetic binary and on the real dump) |
 | JDK 21 | Available | `/home/danimanx/opt/jdk-21` (Temurin 21.0.13.1) |
 | Python | Available | 3.13.5 + `capstone` 5.0.7 (`CS_ARCH_SH` / `CS_MODE_SH2` verified) |
-| MAME | Installed, BIOS missing | 0.276 (`/usr/bin/mame`, `saturn` driver present, `mame -verifyroms saturn` reports `romset "saturn" not found!` — user-supplied Saturn BIOS required for dynamic tracing) |
+| MAME | Installed, BIOS missing | 0.289 (`/usr/bin/mame`, `saturn` driver present, `make trace-check` reports `romset "saturn" not found!` — user-supplied Saturn BIOS required for dynamic tracing via `tools/mame_trace.lua` + `tools/trace_mame.py`) |
 | PyGhidra | Available | project venv at `tools/.venv` (pyghidra 3.2.0, capstone 5.0.9, py7zr) |
 | Game dumps (USA, Japan, Undub) | **Present and verified** | `baserom/*.7z` → extracted to `baserom/<version>/`; all three hash-check (Gate 1) |
 | SH-2 toolchain | **Available** | modern `sh-elf-gcc 13.3.0` + binutils 2.44 via `tools/sh-elf/setup.sh` (portable: unpacks the pinned Debian packages with `ar`+`tar` on hosts without dpkg) |
@@ -29,7 +30,7 @@ binary, with a dynamic oracle where it helps.
 | Original Sega compilers | **Both available** | Cygnus `2.7-96q3` (`tools/cc1/`) **and** Hitachi SHC `5.0r32` (`tools/shc/`, run via `tools/shc/cc.py`) — §6 decision now settled: **SHC** |
 | `objdiff` / `asm-differ` | Not installed | `make verify` uses its own comparator and says so |
 
-**Gate 0:** `make test` green with no game data. ✅ (56 tests, 2026-12-10; includes SHC compile through wine, TU pool-literal verifier tests, and `TestGoldenVectors` for pure `MATCHING` functions)
+**Gate 0:** `make test` green with no game data. ✅ (60 tests, 2026-12-10; includes SHC compile through wine, TU pool-literal verifier tests, `TestTraceMame`, and `TestGoldenVectors` for pure `MATCHING` functions)
 and `make test-ghidra` (SH-2 import + Saturn map + symbol export). ✅
 
 ---
@@ -101,13 +102,15 @@ Until dynamic seeding exists, Ghidra coverage is a lower bound on the real
 code.
 
 **Gate 2:** ≥ 95 % of `.text` bytes fall inside Ghidra functions; no
-obvious orphan flow at the entry. ⬜ *(Audited 2026-12-10 on the 835 584-byte
-USA `1ST_READ.BIN`: main code `0x06004000..0x060567D6` has 856 functions /
-137 842 B across a 337 878 B span; `0x06056800..0x060A9B00` is ~341 KB of
-read-only data tables; tail/library code `0x060A9B10..0x060BFBAA` has 427
-functions / 62 758 B across a 90 266 B span. Remaining gaps contain literal
-pools, jump tables, and pointer-invoked routines; dynamic PC-trace seeding is
-blocked until a Saturn BIOS is installed for MAME.)*
+obvious orphan flow at the entry. ⬜ *(Audited 2026-12-10 via `make audit-gate2`
+on the 835 584-byte USA `1ST_READ.BIN`: main code `0x06004000..0x060567D6` has
+856 functions / 137 842 B across a 337 878 B span; `0x06056800..0x060A9B00` is
+340 628 B of read-only data tables; tail/library code `0x060A9B10..0x060BFBAA`
+has 427 functions / 62 758 B across a 90 266 B span; 47 648 B are literal
+pools/padding and 180 428 B contain 947 candidate SH-2 `sts.l pr,@-r15`
+prologues in pointer-invoked tables. Dynamic PC-trace seeding via
+`tools/mame_trace.lua` + `tools/trace_mame.py seed` is ready once a user-supplied
+Saturn BIOS is installed for MAME.)*
 
 ---
 
@@ -161,10 +164,10 @@ Cycle per function, smallest first (leaves before callers):
    known-wrong body, does not count as progress).
 
 **Progress (2026-12-10):** **1 280 / 1 285** functions written as C
-(`200 702 / 200 766` code bytes, **100.0 %**), **56 functions verified
-byte-exact (`1 212` bytes)**, **0 compile errors** under both
+(`200 702 / 200 766` code bytes, **100.0 %**), **67 functions verified
+byte-exact (`1 446` bytes)**, **0 compile errors** under both
 `sh-elf-gcc 13` (`make verify`) and Hitachi `SHC 5.0r32` (`make verify SHC=1`),
-and **26 grouped TUs** under `src/core/tu/` (including the first 100%
+and **35 grouped TUs** under `src/core/tu/` (including the first 100%
 byte-exact multi-function TU, `src/core/tu/tu_060b21e0.c`). The remaining 5
 `NON_MATCHING` entries (64 bytes) are documented mid-function symbol mis-splits.
 
@@ -191,8 +194,8 @@ multi-function TUs and every PC-relative literal-pool reference).
   `MATCHING` functions natively with zero game data required.)*
 
 **Measured verdict distribution over all 1 285 functions (Hitachi SHC 5.0r32, 2026-12-10):**
-56 `MATCHING` (byte-identical, 1 212 B) · 50 `CLOSE` (same operations, different
-register numbering) · 730 `PARTIAL` · 446 `DIFFERS` (needs review) ·
+67 `MATCHING` (byte-identical, 1 446 B) · 54 `CLOSE` (same operations, different
+register numbering) · 718 `PARTIAL` · 443 `DIFFERS` (needs review) ·
 3 `STUB`. **Zero `ERROR`** (also **0 `ERROR`** across all 1 285 functions under
 `sh-elf-gcc 13`).
 
@@ -232,7 +235,7 @@ README coverage block is generated directly from `work/verify_shc.json`.
    per function) to 14/87, and on the best-covered units the displacement
    becomes retail's exact value (`0x060B21E0`: `@(0x4,pc)` -> `@(0x18,pc)`).
    First 100% byte-exact multi-function TU achieved (`src/core/tu/tu_060b21e0.c`,
-   32 B including shared pool), with 26 multi-function TUs now grouped under
+   32 B including shared pool), with 35 multi-function TUs now grouped under
    `src/core/tu/`. Remaining work is body accuracy on the remaining units, not
    layout.
 3. ~~**`elfcnv.exe` coverage**~~ — **solved 2026-12-08.** `LNK.EXE` was tried

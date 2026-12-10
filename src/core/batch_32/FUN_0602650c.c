@@ -23,7 +23,7 @@ void FUN_0602650c(void)
     u8 byte_val;
     s32 result;
     s32 output_code;
-    s32 mode;
+    s32 mode = 0;
 
     FUN_06055cf4(&local_buf[1], G_060A7CD0, 82);
 

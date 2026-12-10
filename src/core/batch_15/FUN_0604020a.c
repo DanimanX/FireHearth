@@ -11,15 +11,22 @@
  * the full 32-bit result to the callee.
  * The tail call is `bra 0x06040144` with `mov.l @r15+,r14` in the delay slot;
  * the other exit is `rts` / `mov.l @r15+,r14`, so nothing is returned. */
-extern void FUN_06040144(u8 *p, s32 n);
+typedef struct {
+    u8 pad00[0x06];
+    s16 f06;
+    s16 f08;
+    s16 f0a;
+    u8 pad0c[0x0a];
+    s16 f16;
+    u8 pad18[0x06];
+    s16 f1e;
+} Obj0604020a;
 
-void FUN_0604020a(u8 *p)
+extern void FUN_06040144(Obj0604020a *p, s32 n);
+
+void FUN_0604020a(Obj0604020a *p)
 {
-    s32 n = (s16)*(volatile s16 *)(p + 0x16)
-          + (s16)*(volatile s16 *)(p + 0x06)
-          + (s16)*(volatile s16 *)(p + 0x1e)
-          - (s16)*(volatile s16 *)(p + 0x0a)
-          - 1;
+    s32 n = p->f16 + p->f06 + p->f1e - p->f0a - 1;
 
     if ((s16)n > 0)
         FUN_06040144(p, n);

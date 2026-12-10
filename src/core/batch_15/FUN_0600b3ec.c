@@ -13,16 +13,32 @@
  * The leading `bra 0x0600B3F0` / `nop` is a branch onto the next instruction
  * (a leftover of the compiler's block layout), so the body starts immediately.
  * The field roles are inferred from the += chain; nothing is returned. */
-void FUN_0600b3ec(u8 *p)
-{
-    s32 vx = *(volatile s32 *)(p + 0x14) + *(volatile s32 *)(p + 0x20);
-    s32 vy = *(volatile s32 *)(p + 0x18) + *(volatile s32 *)(p + 0x24);
-    s32 vz = *(volatile s32 *)(p + 0x1c) + *(volatile s32 *)(p + 0x28);
+typedef struct {
+    s32 f00;
+    s32 f04;
+    s32 px;
+    s32 py;
+    s32 pz;
+    s32 vx;
+    s32 vy;
+    s32 vz;
+    s32 ax;
+    s32 ay;
+    s32 az;
+} Obj0600b3ec;
 
-    *(volatile s32 *)(p + 0x14) = vx;
-    *(volatile s32 *)(p + 0x18) = vy;
-    *(volatile s32 *)(p + 0x1c) = vz;
-    *(volatile s32 *)(p + 0x08) = *(volatile s32 *)(p + 0x08) + vx;
-    *(volatile s32 *)(p + 0x0c) = *(volatile s32 *)(p + 0x0c) + vy;
-    *(volatile s32 *)(p + 0x10) = *(volatile s32 *)(p + 0x10) + vz;
+void FUN_0600b3ec(Obj0600b3ec *p)
+{
+    s32 vx = p->vx + p->ax;
+    s32 vy;
+    s32 vz;
+
+    p->vx = vx;
+    vy = p->vy + p->ay;
+    p->vy = vy;
+    vz = p->vz + p->az;
+    p->vz = vz;
+    p->px += vx;
+    p->py += vy;
+    p->pz += vz;
 }

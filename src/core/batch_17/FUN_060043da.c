@@ -6,22 +6,22 @@ extern s32 FUN_060b242e(u8 *);
 
 /* The pool at 0x06004480/84/88/8C holds FUN_060b242e, then the *addresses*
  * 0x06056A44 and 0x06056A48 (two words holding pointers) and the address
- * 0x0600026C, which holds a function pointer (same vector table region as
- * FUN_0600ae10's 0x06000300/0x06000344).
+ * 0x0600026C, which holds a function pointer (BIOS reset/multiplayer vector).
  *
- * body: fill a 12-byte stack buffer with FUN_060b242e; if it reports success
- * and the type nibble (byte 0 & 15) is 6, clear the bytes reached through the
- * two pointers and tail-call the handler in 0x0600026C. */
+ * body: fill a 12-byte stack buffer with FUN_060b242e (CDC_GetCurStat); if it
+ * reports success and the status nibble (byte 0 & 15) is 6 (tray open), clear
+ * the bytes reached through the two pointers and call the handler stored at
+ * 0x0600026C (`mov.l @r0,r2; jsr @r2`, single dereference). */
 void FUN_060043da(void)
 {
     u8 buf[12];
 
     if (FUN_060b242e(buf) != 0)
         return;
-    if (((u8)buf[0] & 15) != 6)
+    if ((buf[0] & 15) != 6)
         return;
 
-    *(vu8 *)(*(vu32 *)0x06056A44) = 0;
-    *(vu8 *)(*(vu32 *)0x06056A48) = 0;
-    (*(void (**)(void))(*(vu32 *)0x0600026C))();
+    *(u8 *)(*(u32 *)0x06056A44) = 0;
+    *(u8 *)(*(u32 *)0x06056A48) = 0;
+    (*(void (**)(void))0x0600026C)();
 }

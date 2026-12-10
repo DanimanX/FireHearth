@@ -20,7 +20,7 @@ void FUN_060bd240(u32 *param)
     u32 field_offset;
     u32 field_value;
     u32 result;
-    u32 status;
+    u32 status = 0;
     u32 temp;
     u32 arg;
 

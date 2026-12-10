@@ -15,6 +15,14 @@ extern void FUN_06055b7c(u32, u32, u32, u32);
 #define G_060B9B44 (*(u32 *)0x060B9B44)
 #define G_060B9B48 (*(u32 *)0x060B9B48)
 
+#define MULHU32(a, b) ( \
+    ((((((a) & 0xFFFFu) * ((b) & 0xFFFFu)) >> 16) + \
+      ((((a) >> 16) * ((b) & 0xFFFFu)) & 0xFFFFu) + \
+      ((((a) & 0xFFFFu) * ((b) >> 16)) & 0xFFFFu)) >> 16) + \
+    ((((a) >> 16) * ((b) & 0xFFFFu)) >> 16) + \
+    ((((a) & 0xFFFFu) * ((b) >> 16)) >> 16) + \
+    (((a) >> 16) * ((b) >> 16)))
+
 void FUN_060b9a62(u32 *p_descriptor)
 {
     u32 *base;
@@ -49,25 +57,25 @@ void FUN_060b9a62(u32 *p_descriptor)
     ((void (*)(u32, u32, u32, u32))G_060B9B3C)(offset_a, result, offset_b, offset_b);
 
     stride = *(u32 *)(base + 124);
-    product = offset_b * stride;
-    accumulator = (u32)(product >> 32);
+    product = MULHU32(offset_b, stride);
+    accumulator = product;
     offset_a = offset_a + accumulator;
     ((void (*)(u32, u32, u32, u32))G_060B9B40)(offset_a, offset_b, offset_b, offset_b);
 
     accumulator = offset_b;
-    product = offset_b * accumulator;
-    offset_a = offset_a + (u32)(product >> 32);
+    product = MULHU32(offset_b, accumulator);
+    offset_a = offset_a + product;
     ((void (*)(u32, u32, u32, u32))G_060B9B48)(offset_a, offset_b, offset_b, offset_b);
 
     accumulator = offset_b;
-    product = offset_b * accumulator;
-    offset_a = offset_a + (u32)(product >> 32);
+    product = MULHU32(offset_b, accumulator);
+    offset_a = offset_a + product;
     ((void (*)(u32, u32, u32, u32))G_060B9B44)(offset_a, offset_b, offset_b, offset_b);
 
     accumulator = offset_b;
-    product = offset_b * accumulator;
-    offset_a = offset_a + (u32)(product >> 32);
-    ((void (*)(u32, u32, u32, u32))G_060B9B40)(offset_a, (u32)(product >> 32), offset_b, offset_b);
+    product = MULHU32(offset_b, accumulator);
+    offset_a = offset_a + product;
+    ((void (*)(u32, u32, u32, u32))G_060B9B40)(offset_a, product, offset_b, offset_b);
 
     final_offset = offset_a + offset_b;
     final_offset = final_offset & -4;

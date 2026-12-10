@@ -8,7 +8,7 @@ void FUN_06055e70(u32 index, u32 param)
 {
     if ((s32)param < 0) {
         /* param < 0: shift index left by 32 (always zero on 32-bit) */
-        index <<= 32;
+        index = 0;
         if (index & 0x80000000) {
             /* bit 31 set: jump to 0x6055EB6 (not shown in listing) */
             return;

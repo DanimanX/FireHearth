@@ -4,7 +4,7 @@
 
 /* 24-byte records (shll2/shll2/shll/shll2/add => *24); byte at record +
  * arg2 + 11. */
-u32 FUN_060ba302(u32 a0, u32 a1)
+u32 FUN_060ba302(u32 a0, u8 *a1)
 {
-    return *(volatile u8 *)(a0 * 24 + a1 + 11);
+    return a1[(a0 << 3) + (a0 << 4) + 11];
 }

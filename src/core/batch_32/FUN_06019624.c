@@ -25,7 +25,7 @@ void FUN_06019624(u32 source_index)
     u32 result;
 
     source_base = (u32 *)G_0609AAA4;
-    coeff_base  = (u32 *)G_0605A6E6;
+    coeff_base  = (u32 *)0x0605A6E6;
 
     /* Compute byte offset into source_base from the index */
     source_base = (u32 *)((u8 *)source_base +

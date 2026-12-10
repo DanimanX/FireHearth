@@ -13,8 +13,10 @@ void FUN_060bb2f0(s32 n, u8 *dst, const u32 *src)
     s32 i;
 
     if (n > 0) {
+        u8 *d = dst;
+
         word = *src;
         for (i = 0; i < n; i++)
-            dst[i] = ((const u8 *)&word)[i];
+            *d++ = ((const u8 *)&word)[i];
     }
 }

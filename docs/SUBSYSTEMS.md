@@ -1,0 +1,76 @@
+# FireHearth Subsystem Map (`1ST_READ.BIN`, USA)
+
+This document catalogs the major software subsystems of **Magic Knight Rayearth**
+(Sega Saturn USA `1ST_READ.BIN`, loaded at `0x06004000`, `835 584` bytes),
+derived from hardware MMIO register references (`docs/SATURN_HW_MAP.md`),
+Ghidra symbol ranges (`config/symbols.txt`), and recovered translation units
+(`config/splits.txt`, `src/core/tu/`).
+
+---
+
+## 1. High-Level Binary Layout
+
+| Address Range | Size | Functions | Role |
+|---|---:|---:|---|
+| `0x06004000`–`0x060054F4` | ~5 KB | ~30 | Boot entry (`_start`), SH-2 cache/VBR/interrupt setup, early HW init, core utility TUs |
+| `0x060054F4`–`0x060265FF` | ~132 KB | ~460 | Game engine: main loop, entities, 2D Euler physics, collision, camera, map/event logic |
+| `0x06026600`–`0x0602BBFF` | ~22 KB | ~80 | VDP2 background layers, tilemaps, scroll registers, CRAM palettes |
+| `0x0602BC00`–`0x0602E500` | ~10 KB | ~45 | SCSP audio driver interface & sound command queue |
+| `0x0602E500`–`0x060567D6` | ~161 KB | ~241 | VDP1 sprite/command list builders, SMPC input/UI, menus, battle/stage logic |
+| `0x06056800`–`0x060A9B00` | ~341 KB | 2 | Read-only game data, lookup tables, scripts, and static assets |
+| `0x060A9B10`–`0x060BFBAA` | ~90 KB | 427 | Linked Sega Saturn SDK libraries (SCU/DMA, SMPC, CDC/GFS CD Block, SCSP, SH-2 runtime) |
+
+---
+
+## 2. Hardware Subsystems (Verified by MMIO References)
+
+### Boot & SH-2 On-Chip Peripherals (`0xFFFFFE00`–`0xFFFFFFFF`, 47 files)
+- **Entry point:** `0x06004000` (`_start`, `src/core/batch_16/FUN_06004000.c`)
+- **Assembly control-register helpers:** `src/boot/sh2_ctrl.s` (`get_sr`, `set_sr`, `get_vbr`, `get_imask`, `set_imask` + aliases)
+- **Key routines:** `FUN_06004000`, `FUN_0600406c`, `FUN_060044a8`, `FUN_06004708`, `FUN_060048b0`, `FUN_06004f08`, and SH-2 divider/DMA/SCI helpers at `0x060B1BA8` and `0x060BDA8C`–`0x060BDACE`.
+
+### VDP1 Sprite / Polygon Processor (`0x25C00000`–`0x25D00016`, 15 files)
+- **Game rendering:** `FUN_06008958`, `FUN_0600956c`, `FUN_0600e740`, `FUN_0602dec0`, `FUN_0602e14c`, `FUN_060304d0`, `FUN_0603ed24`, `FUN_0603f2d4`, `FUN_06041408`.
+- **SDK/library layer:** `FUN_060aec94`, `FUN_060af224`, `FUN_060b79f6`.
+
+### VDP2 Background & Palette Processor (`0x25E00000`–`0x25F8011E`, 24 files)
+- **Early init:** `FUN_06004af6`, `FUN_06004b74`, `FUN_06007bbc`.
+- **Tilemap / scroll / CRAM management:** `tu_06026614.c`, `FUN_06026688`, `FUN_06026d16`, `FUN_06026d64`, `FUN_06027354`, `FUN_06027754`, `FUN_06027a4e`, `FUN_06036a86`, `FUN_06036aae`.
+
+### SCSP Sound Processor (`0x25A00000`–`0x25B00FFF`, 16 files)
+- **Game sound interface:** `FUN_0602bc70`, `FUN_0602bf8e`, `FUN_0602c346`, `tu_0602c818.c`, `FUN_0602c920`, `FUN_0602ce70`, `FUN_0602d316`, `FUN_0603c72c`.
+- **Library layer:** `FUN_060a9b60`, `FUN_060bf410`, `FUN_060bf426`, `FUN_060bf7d8`.
+
+### CD Block / CDC / GFS (`0x25890000`–`0x2589002C`, 9 files)
+- **Cluster:** `0x060B7808`–`0x060BD810` (`tu_060b7808.c`, `FUN_060b783c`, `FUN_060b7878`, `FUN_060b791c`, `FUN_060b79c4`, `FUN_060b79f6`, `FUN_060b7a24`, `FUN_060bb144`, `FUN_060bd810`).
+
+### SCU (DMA / Interrupt Controller, `0x25FE0000`–`0x25FE00CC`, 2 files)
+- **Library layer:** `FUN_060a9b60`, `FUN_060b5bc4`.
+
+### SMPC (System Manager & Peripheral Control, `0x20100000`–`0x2010007F`, 16 files)
+- **Game input & control:** `FUN_06031064`, `FUN_06031220`, `FUN_060313be`, `FUN_06031462`, `FUN_06036864`, `FUN_06043650`, `FUN_06044888`, `FUN_060542c4`, `FUN_06055620`, `FUN_06055fd4`.
+- **SDK peripheral library:** `FUN_060aa700`, `FUN_060aa840`, `0x060AA700`–`0x060B28D0`.
+
+---
+
+## 3. Physics, Math & Verified Pure Helpers
+
+- `0x0600D19E` (`src/core/batch_32/FUN_0600d19e.c`, `MATCHING`): 8-way opposite direction lookup (`0<->1`, `2<->3`, `4<->7`, `5<->6`).
+- `0x0600F81C` / `0x0600F82E` (`src/core/tu/tu_0600f802.c`, `MATCHING`): 2D position/velocity/acceleration Euler physics step.
+- `0x060B21E0` (`src/core/tu/tu_060b21e0.c`, 100% `MATCHING` TU): 32-bit LCG PRNG (`seed = seed * 1103515245 + 12345`).
+- Golden-vector behavioral tests for pure `MATCHING` helpers live in `tests/run_tests.py` (`TestGoldenVectors`).
+
+---
+
+## 4. Dynamic Tracing & Unseeded Code Gaps (Gate 2)
+
+Static Ghidra analysis covers `1 285` functions (`200 766` B). Running
+`make audit-gate2` (`tools/trace_mame.py audit-gate2`) classifies all gaps in
+`1ST_READ.BIN` and identifies `947` candidate SH-2 `sts.l pr,@-r15` prologues
+inside pointer-invoked state/callback tables (largest gaps:
+`0x0604A6EC..0x0604CDFC` and `0x0602E506..0x0603049C`).
+
+When a user-supplied Sega Saturn BIOS (`saturn.zip`) is present in MAME's
+rompath (`make trace-check`), `tools/mame_trace.lua` and
+`tools/trace_mame.py seed` capture executed SH-2 PCs and append newly
+discovered function entry points to `config/symbols.txt`.

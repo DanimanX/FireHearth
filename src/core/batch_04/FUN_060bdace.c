@@ -15,5 +15,6 @@
  * exactly what the bytes do, nothing is added or normalised. */
 u32 FUN_060bdace(u32 index)
 {
-    return *(volatile u32 *)(index * 16u - 116u) & 2u;
+    u32 *p = (u32 *)(index * 16u - 116u);
+    return *p & 2u;
 }

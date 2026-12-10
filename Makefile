@@ -146,6 +146,13 @@ inspect:
 	@test -n "$(ADDR)" || { echo "usage: make inspect ADDR=0x06004000"; exit 2; }
 	$(PY) tools/inspect_func.py $(ADDR)
 
+# Static Gate 2 gap/prologue audit and MAME dynamic oracle check.
+audit-gate2:
+	$(PY) tools/trace_mame.py audit-gate2 --bin baserom/$(VERSION)/1ST_READ.BIN
+
+trace-check:
+	$(PY) tools/trace_mame.py check
+
 # ----------------------------------------------------------------- coverage
 # REPORT selects which verification report the coverage numbers trust.
 # Prefer the SHC run (make verify SHC=1) when it exists: it is the strongest

@@ -7,8 +7,8 @@
  * `mov.l r3,@(16,r5)` with r3 = 0 and it sits in the delay slot of `rts`, so it
  * always runs. Both registers are read before being written, so both are
  * pointer arguments. */
-void FUN_060bb378(u32 dst, u32 src)
+void FUN_060bb378(u32 *dst, u32 *src)
 {
-    *(volatile u32 *)(dst + 8) += *(volatile u32 *)(src + 8);
-    *(volatile u32 *)(src + 0x10) = 0;
+    dst[2] += src[2];
+    src[4] = 0;
 }

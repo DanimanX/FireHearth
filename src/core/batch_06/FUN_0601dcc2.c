@@ -4,9 +4,16 @@
 
 /* True when the +0x24 pointer is null and the state byte at +0x0C is 1.
  * Both tests branch to one shared `return 0` in the ROM. */
-u32 FUN_0601dcc2(u8 *a0)
+typedef struct {
+    u8 pad00[12];   /* 0x00 .. 0x0B */
+    s8 f_0c;        /* 0x0C */
+    u8 pad0d[23];   /* 0x0D .. 0x23 */
+    u32 f_24;       /* 0x24 */
+} Obj_0601dcc2;
+
+s32 FUN_0601dcc2(Obj_0601dcc2 *a0)
 {
-    if (*(u32 *)(a0 + 0x24) != 0)
-        return 0;
-    return a0[0x0C] == 1;
+    if (a0->f_24 == 0 && a0->f_0c == 1)
+        return 1;
+    return 0;
 }

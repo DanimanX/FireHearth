@@ -41,6 +41,7 @@ void FUN_0602bc70(void)
     u32 param_base;
     u32 param_value;
     u32 temp;
+    volatile u32 base_addr;
     u32 *stack_frame;
 
     low_work_ram = 0x002B1800;
@@ -175,10 +176,11 @@ void FUN_0602bc70(void)
         } while (1);
     }
 
-    *(u32 *)(temp + 4)  = *(u32 *)(temp + 4)  | 0x80000000;
-    *(u32 *)(temp + 12) = *(u32 *)(temp + 12) | 0x80000000;
-    *(u32 *)(temp + 20) = *(u32 *)(temp + 20) | 0x80000000;
-    *(u32 *)(temp + 28) = *(u32 *)(temp + 28) | 0x80000000;
+    base_addr = temp;
+    *(u32 *)(base_addr + 4)  = *(u32 *)(base_addr + 4)  | 0x80000000;
+    *(u32 *)(base_addr + 12) = *(u32 *)(base_addr + 12) | 0x80000000;
+    *(u32 *)(base_addr + 20) = *(u32 *)(base_addr + 20) | 0x80000000;
+    *(u32 *)(base_addr + 28) = *(u32 *)(base_addr + 28) | 0x80000000;
 
     G_0607AF8C = G_0607AF8C + 1;
     slot_index = (u32)(G_0607AF8C - 1) & 0xFF;

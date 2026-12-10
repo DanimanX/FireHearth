@@ -31,7 +31,7 @@ void FUN_06004f08(void)
     u32 value;
 
     work_table = (u32 *)G_060A6CE8;
-    slot_counter = (u8 *)G_0607AF8C;
+    slot_counter = &G_0607AF8C;
 
     /* Slot 0: call thunk at 0x060AF670 with (0, 0, 0x00010299, 0) */
     slot_index = (u32)(*slot_counter++);

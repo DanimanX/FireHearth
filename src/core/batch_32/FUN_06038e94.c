@@ -13,7 +13,7 @@
 
 void FUN_06038e94(void)
 {
-    u32 local_buf[4];
+    u32 local_buf[9];
     u32 *saved_ptr;
     u32 *table_base;
     u32 *source_ptr;
@@ -37,6 +37,11 @@ void FUN_06038e94(void)
     local_buf[1] = *(u32 *)(0x060A9018 + 4);
     local_buf[2] = G_060A481C;
     local_buf[3] = G_060A481C;
+    local_buf[4] = 0;
+    local_buf[5] = 0;
+    local_buf[6] = 0;
+    local_buf[7] = G_060A481C;
+    local_buf[8] = G_060A481C;
 
     temp = (u32)G_060A4930;
     temp = temp << 2;

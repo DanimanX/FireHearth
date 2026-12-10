@@ -46,7 +46,6 @@ void FUN_06030dd4(u16 arg4, u16 arg5, u16 arg6, u16 arg7)
     local_2 = result;
     local_6 = local_4 << 2;
     local_8 = local_6 + arg4;
-    local_a:
     local_2 = local_8;
     local_10 = arg5;
     local_12 = local_6 + arg5;

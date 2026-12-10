@@ -10,7 +10,7 @@ extern void FUN_0602a3cc(u32);
 
 void FUN_0602a450(u32 *pEntry)
 {
-    s32 entryIndex = (s32)(s16)pEntry;
+    s32 entryIndex = (s32)(s16)(u32)pEntry;
     u32 isNegative = ((u32)entryIndex == 0u) ? 0u : 1u;
     u32 isPositive = ((u32)entryIndex == 1u) ? 0u : 1u;
     u32 condition = isNegative & isPositive;

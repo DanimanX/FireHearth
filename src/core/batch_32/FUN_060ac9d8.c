@@ -12,7 +12,7 @@ void FUN_060ac9d8(u32 flags, u32 byte_a, u32 byte_b)
 {
     u32 ext_a;
     u32 ext_b;
-    u32 result;
+    u32 result = 0;
     u32 mask;
     u32 shifted;
 

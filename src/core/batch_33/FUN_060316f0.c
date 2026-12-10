@@ -49,7 +49,7 @@ void FUN_060316f0(void)
     u32 *loop_counter_ptr;
     u32 *param_a;
     u32 *param_b;
-    u32 *param_c;
+    u32 *param_c = (u32 *)0;
     u8 *counter_byte_ptr;
     u16 val_0143;
     u16 val_0145;

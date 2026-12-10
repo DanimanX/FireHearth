@@ -20,10 +20,10 @@ s32 FUN_060b4970(s32 commandType, u32 *commandStruct)
     s32 result;
     u32 *workBase;
     u32 *entryBase;
-    u32 *callbackPtr;
+    u32 *callbackPtr = commandStruct;
     u32 elementSize;
-    u32 localSlot;
-    u32 *commandData;
+    u32 localSlot = 0;
+    u32 *commandData = commandStruct;
 
     if (commandType < 0) {
         accumulatedSize = 0;

@@ -13,19 +13,16 @@ char *FUN_060567a4(char *dst, const char *src, u32 max)
 {
     char *d = dst;
     const char *s = src;
-    u32 n = 0;
+    u32 i = 0;
 
-    while (n < max) {
-        char c = *s;
-        if (c == 0)
-            break;
-        s++;
-        n++;
-        *d++ = c;
-    }
-    while (n < max) {
-        n++;
+    goto test;
+loop:
+    *d++ = *s++;
+    i++;
+test:
+    if (i < max && *s != 0)
+        goto loop;
+    for (; i < max; i++)
         *d++ = 0;
-    }
     return dst;
 }

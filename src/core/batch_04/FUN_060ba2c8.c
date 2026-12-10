@@ -8,5 +8,5 @@
  * with no masking, so the index has no table bound. */
 u32 FUN_060ba2c8(u32 index, u32 offset)
 {
-    return index * 12u + offset;
+    return (index << 2) + (index << 3) + offset;
 }

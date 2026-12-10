@@ -78,7 +78,7 @@ u32 FUN_06027cca(u32 param4, u32 param5, u32 param6)
 
     table_base = G_0606866C;
     index = (u32)(s16)param4;
-    entry_offset = (u32)(*(u8 *)G_06068B11) << 12;
+    entry_offset = (u32)G_06068B11 << 12;
     entry_offset += index << 8;
     entry_offset += table_base;
 

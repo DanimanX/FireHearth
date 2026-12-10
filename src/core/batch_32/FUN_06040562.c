@@ -31,10 +31,10 @@ void FUN_06040562(void *param)
     G_060A6960 = 0;
     G_060A6961 = 0;
 
-    derived_value = ((u16 *)((u8 *)param)[8])[0] - 23;
+    derived_value = ((u16 *)((u8 *)param + 8))[0] - 23;
     G_060A695C = derived_value;
 
-    derived_value = ((u16 *)((u8 *)param)[10])[0] - 1;
+    derived_value = ((u16 *)((u8 *)param + 10))[0] - 1;
     ((u16 *)((u8 *)param + 2))[0] = derived_value;
 
     do {

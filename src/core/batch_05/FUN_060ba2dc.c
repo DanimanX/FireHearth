@@ -6,5 +6,5 @@
  * ((a << 2) << 1) + (a << 4) and the final add is in the rts delay slot. */
 u32 FUN_060ba2dc(u32 a, u32 b)
 {
-    return a * 24u + b;
+    return (a << 3) + (a << 4) + b;
 }

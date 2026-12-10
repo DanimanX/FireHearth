@@ -9,8 +9,8 @@
  * is why the entry point branches into the middle of the loop. */
 void FUN_060bfa78(u16 *p, u16 value, s32 n)
 {
-    u16 *end = (u16 *)((u8 *)p + n * 2);
+    p += n;
 
     while (--n >= 0)
-        *--end = value;
+        *--p = value;
 }

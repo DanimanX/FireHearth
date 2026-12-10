@@ -37,7 +37,7 @@ void FUN_06033488(u32 *param)
     u8 slot_index;
     u32 slot_value;
     u32 saved_param;
-    u32 result;
+    u32 result = 0;
     u32 field_4;
     u32 field_6;
 

@@ -33,7 +33,7 @@ void FUN_0600cdc4(s16 *out_x, s16 *out_y, s16 *out_w, s16 *out_h, s16 *param5, s
         current_entry = *(s16 **)((u32)param5 + 20);
         entry_x = (s16)(*(u16 *)((u32)current_entry + 8) >> 16);
         entry_y = (s16)(*(u16 *)((u32)current_entry + 12) >> 16);
-        entry_mask = *(s16 *)((u32)(*(s16 *)G_0600CEF0) + (u32)current_entry);
+        entry_mask = *(s16 *)((u32)(s16)G_0600CEF0 + (u32)current_entry);
         entry_w = *(s16 *)((u32)current_entry + 68);
         entry_h = *(s16 *)((u32)current_entry + 70);
         offset_x = entry_mask & mask_value;

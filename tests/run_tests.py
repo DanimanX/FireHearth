@@ -919,6 +919,88 @@ class TestGoldenVectors(unittest.TestCase):
             "src/core/batch_06/FUN_0600cb8a.c",
         ], driver)
 
+    def test_string_and_range_matchers_06056334_06017a20_06017d86_060b1bc4(self):
+        driver = """
+        #include <assert.h>
+        #include <string.h>
+        #include "sh2.h"
+        extern char *FUN_06056334(char *dst, const char *src);
+        extern s32   FUN_06017a20(s32 v);
+        extern u32   FUN_06017d86(u32 v);
+        extern s32   FUN_060b1bc4(s32 x);
+        int main(void) {
+            char buf[32] = "Fire";
+            assert(FUN_06056334(buf, "Hearth") == buf);
+            assert(strcmp(buf, "FireHearth") == 0);
+
+            assert(FUN_06017a20(8) == 1);
+            assert(FUN_06017a20(16) == 1);
+            assert(FUN_06017a20(23) == 1);
+            assert(FUN_06017a20(15) == 0);
+            assert(FUN_06017a20(24) == 0);
+
+            assert(FUN_06017d86(0x0F000018u) == 1);
+            assert(FUN_06017d86(0x0F00001Fu) == 1);
+            assert(FUN_06017d86(0x0F000017u) == 0);
+            assert(FUN_06017d86(0x0E000018u) == 0);
+
+            assert(FUN_060b1bc4(0x00030000) == 3);
+            assert(FUN_060b1bc4((s32)0xFFFE0000u) == -2);
+            return 0;
+        }
+        """
+        self._run_harness([
+            "src/core/batch_09/FUN_06056334.c",
+            "src/core/batch_10/FUN_06017a20.c",
+            "src/core/batch_14/FUN_06017d86.c",
+            "src/core/batch_02/FUN_060b1bc4.c",
+        ], driver)
+
+
+class TestTraceMame(unittest.TestCase):
+    """MAME PC-trace seeding and static Gate 2 gap auditor (no BIOS/game data)."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import trace_mame as TM
+        cls.TM = TM
+
+    def test_find_unseeded_pcs_clusters_adjacent_addresses(self):
+        syms = [(0x06004000, "_start", 0x40), (0x06004200, "f2", 0x20)]
+        pcs = [
+            0x06004010,  # covered by _start
+            0x06004080,  # unseeded cluster 1
+            0x06004084,
+            0x0600408A,
+            0x06004120,  # unseeded cluster 2
+            0x06004204,  # covered by f2
+        ]
+        entries = self.TM.find_unseeded_pcs(pcs, syms, cluster_gap=0x10)
+        self.assertEqual(entries, [0x06004080, 0x06004120])
+
+    def test_scan_prologues_detects_sh2_sts_pr_and_rts(self):
+        # sts.l pr,@-r15 (4F22) + nop (0009) + lds.l @r15+,pr (4F26) + rts (000B) + nop (0009)
+        code = bytes.fromhex("000900094f2200094f26000b0009")
+        hits = self.TM.scan_prologues(code, 0x06010000)
+        self.assertEqual(hits, [0x06010004])
+
+    def test_seed_cli_dry_run_and_apply(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            syms = os.path.join(tmp, "symbols.txt")
+            with open(syms, "w") as f:
+                f.write("0x06004000 f _start 0x20\n")
+            trace = os.path.join(tmp, "pcs.txt")
+            with open(trace, "w") as f:
+                f.write("# comment\n0x06004004\n0x06004100\n0x06004104\n")
+            res = run_tool("trace_mame.py", "seed", "--trace", trace,
+                           "--symbols", syms, "--apply")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("unseeded  : 1", res.stdout)
+            with open(syms) as f:
+                text = f.read()
+            self.assertIn("0x06004100 f FUN_06004100", text)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

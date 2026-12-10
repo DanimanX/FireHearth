@@ -20,24 +20,15 @@
 s32 FUN_06056708(const u8 *a, const u8 *b, u32 n)
 {
     const u8 *pa = a;
-    const u8 *pb = b;
-    u32 i = 0;
+    u32 i;
 
     if (n == 0)
         return 0;
 
-    for (;;) {
-        u8 ca;
-        u8 cb;
-
-        if (i >= n)
+    for (i = 0; i < n; i++) {
+        if (*pa++ != *b++)
             break;
-        ca = *pa++;
-        cb = *pb++;
-        if (ca != cb)
-            break;
-        i++;
     }
 
-    return (s32)(u32)pa[-1] - (s32)(u32)pb[-1];
+    return (s32)pa[-1] - (s32)b[-1];
 }

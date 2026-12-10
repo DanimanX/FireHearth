@@ -8,13 +8,11 @@
 void FUN_060ac84c(u16 *dst, const u16 *src, u32 n)
 {
     u32 i;
-    u32 cnt = n >> 1;
 
-    if (cnt == 0)
-        return;
-    i = 0;
-    do {
-        i++;
-        *dst++ = *src++;
-    } while (i < cnt);
+    n >>= 1;
+    for (i = 0; i < n; i++) {
+        *dst = *src;
+        dst++;
+        src++;
+    }
 }
