@@ -4,9 +4,9 @@
 
 #define G_060A1432 (*(u16 *)0x060A1432)
 
-extern void FUN_06055F78(u32, u32);
-extern void FUN_060B4C60(u32, u32, u32, u32);
-extern void FUN_06006A02(u32 *);
+extern void FUN_06055f78(u32, u32);
+extern void FUN_060b4c60(u32, u32, u32, u32);
+extern void FUN_06006a02(u32 *);
 
 void FUN_06006952(u32 *descriptor, u32 param_r5, u32 param_r6)
 {
@@ -23,7 +23,7 @@ void FUN_06006952(u32 *descriptor, u32 param_r5, u32 param_r6)
     dest_ptr = param_r5;
 
     if (amount_to_move <= *(s32 *)(descriptor + 4)) {
-        FUN_06055F78(amount_to_move, param_r5);
+        FUN_06055f78(amount_to_move, param_r5);
         remaining = *(s32 *)(descriptor + 4) - amount_to_move;
         *(s32 *)(descriptor + 4) = remaining;
         *(s32 *)descriptor = *(s32 *)descriptor + amount_to_move;
@@ -50,14 +50,14 @@ void FUN_06006952(u32 *descriptor, u32 param_r5, u32 param_r6)
 
         if (shift_count != 0) {
             shift_count = shift_count << 12;
-            FUN_060B4C60(shift_count, dest_ptr, *(s32 *)(descriptor + 12), 0);
+            FUN_060b4c60(shift_count, dest_ptr, *(s32 *)(descriptor + 12), 0);
             dest_ptr = dest_ptr + shift_count;
             amount_to_move = amount_to_move - shift_count;
             offset = offset + shift_count;
         }
 
-        FUN_06006A02(descriptor);
-        FUN_06055F78(amount_to_move, param_r5);
+        FUN_06006a02(descriptor);
+        FUN_06055f78(amount_to_move, param_r5);
         offset = offset + amount_to_move;
         remaining = *(s32 *)(descriptor + 4) - amount_to_move;
         *(s32 *)(descriptor + 4) = remaining;

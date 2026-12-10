@@ -10,8 +10,8 @@ extern void FUN_0603b2f6(s32 dir);
 extern void FUN_0603b89a(s32 dir);
 extern void FUN_0603b98c(s32 dir);
 extern void FUN_0603b804(s32 dir);
-extern void FUN_0603bb1a(s32 dir);
-extern void FUN_0603bc0a(s32 dir);
+#define CALL_0603BB1A ((void (*)(s32))0x0603BB1A)
+#define CALL_0603BC0A ((void (*)(s32))0x0603BC0A)
 
 void FUN_0603a9ae(void)
 {
@@ -116,10 +116,10 @@ void FUN_0603a9ae(void)
         FUN_0603b804(dir);
         break;
     case 4:
-        FUN_0603bb1a(dir);
+        CALL_0603BB1A(dir);
         break;
     case 5:
-        FUN_0603bc0a(dir);
+        CALL_0603BC0A(dir);
         break;
     default:
         break;

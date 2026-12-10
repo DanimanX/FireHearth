@@ -24,9 +24,9 @@
 #define G_06004864 (*(u16 *)0x06004864)
 #define G_06004866 (*(u16 *)0x06004866)
 
-extern void FUN_06000344(u32, u32, u32);
-extern void FUN_06000304(u32, u32, u32);
-extern void FUN_06000300(u32, u32, u32);
+#define CALL_BIOS_06000344 (*(void (**)(u32, u32, u32))0x06000344)
+#define CALL_BIOS_06000304 (*(void (**)(u32, u32, u32))0x06000304)
+#define CALL_BIOS_06000300 (*(void (**)(u32, u32, u32))0x06000300)
 
 void FUN_06004708(u32 *param1, u32 *param2)
 {
@@ -49,7 +49,7 @@ void FUN_06004708(u32 *param1, u32 *param2)
     work_ram_base[slot_index] = G_0001014D + 2;
 
     func_ptr = (u32 *)G_06000344;
-    FUN_06000344(0xFFFFFFFF, (u32)G_06004864, 0);
+    CALL_BIOS_06000344(0xFFFFFFFF, (u32)G_06004864, 0);
 
     G_0607AF8C++;
     slot_index = (u32)(G_0607AF8C - 1) & 0xFF;
@@ -63,7 +63,7 @@ void FUN_06004708(u32 *param1, u32 *param2)
     work_ram_base[slot_index] = G_00010155;
 
     func_ptr = (u32 *)G_06000304;
-    FUN_06000304(64, 0, *(u32 *)G_06000304);
+    CALL_BIOS_06000304(64, 0, *(u32 *)G_06000304);
     *output_ptr = (u32)func_ptr;
 
     G_0607AF8C++;
@@ -71,7 +71,7 @@ void FUN_06004708(u32 *param1, u32 *param2)
     work_ram_base[slot_index] = G_00010157;
 
     func_ptr = (u32 *)G_06000304;
-    FUN_06000304(65, 0, *(u32 *)G_06000304);
+    CALL_BIOS_06000304(65, 0, *(u32 *)G_06000304);
     output_ptr[1] = (u32)func_ptr;
 
     G_0607AF8C++;
@@ -84,7 +84,7 @@ void FUN_06004708(u32 *param1, u32 *param2)
         work_ram_base[slot_index] = G_0001015C;
 
         func_ptr = (u32 *)G_06000300;
-        FUN_06000300(64, (u32)param1, *(u32 *)G_06000300);
+        CALL_BIOS_06000300(64, (u32)param1, *(u32 *)G_06000300);
 
         G_0607AF8C++;
         slot_index = (u32)(G_0607AF8C - 1) & 0xFF;
@@ -97,7 +97,7 @@ void FUN_06004708(u32 *param1, u32 *param2)
         work_ram_base[slot_index] = G_00010161;
 
         func_ptr = (u32 *)G_06000300;
-        FUN_06000300(65, (u32)param2, *(u32 *)G_06000300);
+        CALL_BIOS_06000300(65, (u32)param2, *(u32 *)G_06000300);
 
         G_0607AF8C++;
         slot_index = (u32)(G_0607AF8C - 1) & 0xFF;
@@ -109,7 +109,7 @@ void FUN_06004708(u32 *param1, u32 *param2)
     work_ram_base[slot_index] = G_00010166;
 
     func_ptr = (u32 *)G_06000344;
-    FUN_06000344(0, (u32)G_06004866, 0);
+    CALL_BIOS_06000344(0, (u32)G_06004866, 0);
 
     G_0607AF8C++;
     slot_index = (u32)(G_0607AF8C - 1) & 0xFF;

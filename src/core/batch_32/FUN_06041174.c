@@ -2,7 +2,7 @@
 // @func 0x06041174 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_06005B24(void);
+extern void FUN_06005b24(void);
 
 #define G_060A6968 (*(u32 *)0x060A6968)
 #define G_060BFBB8 (*(u8  *)0x060BFBB8)
@@ -33,7 +33,7 @@ void FUN_06041174(void)
     if (*ptr != 0) {
         val = (s16)ptr[3];
         if (val >= 0) {
-            FUN_06005B24();
+            FUN_06005b24();
             return;
         }
     }
@@ -43,7 +43,7 @@ void FUN_06041174(void)
     if (*ptr != 0) {
         val = (s16)ptr[3];
         if (val >= 0) {
-            FUN_06005B24();
+            FUN_06005b24();
             return;
         }
     }
@@ -53,7 +53,7 @@ void FUN_06041174(void)
     if (*ptr != 0) {
         val = (s16)ptr[3];
         if (val >= 0) {
-            FUN_06005B24();
+            FUN_06005b24();
             return;
         }
     }
@@ -93,6 +93,6 @@ check_b_flag:
 check_flag_bit:
     flag = G_060A13D0;
     if (!((~flag) & 0x100)) {
-        FUN_06005B24();
+        FUN_06005b24();
     }
 }

@@ -32,17 +32,22 @@ BIN     ?= baserom/$(VERSION)/1ST_READ.BIN
 IPBIN   ?= baserom/$(VERSION)/IP.BIN
 BASE    ?= 0x06004000
 
-# Target compiler: Cygnus 2.7-96Q3 sh-elf-gcc or Hitachi SHC. Not shipped.
-SH_CC   ?=
+# Target compiler: local sh-elf-gcc if installed, or user-supplied SH_CC.
+SH_CC   ?= $(wildcard tools/sh-elf/bin/sh-elf-gcc)
+SH_BIN  := $(abspath $(dir $(SH_CC)))
+SH_LIBGCC ?= $(or $(wildcard tools/sh-elf/lib-gcc/sh-elf/*/m2/libgcc.a),-lgcc)
 SH_AS   ?= $(dir $(SH_CC))sh-elf-as
 SH_LD   ?= $(dir $(SH_CC))sh-elf-ld
 SH_OBJCOPY ?= $(dir $(SH_CC))sh-elf-objcopy
 CFLAGS  ?= -m2 -mb -O2 -fomit-frame-pointer -fno-builtin -nostdlib \
            -Iinclude -ffreestanding -Wall
-LDFLAGS ?= -T config/linker.ld -nostdlib
+ASFLAGS ?= -m2 -mb
+LDFLAGS ?= -m2 -mb -T config/linker.ld -nostdlib
 
 SRCS    := $(shell find src -name '*.c' 2>/dev/null | sort)
-OBJS    := $(patsubst src/%.c,build/%.o,$(SRCS))
+ASMS    := $(shell find src -name '*.s' 2>/dev/null | sort)
+OBJS    := $(patsubst src/%.c,build/%.o,$(SRCS)) \
+           $(patsubst src/%.s,build/%.o,$(ASMS))
 
 .PHONY: all help test test-ghidra versions extract check ghidra split \
         build verify inspect fingerprint calibrate matrix signatures \
@@ -88,14 +93,21 @@ build/%.o: src/%.c
 	@if [ -z "$(SH_CC)" ]; then \
 	  echo "error: no SH-2 toolchain configured. Set SH_CC=/path/to/sh-elf-gcc"; \
 	  echo "       see docs/TOOLCHAIN.md"; exit 2; fi
-	$(SH_CC) $(CFLAGS) -c $< -o $@
+	PATH="$(SH_BIN):$$PATH" $(SH_CC) $(CFLAGS) -c $< -o $@
+
+build/%.o: src/%.s
+	@mkdir -p $(dir $@)
+	@if [ -z "$(SH_CC)" ]; then \
+	  echo "error: no SH-2 toolchain configured. Set SH_CC=/path/to/sh-elf-gcc"; \
+	  echo "       see docs/TOOLCHAIN.md"; exit 2; fi
+	PATH="$(SH_BIN):$$PATH" $(SH_CC) $(ASFLAGS) -c $< -o $@
 
 build: $(OBJS)
 	@if [ -z "$(SH_CC)" ]; then \
 	  echo "error: no SH-2 toolchain configured (SH_CC); nothing to link" >&2; \
 	  exit 2; fi
-	$(SH_CC) $(LDFLAGS) $(OBJS) -o build/1ST_READ.elf
-	$(SH_OBJCOPY) -O binary build/1ST_READ.elf build/1ST_READ.BIN
+	PATH="$(SH_BIN):$$PATH" $(SH_CC) $(LDFLAGS) $(OBJS) $(SH_LIBGCC) -o build/1ST_READ.elf
+	PATH="$(SH_BIN):$$PATH" $(SH_OBJCOPY) -O binary build/1ST_READ.elf build/1ST_READ.BIN
 	@echo "built: build/1ST_READ.elf  build/1ST_READ.BIN"
 
 verify:
@@ -144,5 +156,5 @@ coverage:
 	$(PY) tools/coverage.py --update-readme --report $(REPORT)
 
 clean:
-	rm -rf build/*.o build/*.elf build/*.BIN build/*.map
+	rm -rf build/core build/boot build/*.o build/*.elf build/*.BIN build/*.map
 	rm -f asm/*.s

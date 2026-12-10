@@ -2,7 +2,7 @@
 // @func 0x06055E70 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_06056528(void);
+#define CALL_06056528 ((void (*)(void))0x06056528)
 
 void FUN_06055e70(u32 index, u32 param)
 {
@@ -38,7 +38,7 @@ void FUN_06055e70(u32 index, u32 param)
             /* bit 31 clear: check if index > 8 */
             if ((s32)index > 8) {
                 /* index > 8: call FUN_06056528 */
-                FUN_06056528();
+                CALL_06056528();
             } else {
                 /* index <= 8: dispatch via table at HIGH_WORK_RAM + 0x6055EEE */
                 u8 table_offset;

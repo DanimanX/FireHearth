@@ -2,9 +2,9 @@
 // @func 0x06040562 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_0603F720(void);
-extern void FUN_0604020A(void *param);
-extern void FUN_06005B24(void);
+extern void FUN_0603f720(void);
+extern void FUN_0604020a(void *param);
+extern void FUN_06005b24(void);
 
 #define G_060A6960 (*(u8 *)0x060A6960)
 #define G_060A6961 (*(u8 *)0x060A6961)
@@ -24,8 +24,8 @@ void FUN_06040562(void *param)
     u16 temp_word;
     u16 derived_value;
 
-    FUN_0603F720();
-    FUN_0604020A(param);
+    FUN_0603f720();
+    FUN_0604020a(param);
 
     loop_counter = 0;
     G_060A6960 = 0;
@@ -42,7 +42,7 @@ void FUN_06040562(void *param)
         if (check_byte == 0) {
             flag_byte = ((u8 *)param)[3];
             if (flag_byte != 0) {
-                FUN_06005B24();
+                FUN_06005b24();
                 status_byte = G_060BFBB8;
                 if (status_byte != 0) {
                     if (G_060A4928 == 0) {

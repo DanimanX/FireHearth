@@ -36,7 +36,7 @@ void FUN_060369b8(void)
     FUN_060aeb48();
     FUN_06036e8c((u32 *)0x060A8EA0, 0);
 
-    base_ptr = (u32 *)0;
+    base_ptr = (u32 *)0x060A8EA0;
     stride = (*base_ptr >> 2 << 2) + (u32)base_ptr;
     FUN_06007ac8((u32 *)stride, 16, 0);
 

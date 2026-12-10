@@ -19,7 +19,7 @@ extern void FUN_06006a50(void);
 extern void FUN_0600e200(void);
 extern void FUN_06041538(void);
 extern void FUN_06007ac8(s32, s32, u32);
-extern void FUN_06006650(u32);
+extern void thunk_thunk_FUN_06006706(u32);
 extern void FUN_06005b24(void);
 extern void FUN_0603f092(void);
 
@@ -104,7 +104,7 @@ void FUN_0603ed24(void)
     FUN_0600e200();
     FUN_06041538();
     FUN_06007ac8(0, 0x0100, *buf_ptr);
-    FUN_06006650(*buf_ptr);
+    thunk_thunk_FUN_06006706(*buf_ptr);
     FUN_06007bb4(1);
     *(volatile u8 *)0x060A1454 = 0;
     *mode_ptr = 0;

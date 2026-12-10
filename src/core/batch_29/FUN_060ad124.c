@@ -6,7 +6,7 @@
  * 0x060C3570 plus the two words that follow it.
  *
  * Evidence:
- *   `bsr 0x060ADDF0` (FUN_0600addf0) has no argument setup - that callee
+ *   `bsr 0x060ADDF0` (FUN_060addf0) has no argument setup - that callee
  *   writes r4..r7 from pool literals before reading them - and r14 = 0 is set
  *   in its delay slot.
  *   The five calls through pools 0x060AD1A0 = 0x060AE360, 0x060AD1A4 =
@@ -19,23 +19,23 @@
  *   in the bf/s delay slot - 8 longwords, 0x060C3570..0x060C358C.
  *   pool 0x060AD1B4 = 0x060C3590 receives a zero longword and pool 0x060AD1B8
  *   = 0x060C35BC a zero byte. */
-extern void FUN_0600addf0(void);
-extern void FUN_0600ae360(void);
-extern void FUN_0600ae43c(void);
-extern void FUN_0600ae4cc(void);
-extern void FUN_0600ae5a8(void);
-extern void FUN_0600ae664(void);
+extern void FUN_060addf0(void);
+extern void FUN_060ae360(void);
+extern void FUN_060ae43c(void);
+extern void FUN_060ae4cc(void);
+extern void FUN_060ae5a8(void);
+extern void FUN_060ae664(void);
 
 void FUN_060ad124(void)
 {
     s32 i;
 
-    FUN_0600addf0();
-    FUN_0600ae360();
-    FUN_0600ae43c();
-    FUN_0600ae4cc();
-    FUN_0600ae5a8();
-    FUN_0600ae664();
+    FUN_060addf0();
+    FUN_060ae360();
+    FUN_060ae43c();
+    FUN_060ae4cc();
+    FUN_060ae5a8();
+    FUN_060ae664();
 
     for (i = 0; i < 8; i++)
         *(vu32 *)(0x060C3570 + i * 4) = 0;

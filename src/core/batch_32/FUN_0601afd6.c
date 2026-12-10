@@ -2,7 +2,7 @@
 // @func 0x0601AFD6 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_0601a86e(u32 param);
+#define CALL_0601A86E ((void (*)(u32))0x0601A86E)
 
 #define G_0609AC38 (*(u32 *)0x0609AC38)
 
@@ -67,11 +67,11 @@ void FUN_0601afd6(u32 index)
 
 default_case:
     /* Call FUN_0601a86e with (index - 46) */
-    FUN_0601a86e(adjusted_index);
+    CALL_0601A86E(adjusted_index);
     return;
 
 do_call:
     /* Call FUN_0601a86e with computed address */
-    FUN_0601a86e(computed_addr);
+    CALL_0601A86E(computed_addr);
     return;
 }

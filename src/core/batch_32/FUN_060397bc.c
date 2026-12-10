@@ -3,10 +3,10 @@
 #include "sh2.h"
 
 extern u32 FUN_06006830(u32 *ptr);
-extern u32 FUN_06006DA8(u32 a, u32 b, u32 c);
+extern u32 FUN_06006da8(u32 a, u32 b, u32 c);
 extern u32 FUN_06006648(u32 a);
-extern void FUN_06042E00(u32 *ptr);
-extern void FUN_06042E04(u32 val);
+extern void FUN_06042e00(u32 *ptr);
+extern void FUN_06042e04(u32 val);
 extern void FUN_06006952(u32 a, u32 b, u32 c);
 extern void FUN_06006938(u32 a);
 
@@ -32,48 +32,48 @@ void FUN_060397bc(void)
 
     alloc_result = FUN_06006830(&G_060A9020);
 
-    node = FUN_06006DA8(0, 0, 0);
+    node = FUN_06006da8(0, 0, 0);
     temp = FUN_06006648(node);
     G_060A4CD8 = temp;
     if (temp == 0) {
-        FUN_06042E00(&G_060A902C);
-        FUN_06042E04(0);
+        FUN_06042e00(&G_060A902C);
+        FUN_06042e04(0);
     }
     FUN_06006952(alloc_result, G_060A4CD8, node);
     FUN_06006938(alloc_result);
 
     alloc_result = FUN_06006830(&G_060A9050);
 
-    node = FUN_06006DA8(0, 0, 0);
+    node = FUN_06006da8(0, 0, 0);
     temp = FUN_06006648(node);
     G_060A4CD4 = temp;
     if (temp == 0) {
-        FUN_06042E00(&G_060A905C);
-        FUN_06042E04(0);
+        FUN_06042e00(&G_060A905C);
+        FUN_06042e04(0);
     }
     FUN_06006952(alloc_result, G_060A4CD4, node);
     FUN_06006938(alloc_result);
 
     alloc_result = FUN_06006830(&G_060A9080);
 
-    node = FUN_06006DA8(0, 0, 0);
+    node = FUN_06006da8(0, 0, 0);
     temp = FUN_06006648(node);
     G_060A4CE0 = temp;
     if (temp == 0) {
-        FUN_06042E00(&G_060A908C);
-        FUN_06042E04(0);
+        FUN_06042e00(&G_060A908C);
+        FUN_06042e04(0);
     }
     FUN_06006952(alloc_result, G_060A4CE0, node);
     FUN_06006938(alloc_result);
 
     alloc_result = FUN_06006830(&G_060A90B0);
 
-    node = FUN_06006DA8(0, 0, 0);
+    node = FUN_06006da8(0, 0, 0);
     temp = FUN_06006648(node);
     G_060A4CDC = temp;
     if (temp == 0) {
-        FUN_06042E00(&G_060A90BC);
-        FUN_06042E04(0);
+        FUN_06042e00(&G_060A90BC);
+        FUN_06042e04(0);
     }
     FUN_06006952(alloc_result, G_060A4CDC, node);
     FUN_06006938(alloc_result);

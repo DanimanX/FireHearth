@@ -20,16 +20,16 @@
 #define G_0602A1CA (*(u32 *)0x0602A1CA)
 #define G_0602A14C (*(u32 *)0x0602A14C)
 
-extern void FUN_060ABE50(void);
-extern void FUN_06007BE6(u32);
-extern void FUN_060AC868(u32);
-extern void FUN_060ACBCC(u32, u32);
-extern void FUN_060AAD90(u32);
-extern void FUN_060AADB4(u32);
-extern void FUN_060AB2E8(u32);
-extern void FUN_060AB330(u32);
-extern u32 FUN_0602A1CA(u32, u32);
-extern u32 FUN_0602A14C(u32, u32);
+extern void FUN_060abe50(void);
+extern void FUN_06007be6(u32);
+extern void FUN_060ac868(u32);
+extern void FUN_060acbcc(u32, u32);
+extern void FUN_060aad90(u32);
+extern void FUN_060aadb4(u32);
+extern void FUN_060ab2e8(u32);
+extern void FUN_060ab330(u32);
+extern u32 FUN_0602a1ca(u32, u32);
+extern u32 FUN_0602a14c(u32, u32);
 
 void FUN_06038344(void)
 {
@@ -61,9 +61,9 @@ void FUN_06038344(void)
         template_a = stack_buf;
     }
 
-    FUN_060ABE50();
+    FUN_060abe50();
 
-    FUN_06007BE6(1);
+    FUN_06007be6(1);
 
     /* Read timer register, apply mask, store result */
     reg_val = *(u16 *)0x25F80000;
@@ -72,26 +72,26 @@ void FUN_06038344(void)
     *(u16 *)0x25F80000 = (u16)reg_val;
     *(u16 *)0x060C262C = (u16)reg_val;
 
-    FUN_060AC868(0);
+    FUN_060ac868(0);
 
     /* Load two constants and call init */
     tmp = 0x0004;
     result = 0xFFFF;
-    FUN_060ACBCC(tmp, result);
+    FUN_060acbcc(tmp, result);
 
-    FUN_060AAD90(0);
+    FUN_060aad90(0);
 
     /* Initialize channel A state */
     one = 1;
     zero = 0;
     channel_a = (u32 *)0x060A14D0;
     *(u8 *)(channel_a + 8) = (u8)one;
-    FUN_060AADB4(one);
+    FUN_060aadb4(one);
     *(u8 *)(channel_a + 9) = (u8)one;
 
     /* Initialize channel A descriptor at 0x060A14E0 */
     channel_a = (u32 *)0x060A14E0;
-    FUN_060AB2E8(0);
+    FUN_060ab2e8(0);
     *(u8 *)channel_a = (u8)one;
     *(u8 *)(channel_a + 1) = (u8)zero;
     *(u8 *)(channel_a + 2) = (u8)zero;
@@ -108,8 +108,8 @@ void FUN_06038344(void)
     /* Initialize channel B descriptor at 0x060A152C */
     channel_b = (u32 *)0x060A152C;
     *(u16 *)(channel_b + 10) = (u16)zero;
-    FUN_060AB330(4);
-    FUN_060AB2E8(0);
+    FUN_060ab330(4);
+    FUN_060ab2e8(0);
     *(u8 *)channel_b = (u8)one;
     *(u8 *)(channel_b + 1) = (u8)zero;
     *(u8 *)(channel_b + 2) = (u8)zero;
@@ -123,7 +123,7 @@ void FUN_06038344(void)
     *(u32 *)(channel_b + 20) = 0x25E18000;
     *(u32 *)(channel_b + 24) = 0x25E1C000;
     *(u16 *)(channel_b + 10) = (u16)zero;
-    FUN_060AB330(8);
+    FUN_060ab330(8);
 
     /* Initialize SMI control block at 0x060C2654 */
     smi_base = (u32 *)0x060C2654;
@@ -160,10 +160,10 @@ void FUN_06038344(void)
     *(u32 *)(smi_regs + 60) = zero;
 
     /* Call cleanup/registration functions */
-    FUN_0602A1CA(zero, zero);
-    FUN_0602A1CA(one, zero);
-    FUN_0602A1CA(2, zero);
-    FUN_0602A14C(3, zero);
-    result = FUN_0602A14C(zero, zero);
-    FUN_0602A14C(one, zero);
+    FUN_0602a1ca(zero, zero);
+    FUN_0602a1ca(one, zero);
+    FUN_0602a1ca(2, zero);
+    FUN_0602a14c(3, zero);
+    result = FUN_0602a14c(zero, zero);
+    FUN_0602a14c(one, zero);
 }

@@ -16,7 +16,7 @@ void FUN_0603bb84(u16 item_index)
 {
     u32 table_base;
     u32 entry_addr;
-    u16 *local_buf;
+    u16 local_buf[32];
     u16 *entry_ptr;
     u16 field_value;
     u16 scaled_index;
@@ -28,7 +28,6 @@ void FUN_0603bb84(u16 item_index)
     table_base = G_060A9444;
     entry_addr = table_base + (item_index << 2);
 
-    local_buf = (u16 *)0;
     local_buf[0] = (u16)G_060A9444;
     local_buf[1] = (u16)G_060A9448;
     local_buf[2] = item_index;

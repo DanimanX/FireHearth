@@ -7,13 +7,15 @@
  */
 OUTPUT_FORMAT("elf32-sh", "elf32-sh", "elf32-sh")
 OUTPUT_ARCH(sh)
-ENTRY(_start)
+/* SH-2 ELF prefixes C symbols with '_', so C `_start` is ELF `__start`. */
+ENTRY(__start)
 
 SECTIONS
 {
     . = 0x06004000;
 
     .text : {
+        *FUN_06004000.o(.text*)
         *(.text._start)
         *(.text*)
     }
