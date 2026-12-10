@@ -20,6 +20,7 @@ extern u32 FUN_0600613c(void);
 extern u32 FUN_06006144(void);
 extern u32 FUN_06030e6e(void);
 extern u32 FUN_06030e7e(void);
+extern void FUN_06030e88(void);
 extern void FUN_0603a4e8(void);
 extern void FUN_0603a2d4(void);
 extern void FUN_0603992c(void);

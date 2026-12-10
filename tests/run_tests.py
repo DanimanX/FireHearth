@@ -782,5 +782,143 @@ class TestVerifyPoolMatch(unittest.TestCase):
                                        0x06004000, text[2:]))
 
 
+class TestGoldenVectors(unittest.TestCase):
+    """Golden-vector behavioral tests for pure MATCHING decompiled functions.
+
+    Compiles selected pure C functions from src/ natively with the host C
+    compiler (using a 32-bit-width sh2.h shim) and verifies input/output
+    vectors with zero game data required.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        cls.cc = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+
+    def _run_harness(self, sources: list[str], driver_c: str) -> None:
+        if not self.cc:
+            self.skipTest("no host C compiler available")
+        with tempfile.TemporaryDirectory() as tmp:
+            # 32-bit-width sh2.h shim so u32/s32 match SH-2 ILP32 layout on LP64 hosts.
+            with open(os.path.join(tmp, "sh2.h"), "w") as f:
+                f.write(
+                    "#ifndef FIREHEARTH_SH2_H\n"
+                    "#define FIREHEARTH_SH2_H\n"
+                    "#include <stdint.h>\n"
+                    "typedef uint8_t  u8;\n"
+                    "typedef uint16_t u16;\n"
+                    "typedef uint32_t u32;\n"
+                    "typedef int8_t   s8;\n"
+                    "typedef int16_t  s16;\n"
+                    "typedef int32_t  s32;\n"
+                    "typedef uint64_t u64;\n"
+                    "typedef int64_t  s64;\n"
+                    "typedef u8  vu8;\n"
+                    "typedef u16 vu16;\n"
+                    "typedef u32 vu32;\n"
+                    "#endif\n"
+                )
+            driver = os.path.join(tmp, "driver.c")
+            with open(driver, "w") as f:
+                f.write(driver_c)
+            exe = os.path.join(tmp, "test_bin")
+            cmd = [self.cc, "-std=c99", "-I", tmp, "-w", driver,
+                   *[os.path.join(ROOT, s) for s in sources], "-o", exe]
+            comp = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(comp.returncode, 0, comp.stderr)
+            run = subprocess.run([exe], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def test_opposite_direction_lookup_0600d19e(self):
+        driver = """
+        #include <assert.h>
+        #include "sh2.h"
+        extern s32 FUN_0600d19e(s8 dir);
+        int main(void) {
+            const s32 expected[8] = { 1, 0, 3, 2, 7, 6, 5, 4 };
+            for (s8 d = 0; d < 8; d++) {
+                s32 opp = FUN_0600d19e(d);
+                assert(opp == expected[d]);
+                assert(FUN_0600d19e((s8)opp) == d);
+            }
+            return 0;
+        }
+        """
+        self._run_harness(["src/core/batch_32/FUN_0600d19e.c"], driver)
+
+    def test_2d_euler_physics_step_0600f81c_and_0600f82e(self):
+        driver = """
+        #include <assert.h>
+        #include "sh2.h"
+        typedef struct {
+            s32 f00, f04, x, y, f10, vx, vy, f1c, ax, ay;
+        } Phys;
+        extern void FUN_0600f81c(u8 *p);
+        extern void FUN_0600f82e(Phys *p);
+        int main(void) {
+            Phys p = { 0, 0, 100, -50, 0, 10, -5, 0, 2, -3 };
+            FUN_0600f81c((u8 *)&p);
+            assert(p.x == 110 && p.y == -55);
+            assert(p.vx == 10 && p.vy == -5);
+
+            FUN_0600f82e(&p);
+            assert(p.vx == 12 && p.vy == -8);
+            assert(p.x == 122 && p.y == -63);
+
+            FUN_0600f82e(&p);
+            assert(p.vx == 14 && p.vy == -11);
+            assert(p.x == 136 && p.y == -74);
+            return 0;
+        }
+        """
+        self._run_harness(["src/core/tu/tu_0600f802.c"], driver)
+
+    def test_object_field_helpers_060bb394_060bab54_0600cb8a(self):
+        driver = """
+        #include <assert.h>
+        #include <string.h>
+        #include "sh2.h"
+        typedef struct { u32 f00, f04, f08, f0c, f10, f14; } ObjSwap;
+        typedef struct { u8 pad[93]; s8 f5d; } SubFlag;
+        typedef struct { u8 pad[108]; SubFlag *f6c; } ObjFlag;
+        extern void FUN_060bb394(u32 *p, u32 a, u32 b, u32 c);
+        extern u32  FUN_060bab54(ObjSwap *o, u32 value);
+        extern s32  FUN_0600cb8a(ObjFlag *o);
+        int main(void) {
+            u32 buf[16];
+            memset(buf, 0xAA, sizeof(buf));
+            FUN_060bb394(buf, 0x11111111u, 0x22222222u, 0x33333333u);
+            assert(buf[0] == 0x11111111u);
+            assert(buf[1] == 0x22222222u);
+            assert(buf[2] == 0u);
+            assert(buf[11] == 0x33333333u);
+            assert(buf[3] == 0xAAAAAAAAu);
+
+            ObjSwap sw = { 0, 0, 0, 0, 0, 0x12345678u };
+            assert(FUN_060bab54(&sw, 0xCAFEBABEu) == 0x12345678u);
+            assert(sw.f14 == 0xCAFEBABEu);
+
+            ObjFlag fl;
+            SubFlag sub;
+            memset(&fl, 0, sizeof(fl));
+            memset(&sub, 0, sizeof(sub));
+            assert(FUN_0600cb8a(&fl) == 0);
+            fl.f6c = &sub;
+            sub.f5d = 0x00;
+            assert(FUN_0600cb8a(&fl) == 0);
+            sub.f5d = 0x55;
+            assert(FUN_0600cb8a(&fl) == 1);
+            sub.f5d = (s8)0xFE;
+            assert(FUN_0600cb8a(&fl) == 0);
+            return 0;
+        }
+        """
+        self._run_harness([
+            "src/core/batch_03/FUN_060bb394.c",
+            "src/core/batch_01/FUN_060bab54.c",
+            "src/core/batch_06/FUN_0600cb8a.c",
+        ], driver)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

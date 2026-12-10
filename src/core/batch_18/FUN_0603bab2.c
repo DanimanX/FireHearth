@@ -28,18 +28,21 @@ extern void FUN_0603d6d8(u32 a, u32 b, u32 c);
 
 void FUN_0603bab2(u16 index)
 {
-    u32 t[6];
+    union {
+        u32 w[6];
+        u16 h[12];
+    } t;
     u16 *rec;
     u32 code;
 
-    t[0] = TBL_060A93E4_AT(0);
-    t[1] = TBL_060A93E4_AT(4);
-    t[2] = TBL_060A93E4_AT(8);
-    t[3] = TBL_060A93E4_AT(12);
-    t[4] = TBL_060A93E4_AT(16);
-    t[5] = TBL_060A93E4_AT(20);
+    t.w[0] = TBL_060A93E4_AT(0);
+    t.w[1] = TBL_060A93E4_AT(4);
+    t.w[2] = TBL_060A93E4_AT(8);
+    t.w[3] = TBL_060A93E4_AT(12);
+    t.w[4] = TBL_060A93E4_AT(16);
+    t.w[5] = TBL_060A93E4_AT(20);
 
-    rec = (u16 *)(t + (u32)index);          /* r5 = sp+4 + idx*4 */
+    rec = &t.h[(u32)index << 1];            /* r5 = sp+4 + idx*4 */
 
     FUN_0603bdbc(rec[0], rec[1], 26);       /* mov #26,r6 */
 

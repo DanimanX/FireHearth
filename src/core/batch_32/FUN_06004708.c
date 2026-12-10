@@ -28,6 +28,9 @@
 #define CALL_BIOS_06000304 (*(void (**)(u32, u32, u32))0x06000304)
 #define CALL_BIOS_06000300 (*(void (**)(u32, u32, u32))0x06000300)
 
+extern u32 __sts_sr(void);
+extern void __ldc_sr(u32 v);
+
 void FUN_06004708(u32 *param1, u32 *param2)
 {
     u32 *work_ram_base = (u32 *)0x060A6CE8;

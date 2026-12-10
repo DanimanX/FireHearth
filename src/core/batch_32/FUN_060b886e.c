@@ -2,6 +2,8 @@
 // @func 0x060B886E DECOMPILED
 #include "sh2.h"
 
+extern u32 get_sr(void);
+extern void set_sr(u32 v);
 extern void FUN_060bf65c(void);
 extern void FUN_060b99d4(void);
 

@@ -20,16 +20,18 @@
  * `rts` delay slot (`add #44,r15`). */
 void FUN_06038e1c(void)
 {
-    u32 buf[11];
-    u8 *entry;
+    union {
+        u32 w[11];
+        u16 h[22];
+    } buf;
+    u16 *entry;
     u32 i;
 
     for (i = 0; i < 11; i++)
-        buf[i] = *(volatile u32 *)(0x060A8FEC + i * 4);
+        buf.w[i] = *(volatile u32 *)(0x060A8FEC + i * 4);
 
-    entry = (u8 *)buf + (u32)G_060A4930 * 4;
+    entry = &buf.h[(u32)G_060A4930 * 2];
 
-    *(volatile u16 *)0x060A47DA = (u16)(s32)(s16)*(volatile u16 *)entry;
-    *(volatile u16 *)0x060A47DC =
-        (u16)(s32)(s16)*(volatile u16 *)(entry + 2);
+    *(volatile u16 *)0x060A47DA = (u16)(s32)(s16)entry[0];
+    *(volatile u16 *)0x060A47DC = (u16)(s32)(s16)entry[1];
 }

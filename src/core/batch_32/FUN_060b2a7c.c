@@ -6,6 +6,8 @@
 #define SR_MASK       (*(u16 *)0x060B2B26)
 #define SR_VALUE      (*(u16 *)0x060B2B28)
 
+extern u32 read_sr(void);
+extern void write_sr(u32 v);
 extern u32 FUN_060b2ddc(void);
 extern u32 FUN_060b2e3a(void);
 extern u32 FUN_060b391e(void);

@@ -23,6 +23,7 @@ void FUN_06030cec(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5)
     param_width = (s16)arg0;
     param_height = (s16)arg5;
 
+    rounded_width = param_width;
     if (param_width >= 0) {
         rounded_width = (param_width + 3) >> 2;
         rounded_width = rounded_width >> 1;
@@ -37,6 +38,7 @@ void FUN_06030cec(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5)
         rounded_height = rounded_height >> 1;
     }
 
+    loop_counter = 0;
     loop_limit = rounded_width;
     row_offset = 0;
     while (loop_counter < loop_limit) {

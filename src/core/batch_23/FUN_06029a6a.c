@@ -28,17 +28,20 @@
 
 void FUN_06029a6a(s16 a, s16 b, u16 c, u16 *p)
 {
-    u32 tmp[2];
+    union {
+        u32 w[2];
+        u16 h[4];
+    } tmp;
     u16 *dst;
     u16 mask;
     u32 shift;
 
-    tmp[0] = G_060A7DB4;
-    tmp[1] = G_060A7DB8;
+    tmp.w[0] = G_060A7DB4;
+    tmp.w[1] = G_060A7DB8;
 
     dst = (u16 *)((u8 *)p + (s32)(a + (b > 3 ? 0 : 1)) * 2);
 
-    mask = ((u16 *)tmp)[b & 3];
+    mask = tmp.h[b & 3];
     shift = (u32)(b & 3) * 4;
 
     *dst = (u16)((*dst & mask) | (u16)((u32)c << shift));

@@ -2,6 +2,8 @@
 // @func 0x060B30A0 DECOMPILED
 #include "sh2.h"
 
+extern u32 get_sr(void);
+extern void set_sr(u32 v);
 extern u32 FUN_060b391e(void);
 
 #define G_060B312A (*(u16 *)0x060B312A)

@@ -25,7 +25,7 @@ void FUN_06017ed0(u32 *entity)
     s16 table_index;
     s16 two;
     s8 *table_base;
-    s8 *counter_ptr;
+    u16 *counter_ptr;
     s16 temp;
     s8 byte_val;
     s8 byte_val2;

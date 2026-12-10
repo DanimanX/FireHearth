@@ -14,8 +14,8 @@ extern u32 FUN_0600c560(u32);
 s32 FUN_06045d94(u32 *obj, u8 flag, u32 field28, u32 field32, u32 field36)
 {
     u32 *stack_base;
-    u32 *saved_fields;
-    u32 *backup_fields;
+    u32 saved_fields[3];
+    u32 backup_fields[3];
     u32 table_base;
     u32 table_index;
     u32 table_entry;

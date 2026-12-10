@@ -98,6 +98,7 @@ void FUN_060198d4(void)
 
     /* Process region B */
     region_b_offset = 0;
+    region_b_end = 0;
     region_b_start = (s32)((u32 *)region_b_base)[4];
     region_b_size = region_b_end - region_b_start;
 

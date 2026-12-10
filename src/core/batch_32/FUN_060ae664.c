@@ -23,7 +23,7 @@ extern void FUN_060563cc(u32 channel, u16 port, u16 *data);
 void FUN_060ae664(void)
 {
     u32 mask_fffe = G_060AE774;
-    u32 *work_base = (u32 *)G_060AE778;
+    u16 *work_base = (u16 *)G_060AE778;
     u16 *work_ptr = (u16 *)G_060AE77C;
     u16 port1 = G_060AE770;
     void (*send_func)(u32, u16, u16 *) = (void (*)(u32, u16, u16 *))G_060AE780;

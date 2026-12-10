@@ -19,7 +19,8 @@ s32 FUN_060bcb5c(u32 param_r4, u32 param_r5)
     u32 end_addr;
 
     local_0 = param_r4;
-    table_base = 0x60bcb88;
+    local_4 = 0;
+    table_base = *(u16 *)0x060BCB88;
     local_12 = param_r5;
 
     status = FUN_060b2284(&local_8, &local_12);

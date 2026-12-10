@@ -26,7 +26,7 @@ void FUN_06036864(void)
 {
     u32 *tableBase;
     u32 tableIndex;
-    u32 (*tableFunc)(void);
+    void (*tableFunc)(void);
 
     FUN_06004b74();
 

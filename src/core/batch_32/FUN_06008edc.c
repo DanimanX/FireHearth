@@ -31,8 +31,8 @@
 #define G_060090FC (*(u32 *)0x060090FC)
 #define G_06009100 (*(u32 *)0x06009100)
 
-extern u32 FUN_0605591c(u32 *src, u32 arg1);
-extern u32 FUN_060558e0(u32 *src, u32 arg1);
+extern u32 FUN_0605591c(u8 *src, u32 arg1);
+extern u32 FUN_060558e0(u8 *src, u32 arg1);
 
 void FUN_06008edc(u8 *out_struct, u8 *src_data, u8 *extra_data)
 {
@@ -64,7 +64,7 @@ void FUN_06008edc(u8 *out_struct, u8 *src_data, u8 *extra_data)
     shifted = (u32)(*(u16 *)(src_data + 4)) << 16;
     *(u32 *)(out_struct + 32) = shifted;
 
-    ptr = out_struct + G_06008FD0;
+    ptr = (u32 *)(out_struct + G_06008FD0);
     *(u16 *)ptr = *(u16 *)(src_data + 10);
 
     *(u32 *)(out_struct + G_06008FD2) = (u32)src_data;

@@ -27,7 +27,7 @@ void FUN_0603fc0e(void)
     u16 *out_ptr;
     u16 val;
     u8 *tbl;
-    u8 *p;
+    u16 *p;
     u16 *q;
     s32 n;
 

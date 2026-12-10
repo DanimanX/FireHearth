@@ -47,6 +47,7 @@ void FUN_060b8586(u32 *base)
     temp = (u32)(G_060B865A + base + G_060B864C);
     *ptr3 = temp;
 
+    loop_count = 0;
     loop_index = 0;
 
     do {
