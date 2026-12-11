@@ -8,32 +8,32 @@ extern s32  FUN_060b7878(u32 n, u32 dst);
 /* @func 0x060B2564 DECOMPILED */
 s32 FUN_060b2564(u32 a)
 {
-    u8 pkt[8];
-    u32 resp[2];
+    struct { u8 b[8]; } pkt;
+    struct { u32 f0; u32 f1; } resp;
     s32 r;
 
-    FUN_060b7a48(pkt);
-    pkt[0] = 2;
+    FUN_060b7a48(&pkt);
+    pkt.b[0] = 2;
 
-    r = FUN_060b7a5a(0, pkt, resp);
+    r = FUN_060b7a5a(0, &pkt, &resp);
     if (r != 0)
         return r;
 
-    return FUN_060b7878(resp[0] & 0x00FFFFFFu, a);
+    return FUN_060b7878(resp.f0 & 0x00FFFFFFu, a);
 }
 
 /* @func 0x060B25BC DECOMPILED */
 u32 FUN_060b25bc(u32 a, u32 *out)
 {
-    u8 pkt[8];
-    u32 area[2];
+    struct { u8 b[8]; } pkt;
+    struct { u32 f0; u32 f1; } area;
     u32 r;
 
-    FUN_060b7a48(pkt);
-    pkt[0] = 3;
-    pkt[1] = (u8)a;
+    FUN_060b7a48(&pkt);
+    pkt.b[0] = 3;
+    pkt.b[1] = (u8)a;
 
-    r = (u32)FUN_060b7a5a(0, pkt, area);
-    *out = area[1];
+    r = (u32)FUN_060b7a5a(0, &pkt, &area);
+    *out = area.f1;
     return r;
 }
