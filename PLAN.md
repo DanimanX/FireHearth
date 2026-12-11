@@ -207,8 +207,8 @@ multi-function TUs and every PC-relative literal-pool reference).
   `MATCHING` functions natively with zero game data required.)*
 
 **Measured verdict distribution over all 1 285 functions (Hitachi SHC 5.0r32, 2026-12-10):**
-116 `MATCHING` (byte-identical, 2 854 B) · 98 `CLOSE` (same operations, different
-register numbering) · 786 `PARTIAL` · 282 `DIFFERS` (needs review) ·
+116 `MATCHING` (byte-identical, 2 854 B) · 99 `CLOSE` (same operations, different
+register numbering) · 795 `PARTIAL` · 272 `DIFFERS` (needs review) ·
 3 `STUB`. **Zero `ERROR`** (also **0 `ERROR`** across all 1 285 functions under
 `sh-elf-gcc 13`).
 
@@ -248,7 +248,7 @@ README coverage block is generated directly from `work/verify_shc.json`.
    per function) to 14/87, and on the best-covered units the displacement
    becomes retail's exact value (`0x060B21E0`: `@(0x4,pc)` -> `@(0x18,pc)`).
    First 100% byte-exact multi-function TUs achieved (`src/core/tu/tu_060b21e0.c`
-   and `src/core/tu/tu_0602c6f4.c`), with 184 multi-function TUs now grouped
+   and `src/core/tu/tu_0602c6f4.c`), with 201 multi-function TUs now grouped
    under `src/core/tu/`. Remaining work is body accuracy on the remaining units,
    not layout.
 3. ~~**`elfcnv.exe` coverage**~~ — **solved 2026-12-08.** `LNK.EXE` was tried

@@ -1,11 +1,13 @@
-/* ROM 0x06031220 */
-// @func 0x06031220 DECOMPILED
+/* Translation unit tu_06031220 (0x06031220..0x060315E0) */
 #include "sh2.h"
 
 extern s32 FUN_060315e0(s32 err, s32 op);
 
 typedef u32 (*bup_set_date_fn)(void *date);
 typedef s32 (*bup_write_fn)(u32 device, void *dir, u32 data, u8 mode);
+typedef s32 (*bup_read_fn)(u32 device, u32 *param1, u32 *param2);
+typedef s32 (*bup_stat_fn)(u32 device, u32 *param);
+typedef s32 (*bup_dir_fn)(u32 device, u32 a0, u32 a1, u32 *buf);
 
 #define G_RTC_PTR    (*(volatile u8 * volatile *)0x060C0C80)
 #define G_BUP_TBL    (*(u32 * volatile *)0x06000354)
@@ -29,6 +31,7 @@ struct bup_dir_t {
     u32 datasize;
 };
 
+/* @func 0x06031220 DECOMPILED */
 s32 FUN_06031220(const u8 *filename, const u8 *comment, u32 data_ptr, u32 data_size, u8 mode)
 {
     struct bup_date_t dt;
@@ -120,4 +123,103 @@ s32 FUN_06031220(const u8 *filename, const u8 *comment, u32 data_ptr, u32 data_s
     }
 
     return res;
+}
+
+/* @func 0x060313BE DECOMPILED */
+s32 FUN_060313be(u32 *param1, u32 *param2)
+{
+    s32 err;
+    s32 res;
+    s32 retry;
+    bup_read_fn read_fn;
+
+    while ((SMPC_SF & 1) == 1) {
+    }
+    SMPC_SF = 1;
+    SMPC_COMREG = 26;
+    while ((SMPC_SF & 1) != 0) {
+    }
+
+    for (retry = 0; retry < 5; retry++) {
+        read_fn = (bup_read_fn)G_BUP_TBL[5];
+        err = read_fn(G_BUP_DEV, param1, param2);
+        if (err == 0) {
+            while ((SMPC_SF & 1) == 1) {
+            }
+            SMPC_SF = 1;
+            SMPC_COMREG = 25;
+            while ((SMPC_SF & 1) != 0) {
+            }
+            return (s32)G_BUP_DEV;
+        }
+        res = FUN_060315e0(err, 1);
+        if (res != -7) {
+            break;
+        }
+    }
+
+    while ((SMPC_SF & 1) == 1) {
+    }
+    SMPC_SF = 1;
+    SMPC_COMREG = 25;
+    while ((SMPC_SF & 1) != 0) {
+    }
+
+    return res;
+}
+
+/* @func 0x06031462 DECOMPILED */
+s32 FUN_06031462(u32 *param)
+{
+    s32 err;
+    s32 res;
+    s32 attempt_count;
+    bup_stat_fn stat_fn;
+
+    while ((SMPC_SF & 1) == 1) {
+    }
+    SMPC_SF = 1;
+    SMPC_COMREG = 26;
+    while ((SMPC_SF & 1) != 0) {
+    }
+
+    for (attempt_count = 0; attempt_count < 5; attempt_count++) {
+        stat_fn = (bup_stat_fn)G_BUP_TBL[6];
+        err = stat_fn(G_BUP_DEV, param);
+        if (err == 0) {
+            while ((SMPC_SF & 1) == 1) {
+            }
+            SMPC_SF = 1;
+            SMPC_COMREG = 25;
+            while ((SMPC_SF & 1) != 0) {
+            }
+            return (s32)G_BUP_DEV;
+        }
+        res = FUN_060315e0(err, 3);
+        if (res != -9) {
+            break;
+        }
+    }
+
+    while ((SMPC_SF & 1) == 1) {
+    }
+    SMPC_SF = 1;
+    SMPC_COMREG = 25;
+    while ((SMPC_SF & 1) != 0) {
+    }
+
+    return res;
+}
+
+/* @func 0x06031502 DECOMPILED */
+s32 FUN_06031502(u32 a0)
+{
+    u32 frame[9];
+    bup_dir_fn fn = (bup_dir_fn)G_BUP_TBL[7];
+    s32 v = fn(G_BUP_DEV, a0, 1, frame);
+
+    if (v < 0) {
+        return -v;
+    }
+    return v;
 }
