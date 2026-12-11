@@ -118,8 +118,8 @@ typedef struct ObjBody_060086e0 {
 #define G_060A1368 ((u8 *)0x060A1368)
 #define G_060A1432 (*(volatile u16 *)0x060A1432)
 #define G_060A1444 (*(volatile u16 *)0x060A1444)
-#define G_060A1448 (*(u32 *)0x060A1448)
-#define G_060A144C (*(u32 *)0x060A144C)
+#define G_060A1448 (*(volatile u32 *)0x060A1448)
+#define G_060A144C (*(volatile u32 *)0x060A144C)
 #define G_060A1453 (*(volatile u8 *)0x060A1453)
 #define G_060A1454 (*(volatile u8 *)0x060A1454)
 #define G_060A1455 (*(volatile u8 *)0x060A1455)
@@ -159,7 +159,7 @@ u32 FUN_06007fa2(u8 *a, s32 b)
 void FUN_06007ffc(Node_06007f6c *p)
 {
     *(volatile u32 *)&p->unk48 = 0;
-    ((void (*)(u8 *))0x06005410)((u8 *)p);
+    FUN_06005410((u8 *)p);
 }
 
 /* ROM 0x06008008 */

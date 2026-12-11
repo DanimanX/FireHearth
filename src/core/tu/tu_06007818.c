@@ -146,7 +146,9 @@ void FUN_06007a80(s32 start, s32 end, u16 val)
 {
     s32 i;
 
-    for (i = start << 4; i < (end << 4); i++) {
+    start <<= 4;
+    end <<= 4;
+    for (i = start; i < end; i++) {
         G_0608F0A8[i] = val;
     }
     G_0608F0A4 = 1;
@@ -167,12 +169,13 @@ void FUN_06007aa6(void)
 // @func 0x06007AC8 DECOMPILED
 void FUN_06007ac8(s32 off, s32 count, u16 *src)
 {
+    u16 *s = src;
     u16 *dst = G_0608F0A8 + off;
 
     while (count-- != 0) {
-        *dst++ = *src++;
+        *dst++ = *s++;
     }
-    G_0608F0A6 = 1;
+    *(volatile u16 *)0x0608F0A6 = 1;
 }
 
 /* ROM 0x06007AE8 */
@@ -220,14 +223,16 @@ void FUN_06007ae8(u32 start_idx, u32 count, u16 *src)
 // @func 0x06007BA2 DECOMPILED
 u16 *FUN_06007ba2(s32 idx)
 {
-    return G_0608F0A8 + idx;
+    u32 a = (u32)idx << 1;
+
+    return (u16 *)(a + 0x0608F0A8U);
 }
 
 /* ROM 0x06007BAC */
 // @func 0x06007BAC DECOMPILED
 void FUN_06007bac(void)
 {
-    G_0608F0A6 = 1;
+    *(volatile u16 *)0x0608F0A6 = 1;
 }
 
 /* ROM 0x06007BB4 */
@@ -244,9 +249,9 @@ s16 FUN_06007bb4(s16 val)
 // @func 0x06007BBC DECOMPILED
 void FUN_06007bbc(void)
 {
-    if (*(volatile u16 *)0x0608F0A4 != 0 && *(volatile u16 *)0x0608F0A6 != 0) {
-        FUN_060a9b60(0x25F00000U, 0x0608F0A8U, 0x0800U);
-        *(volatile u16 *)0x0608F0A6 = 0;
+    if (G_0608F0A4 && G_0608F0A6) {
+        FUN_060a9b60(0x25F00000U, (u32)G_0608F0A8, 0x0800U);
+        G_0608F0A6 = 0;
     }
 }
 

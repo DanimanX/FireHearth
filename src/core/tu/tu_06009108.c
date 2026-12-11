@@ -184,8 +184,9 @@ void FUN_06009136(void)
 
     goto check;
     do {
-        if (node->colors != 0) {
-            thunk_thunk_FUN_06006706(node->colors);
+        ObjColorEntry *colors = node->colors;
+        if (colors != 0) {
+            thunk_thunk_FUN_06006706(colors);
         }
         node = node->next;
     check: ;
@@ -870,7 +871,7 @@ u32 FUN_06009d4e(Entity *ctx)
         break;
     case 1:
         ptr = ctx->attacker;
-        if (ptr->state & 7) {
+        if (7 & ptr->state) {
             ctx->blink_timer = 60;
             ctx->blink_state++;
             result = 1;
@@ -881,7 +882,11 @@ u32 FUN_06009d4e(Entity *ctx)
         break;
     case 2:
         if (--ctx->blink_timer > 0) {
-            ctx->field_86 = (G_060A1448 & 2) ? (s8)-81 : ctx->field_87;
+            if (G_060A1448 & 2) {
+                ctx->field_86 = (s8)-81;
+            } else {
+                ctx->field_86 = ctx->field_87;
+            }
             result = 1;
         } else {
             ctx->field_86 = ctx->field_87;
