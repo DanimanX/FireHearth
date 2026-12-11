@@ -5,110 +5,114 @@ extern s32 FUN_060b7c68(u32 error_code);
 extern s32 FUN_060b818c(u32 *arg);
 extern s32 FUN_060b8664(u32 *arg);
 
-#define G_060B8A20 (*(u16 *)0x060B8A20)
-#define G_060B8A22 (*(u16 *)0x060B8A22)
-#define G_060B8AA4 (*(u16 *)0x060B8AA4)
-#define G_060B8AA6 (*(u16 *)0x060B8AA6)
-#define G_060B8B16 (*(u16 *)0x060B8B16)
-#define G_060B8B18 (*(u16 *)0x060B8B18)
-#define G_060B8B1A (*(u16 *)0x060B8B1A)
-#define G_060B8B1C (*(u16 *)0x060B8B1C)
-#define G_060B8B1E (*(u16 *)0x060B8B1E)
-#define G_060B8B20 (*(u16 *)0x060B8B20)
-#define G_060B8B22 (*(u16 *)0x060B8B22)
-#define G_060B8B24 (*(u32 *)0x060B8B24)
+#define G_060C4754 (*(u32 *)0x060C4754)
 
-#define G_TBL_FLAGS ((volatile u32 *)0x060C567C)
-#define G_FLAG_MASK (*(volatile u32 *)0x060C556C)
-#define G_TBL_RECS  ((volatile u32 *)0x060C4758)
+#define G_TBL_FLAGS ((u32 *)0x060C567C)
+#define G_FLAG_MASK (*(u32 *)0x060C556C)
+#define G_TBL_RECS  ((u32 *)0x060C4758)
+
+typedef struct {
+    u8 pad0[0x25];
+    u8 f25;
+    u8 f26;
+    u8 pad27[0x11];
+    u32 f38;
+} SData_060b89e0;
+
+typedef struct {
+    u32 f00;
+    u32 f04;
+    u8 pad08[0x64];
+    u32 f6c;
+    u8 pad70[0x08];
+    u32 f78;
+    u32 f7c;
+    u32 f80;
+    u32 f84;
+    u32 f88;
+    u32 f8c;
+    u32 f90;
+    u32 f94;
+    u32 f98;
+    u8 pad9c[0x44];
+    u32 fe0;
+} SSub_060b89e0;
+
+typedef struct {
+    u8 pad0[0x1c];
+    u32 f1c;
+    u32 f20;
+    u32 f24;
+    u32 f28;
+    u32 f2c;
+    u32 f30;
+    SSub_060b89e0 sub;
+    u8 pad118[0x28];
+    SData_060b89e0 *data;
+} SOuter_060b89e0;
 
 /* ROM 0x060B89E0 */
 // @func 0x060B89E0 DECOMPILED
-s32 FUN_060b89e0(u32 *param5, u32 **param4)
+s32 FUN_060b89e0(SOuter_060b89e0 **arg1, SOuter_060b89e0 **arg2)
 {
-    u32 *source_struct;
-    u32 *dest_struct;
-    u32 *dest_sub;
-    u32 *source_sub;
-    u32 *source_data;
-    u32 *dest_data;
-    u32 *high_work_ram;
+    SOuter_060b89e0 *source_struct;
+    SOuter_060b89e0 *dest_struct;
+    SSub_060b89e0 *dest_sub;
+    SSub_060b89e0 *source_sub;
+    SData_060b89e0 *source_data;
+    SData_060b89e0 *dest_data;
     s32 (*error_handler)(u32);
-    s32 result;
 
-    error_handler = (s32 (*)(u32))0x060B7C68;
+    error_handler = FUN_060b7c68;
 
-    source_struct = *param4;
-    source_data = (u32 *)*(u32 *)((u32)source_struct + G_060B8A20);
-    source_sub = source_struct + 52;
+    source_struct = *arg1;
+    source_data = source_struct->data;
+    source_sub = &source_struct->sub;
 
-    dest_struct = (u32 *)*param5;
-    dest_data = (u32 *)*(u32 *)((u32)dest_struct + G_060B8A20);
-    dest_sub = dest_struct + 52;
+    dest_struct = *arg2;
+    dest_data = dest_struct->data;
+    dest_sub = &dest_struct->sub;
 
-    if (*(u32 *)((u32)dest_sub + 4) == 0) {
-        error_handler(G_060B8A22);
+    if (dest_sub->f04 != 0) {
+        error_handler(0x0601);
         return -1;
     }
 
-    dest_sub = dest_sub + 104;
-
-    FUN_060b818c(param5);
-    FUN_060b8664(param5);
-
-    if (*(u32 *)((u32)dest_sub + 108) != 0) {
+    FUN_060b818c((u32 *)arg2);
+    if (FUN_060b8664((u32 *)arg2) != 0) {
         return -1;
     }
 
-    if (*(u32 *)((u32)source_sub + 28) != *(u32 *)((u32)dest_sub + 28)) {
-        error_handler(G_060B8AA4);
+    if (dest_sub->f6c == 0) {
         return -1;
     }
 
-    if (*(u32 *)((u32)source_sub + 32) != *(u32 *)((u32)dest_sub + 32)) {
-        error_handler(G_060B8AA4);
+    if (source_struct->f1c != dest_struct->f1c ||
+        source_struct->f20 != dest_struct->f20 ||
+        source_struct->f24 != dest_struct->f24 ||
+        (u32)source_data->f25 != (u32)dest_data->f25 ||
+        (u32)source_data->f26 != (u32)dest_data->f26 ||
+        source_sub->f7c != dest_sub->f7c) {
+        error_handler(0x0602);
         return -1;
     }
 
-    if (*(u32 *)((u32)source_sub + 36) != *(u32 *)((u32)dest_sub + 36)) {
-        error_handler(G_060B8AA4);
+    if (source_data->f38 != dest_data->f38) {
+        error_handler(0x0603);
         return -1;
     }
 
-    if (*(u8 *)((u32)source_data + 37) != *(u8 *)((u32)dest_data + 37)) {
-        error_handler(G_060B8AA4);
-        return -1;
-    }
-
-    if (*(u8 *)((u32)source_data + 38) != *(u8 *)((u32)dest_data + 38)) {
-        error_handler(G_060B8AA4);
-        return -1;
-    }
-
-    if (*(u32 *)((u32)source_sub + 124) != *(u32 *)((u32)dest_sub + 124)) {
-        error_handler(G_060B8AA4);
-        return -1;
-    }
-
-    if (*(u32 *)((u32)source_data + 56) != *(u32 *)((u32)dest_data + 56)) {
-        error_handler(G_060B8AA6);
-        return -1;
-    }
-
-    *(u32 *)((u32)dest_sub + 40) = *(u32 *)((u32)source_sub + 40);
-    *(u32 *)((u32)dest_sub + 44) = *(u32 *)((u32)source_sub + 44);
-    *(u32 *)((u32)dest_sub + 120) = *(u32 *)((u32)source_sub + 120);
-    *(u32 *)((u32)dest_sub + G_060B8B16) = *(u32 *)((u32)source_sub + G_060B8B16);
-    *(u32 *)((u32)dest_sub + G_060B8B18) = *(u32 *)((u32)source_sub + G_060B8B18);
-    *(u32 *)((u32)dest_sub + G_060B8B1A) = *(u32 *)((u32)dest_sub + G_060B8B16);
-
-    high_work_ram = (u32 *)G_060B8B24;
-    *(u32 *)((u32)dest_sub + G_060B8B1C) = *high_work_ram;
-
-    *(u32 *)((u32)dest_sub + G_060B8B1E) = *(u32 *)((u32)source_sub + G_060B8B1E);
-    *(u32 *)((u32)dest_sub + G_060B8B20) = *(u32 *)((u32)source_sub + G_060B8B20);
-    *(u32 *)((u32)dest_sub + G_060B8B22) = *(u32 *)((u32)source_sub + G_060B8B22);
-    *(u32 *)((u32)dest_sub + 4) = 4;
+    dest_struct->f28 = source_struct->f28;
+    dest_struct->f2c = source_struct->f2c;
+    dest_sub->f78 = source_sub->f78;
+    dest_sub->f88 = source_sub->f88;
+    dest_sub->f90 = source_sub->f90;
+    dest_sub->f8c = dest_sub->f88;
+    dest_sub->fe0 = G_060C4754;
+    dest_sub->f80 = source_sub->f80;
+    dest_sub->f94 = source_sub->f94;
+    dest_sub->f98 = source_sub->f98;
+    dest_sub->f04 = 4;
 
     return 0;
 }
@@ -123,9 +127,7 @@ s32 FUN_060b89e0(u32 *param5, u32 **param4)
  *       0x060B8BE0 -> 0x060C4758. */
 u32 FUN_060b8bae(u32 a)
 {
-    u32 flags = G_TBL_FLAGS[a] & G_FLAG_MASK;
-
-    if (flags == 0)
-        return 0;
-    return (u32)&G_TBL_RECS[a];
+    if ((G_TBL_FLAGS[a] & G_FLAG_MASK) != 0)
+        return (u32)&G_TBL_RECS[a];
+    return 0;
 }

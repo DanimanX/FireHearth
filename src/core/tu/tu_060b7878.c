@@ -16,18 +16,15 @@ s32 FUN_060b7878(s32 n, u16 *dst)
     s32 r;
 
     r = (s32)FUN_060b26dc(0);
-    if (r != 0)
-        return r;
+    if (r == 0) {
+        for (i = 0; i < n; i++)
+            dst[i] = *(volatile u16 *)0x25898000u;
 
-    for (i = 0; i < n; i++)
-        dst[i] = *(volatile u16 *)0x25898000u;
-
-    r = (s32)FUN_060b273c(&v);
-    if (r != 0)
-        return r;
-    if (v != (u32)n)
-        return -7;
-    return 0;
+        r = (s32)FUN_060b273c(&v);
+        if (r == 0 && v != (u32)n)
+            r = -7;
+    }
+    return r;
 }
 
 /* @func 0x060B78DE DECOMPILED */
