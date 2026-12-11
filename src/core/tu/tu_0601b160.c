@@ -22,7 +22,7 @@
  */
 #include "sh2.h"
 
-#define G_0609AC3A (*(volatile s8 *)0x0609AC3A)
+#define G_0609AC3A (*(s8 *)0x0609AC3A)
 #define G_0609AC3B (*(s8 *)0x0609AC3B)
 #define G_0609AC3C (*(s8 *)0x0609AC3C)
 #define G_060A1448 (*(u32 *)0x060A1448)
@@ -41,7 +41,7 @@ typedef struct {
     u8  pad0[0x14];
     u16 f14;        /* +0x14 */
     u8  pad1[0x46];
-    u16 f5c;        /* +0x5C */
+    s16 f5c;        /* +0x5C */
     u8  pad2[0x2C];
     s8  f8a;        /* +0x8A */
     s8  f8b;        /* +0x8B */

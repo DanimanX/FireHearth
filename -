@@ -1,0 +1,15 @@
+{
+  "binary": "/PROCESOS/FireHearth/baserom/usa/1ST_READ.BIN",
+  "checked": 5,
+  "counts": {
+    "PARTIAL": 4,
+    "CLOSE": 1
+  },
+  "verdicts": {
+    "0x0601B160": "PARTIAL",
+    "0x0601B1D6": "PARTIAL",
+    "0x0601B1F8": "CLOSE",
+    "0x0601B20A": "PARTIAL",
+    "0x0601B2F2": "PARTIAL"
+  }
+}

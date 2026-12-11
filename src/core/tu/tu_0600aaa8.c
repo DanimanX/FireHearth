@@ -13,7 +13,8 @@ extern void  FUN_06055f78(void *dst, const void *src, s32 len);
 extern void *FUN_060097d8(s32 arg);
 
 typedef struct {
-    u8   pad00[12];
+    void *f00;
+    u8   pad04[8];
     u8   f0c;
     u8   f0d;
     u8   f0e;
@@ -31,7 +32,8 @@ typedef struct {
     u16  f84;
     u8   f86;
     u8   f87;
-    u8   pad88[56];
+    u8   pad88[52];
+    void *fbc;
     void *fc0;
     u8   padc4[40];
     void *fec;
@@ -83,21 +85,15 @@ void FUN_0600aaa8(Entity_0600aaa8 *param)
 // @func 0x0600AB36 DECOMPILED
 void FUN_0600ab36(Entity_0600aaa8 *src, s32 arg2)
 {
-    Entity_0600aaa8 *s = src;
     Entity_0600aaa8 *ent;
     Obj_0600aaa8    *obj;
-
+    Entity_0600aaa8 *s = src;
     u8   val;
 
     ent = (Entity_0600aaa8 *)FUN_06005308((void *)0x0600A668, 2);
     FUN_06055f78(&ent->f14, &s->f14, 284);
 
-    ent->f0e = 0;
-    ent->f0d = 0;
-    ent->f0c = 0;
-    ent->f11 = 0;
-    ent->f10 = 0;
-    ent->f12 = 0;
+    ent->f0e = ent->f0d = ent->f0c = ent->f11 = ent->f10 = ent->f12 = 0;
 
     obj = (Obj_0600aaa8 *)FUN_060097d8(0);
     ent->f14 = obj->f00;
@@ -113,4 +109,11 @@ void FUN_0600ab36(Entity_0600aaa8 *src, s32 arg2)
     ent->ff0 = (s16)arg2;
 
     FUN_0602c84c(3, 12, 0);
+}
+
+/* ROM 0x0600ABC2 */
+void FUN_0600abc2(Entity_0600aaa8 *param)
+{
+    param->f00 = (void *)0x0600A668;
+    param->ff0 = (s16)*(s8 *)((u8 *)param->fbc + 8);
 }

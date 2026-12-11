@@ -132,12 +132,14 @@ void FUN_0601a564(void)
     u8 *dst;
     s32 row;
     s32 bit;
+    s32 c;
     u8 px;
 
     G_START_IDX = G_CHAR_IDX;
 
-    for (str = G_STR_BUF; *str != 0; str++) {
-        glyph = G_FONT_DATA + (((s32)*str - 32) << 3);
+    str = G_STR_BUF;
+    while ((c = *str) != 0) {
+        glyph = G_FONT_DATA + ((c - 32) << 3);
         dst = tile;
 
         for (row = 8; row > 0; row--) {
@@ -154,6 +156,7 @@ void FUN_0601a564(void)
         }
 
         FUN_060af756(G_CHAR_IDX++, 0, 0x53D0, 8, 8, tile);
+        str++;
     }
 }
 
