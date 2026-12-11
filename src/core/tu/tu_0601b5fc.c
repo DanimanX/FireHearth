@@ -9,12 +9,14 @@
  *                          and moves the mid-function pool at 0x0601B66A to
  *                          function end; case 0, case 2, and unrolled 16-word
  *                          fill loop match retail instruction-for-instruction)
- *   - FUN_0601b6fa  (94B): DECOMPILED (PARTIAL 72% of 47 insns; extern call to
- *                          FUN_0601b7c2 uses jsr @r11 instead of retail's bsr)
- *   - FUN_0601b76c  (18B): DECOMPILED (CLOSE 100%: 9/9 insns identical; only
+ *   - FUN_0601b6fa  (94B): DECOMPILED (PARTIAL 92% of 47 insns; extern call to
+ *                          FUN_0601b7c2 uses jsr @r12 instead of retail's bsr)
+ *   - FUN_0601b758  (20B): unlisted gap helper (tail-calls FUN_0602bace)
+ *   - FUN_0601b76c  (18B): DECOMPILED (CLOSE 100%: 9/9 insns, 17/18 bytes; only
  *                          the PC-relative mov.l displacement for 0x0609AB2C
- *                          differs because retail's pool includes an unlisted
- *                          20B helper at 0x0601B758 and its pool word)
+ *                          differs (d0 09 vs d0 0f) because SHC 5.0 flushes
+ *                          FUN_0601b5fc's pool after FUN_0601b5fc rather than
+ *                          at the end of the TU)
  */
 #include "sh2.h"
 
@@ -23,12 +25,13 @@ extern void FUN_06007bac(void);
 extern u32  FUN_0600b344(void *p);
 extern void FUN_0601959e(s8 id);
 extern void FUN_0601b7c2(void *p);
+extern void FUN_0602bace(void *p);
 
-#define G_060A4928 (*(volatile u32 *)0x060A4928)
-#define G_0609AC3C (*(volatile s8 *)0x0609AC3C)
-#define G_060A144C (*(volatile u32 *)0x060A144C)
-#define G_060A1448 (*(volatile u32 *)0x060A1448)
-#define G_060A48F2 (*(volatile u8 *)0x060A48F2)
+#define G_060A4928 (*(u32 *)0x060A4928)
+#define G_0609AC3C (*(s8 *)0x0609AC3C)
+#define G_060A144C (*(u32 *)0x060A144C)
+#define G_060A1448 (*(u32 *)0x060A1448)
+#define G_060A48F2 (*(u8 *)0x060A48F2)
 #define G_0605A6E6 ((const s8 *)0x0605A6E6)
 #define G_060A1368 ((RingHead_0601b6fa *)0x060A1368)
 #define G_0609AB2C 0x0609AB2Cu
@@ -127,15 +130,25 @@ void FUN_0601b6fa(void)
     if (G_060A48F2 != 0u)
         return;
 
-    for (entry = G_060A1368[0].head->next;
-         entry != G_060A1368[entry->idx].head;
-         entry = entry->next) {
+    entry = G_060A1368[0].head;
+    goto next;
+    do {
         if (FUN_0600b344(entry->body) != 0u) {
-            s16 state = entry->state;
+            s32 state = entry->state;
 
             if (state != 0 && state != 2 && state != 4)
                 FUN_0601b7c2(entry->body);
         }
+    next:
+        entry = entry->next;
+    } while (entry != ((RingHead_0601b6fa *)((u8 *)G_060A1368 + (s8)(entry->idx * 20)))->head);
+}
+
+/* ROM 0x0601B758 */
+void FUN_0601b758(u8 *obj)
+{
+    if ((*(u16 *)(obj + 108) & 8u) == 0u) {
+        FUN_0602bace(obj);
     }
 }
 
