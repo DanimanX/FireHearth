@@ -10,24 +10,21 @@ extern void FUN_060ac84c(void *dst, const void *src, u32 size);
  * selecting 32-bit stride in color RAM mode 2 or 16-bit stride otherwise. */
 void FUN_060acb08(u32 bank, u32 offset, u32 count, const void *src)
 {
-    u32 base;
-    u32 dst;
-
     if (FUN_060ad176() == 2UL) {
-        base = FUN_060b5e9c(bank);
-        dst = 0x25F00000UL + (base << 10) + (offset << 2);
+        const u32 *s = (const u32 *)src;
+        volatile u32 *dst = (volatile u32 *)0x25F00000UL + (FUN_060b5e9c(bank) << 8) + offset;
         if (count == 1UL) {
-            *(volatile u32 *)dst = *(const u32 *)src;
-            return;
+            *dst = *s;
+        } else {
+            FUN_060ac84c((void *)dst, s, count << 2);
         }
-        FUN_060ac84c((void *)dst, src, count << 2);
     } else {
-        base = FUN_060b5e9c(bank);
-        dst = 0x25F00000UL + (base << 9) + (offset << 1);
+        const u16 *s = (const u16 *)src;
+        volatile u16 *dst = (volatile u16 *)0x25F00000UL + (FUN_060b5e9c(bank) << 8) + offset;
         if (count == 1UL) {
-            *(volatile u16 *)dst = *(const u16 *)src;
-            return;
+            *dst = *s;
+        } else {
+            FUN_060ac84c((void *)dst, s, count << 1);
         }
-        FUN_060ac84c((void *)dst, src, count << 1);
     }
 }

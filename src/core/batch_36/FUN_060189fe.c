@@ -10,11 +10,27 @@
 extern void FUN_0600b006(u8 *dst, void *src);
 extern void FUN_0600b432(u8 *sub);
 
-#define G_060A4858 (*(volatile s8 *)0x060A4858)
-#define G_060A481C (*(u8 * volatile *)0x060A481C)
-#define G_060BFC52 ((volatile s8 *)0x060BFC52)
+#define G_060A4858 (*(s8 *)0x060A4858)
+#define G_060A481C (*(u8 **)0x060A481C)
+#define G_060BFC52 ((s8 *)0x060BFC52)
 
-void FUN_060189fe(u8 *obj)
+typedef struct {
+    u8 pad0[12];
+    s8 f0c;
+    u8 pad1[7];
+    u8 f14[4];
+    u8 f18;
+    u8 pad2[15];
+    u8 f28[12];
+    u8 f34[196];
+    s16 fF8;
+    u8 pad3;
+    s8 fFB;
+    u8 pad4[0x114 - 0xFC];
+    s32 f114;
+} Actor;
+
+void FUN_060189fe(Actor *obj)
 {
     s8 idx;
     s8 off;
@@ -23,28 +39,28 @@ void FUN_060189fe(u8 *obj)
         return;
     }
 
-    obj[24] = G_060A481C[24];
+    obj->f18 = G_060A481C[24];
 
-    if (*(s32 *)(obj + 0x114) > 32) {
-        idx = (s8)obj[0xFB];
+    if (obj->f114 > 32) {
+        idx = obj->fFB;
         off = (s8)(idx * 10);
         if (G_060BFC52[off] == 0) {
-            FUN_0600b006(obj + 20, (void *)0x0605A484);
+            FUN_0600b006(obj->f14, (void *)0x0605A484);
         }
-        obj[12] = 2;
-        *(s16 *)(obj + 0xF8) = 0;
+        obj->f0c = 2;
+        obj->fF8 = 0;
     } else {
-        FUN_0600b432(obj + 40);
-        FUN_0600b432(obj + 52);
+        FUN_0600b432(obj->f28);
+        FUN_0600b432(obj->f34);
     }
 
     if ((s8)G_060A481C[12] == 15) {
-        idx = (s8)obj[0xFB];
+        idx = obj->fFB;
         off = (s8)(idx * 10);
         if (G_060BFC52[off] == 0) {
-            FUN_0600b006(obj + 20, (void *)0x0605A494);
+            FUN_0600b006(obj->f14, (void *)0x0605A494);
         }
-        obj[12] = 15;
-        *(s16 *)(obj + 0xF8) = 0;
+        obj->f0c = 15;
+        obj->fF8 = 0;
     }
 }

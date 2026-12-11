@@ -206,9 +206,9 @@ multi-function TUs and every PC-relative literal-pool reference).
   `TestGoldenVectors` in `tests/run_tests.py` compiles and verifies pure
   `MATCHING` functions natively with zero game data required.)*
 
-**Measured verdict distribution over all 1 285 functions (Hitachi SHC 5.0r32, 2026-12-10):**
+**Measured verdict distribution over all 1 285 functions (Hitachi SHC 5.0r32, 2026-12-11):**
 124 `MATCHING` (byte-identical, 3 100 B) · 122 `CLOSE` (same operations, different
-register numbering) · 851 `PARTIAL` · 185 `DIFFERS` (needs review) ·
+register numbering) · 854 `PARTIAL` · 182 `DIFFERS` (needs review) ·
 3 `STUB`. **Zero `ERROR`** (also **0 `ERROR`** across all 1 285 functions under
 `sh-elf-gcc 13`).
 
