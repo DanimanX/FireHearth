@@ -19,18 +19,22 @@
  * The four argument words are spilled by the prologue (`mov.l r4,@(4,r15)`,
  * `mov.l r5,@(12,r15)`, `mov.l r6,@r15`, `mov.l r7,@(8,r15)`), which fixes the
  * mapping above.  Only their low bytes are stored. */
-extern void FUN_060b7a48(u8 *buf);
-extern u32 FUN_060b7a5e(u32 cmd, u8 *buf);
+typedef struct {
+    u16 w[4];
+} CmdBuf_060be400;
+
+#define FN_060B7A48 ((void (*)(CmdBuf_060be400 *))0x060B7A48)
+#define FN_060B7A5E ((u32 (*)(u32, CmdBuf_060be400 *))0x060B7A5E)
 
 void FUN_060be400(u32 a1, u32 a2, u32 a3, u32 a4)
 {
-    u8 buf[8];
+    CmdBuf_060be400 buf;
 
-    FUN_060b7a48(buf);
-    buf[0] = 70;
-    buf[1] = (u8)a2;
-    buf[2] = (u8)a3;
-    buf[3] = (u8)a4;
-    buf[4] = (u8)a1;
-    FUN_060b7a5e(64, buf);
+    FN_060B7A48(&buf);
+    ((u8 *)&buf)[0] = 70;
+    ((u8 *)&buf)[1] = (u8)a2;
+    ((u8 *)&buf)[2] = (u8)a3;
+    ((u8 *)&buf)[3] = (u8)a4;
+    ((u8 *)&buf)[4] = (u8)a1;
+    FN_060B7A5E(64, &buf);
 }

@@ -2,54 +2,47 @@
 // @func 0x060A99DC DECOMPILED
 #include "sh2.h"
 
-#define G_060A9A0C (*(u32 *)0x060A9A0C)
-#define G_060A9A10 (*(u32 *)0x060A9A10)
-#define G_060A9A14 (*(u32 *)0x060A9A14)
-
-void FUN_060a99dc(u16 *dest, u16 *src)
+u16 *FUN_060a99dc(u16 *dest, u16 *src, u32 offset)
 {
-    u32 green_mask = G_060A9A0C;
-    u32 sign_extend_mask = G_060A9A10;
-    u32 loop_flag = G_060A9A14;
-    u32 red_shifted;
-    u32 pixel;
-    u32 i;
-    u32 count;
-    u16 word;
+    u32 hi_offset = offset << 8;
+    u32 flags = 0;
+    u32 bits = 0;
 
-    do {
-        red_shifted = (u32)(src[0] << 8);
-        src++;
-        pixel = (u32)src[0];
-        src++;
-
-        if (loop_flag & 1) {
-            pixel <<= 16;
+    for (;;) {
+        if (bits == 0) {
+            flags = (u32)(*src++) << 16;
+            bits = 16;
         }
-        pixel <<= 1;
+        bits--;
 
-        if (!(loop_flag & 1)) {
-            if (pixel & green_mask) {
-                pixel += red_shifted;
+        if ((s32)flags < 0) {
+            u32 word = (u32)(s32)(s16)(*src++);
+            flags <<= 1;
+            if (word & 0x0000FF00U) {
+                word += hi_offset;
             }
-            if (!(pixel & 0xFF)) {
-                pixel += (u32)(src[-2] << 8);
+            if (word & 0x000000FFU) {
+                word += offset;
             }
-            dest[0] = (u16)pixel;
-            dest++;
+            *dest++ = (u16)word;
         } else {
-            if (pixel == 0) {
+            s32 code = (s32)(s16)(*src++);
+            u32 count;
+            u32 len;
+            u16 *back;
+
+            flags <<= 1;
+            if (code == 0) {
                 break;
             }
-            count = pixel & 0x3F;
-            i = (pixel - count) >> 5;
-            count++;
+            len = (u32)code & 63U;
+            count = len + 1U;
+            back = (u16 *)((u8 *)dest + (s32)((((u32)(code - (s32)len)) >> 5) | 0xFFFFF800U));
             do {
-                word = *(u16 *)(sign_extend_mask + i + dest);
-                dest[0] = word;
-                dest++;
-                i++;
+                *dest++ = *back++;
             } while (--count != 0);
         }
-    } while (1);
+    }
+
+    return dest;
 }
