@@ -2,33 +2,37 @@
 // @func 0x060558E0 DECOMPILED
 #include "sh2.h"
 
-/* Swaps bytes of a 16-bit value, then sign-extends the low byte of a
-   source byte through a variable number of arithmetic right shifts
-   determined by the high byte of the swapped value. */
-s32 FUN_060558e0(u16 value, u8 *src_byte)
+/* Extracts a signed bitfield from *src_byte.
+   value encodes (offset << 8) | width: shifts *src_byte left by offset,
+   then arithmetic-right-shifts by (8 - width) and sign-extends the byte. */
+s32 FUN_060558e0(u32 value, s8 *src_byte)
 {
-    u16 swapped = ((value >> 8) & 0xFF) | ((value & 0xFF) << 8);
-    u8 byte_val = *src_byte;
-    s32 result;
-    s32 shift_count;
+    u32 left_shift = (value >> 8) & 0xFF;
+    u32 width = value & 0xFF;
+    s32 val = *src_byte;
+    s32 right_shift;
 
-    /* Shift byte_val left by (swapped & 0xFF) times */
-    shift_count = swapped & 0xFF;
-    while (shift_count != 0) {
-        byte_val <<= 1;
-        shift_count--;
+    if (left_shift != 0) {
+        do {
+            val <<= 1;
+            if (--left_shift == 0) {
+                break;
+            }
+            val <<= 1;
+        } while (--left_shift != 0);
     }
 
-    /* Arithmetic right shift by (8 - (swapped & 0xFF)) times */
-    shift_count = 8 - (swapped & 0xFF);
-    while (shift_count != 0) {
-        result = (s8)(s8)byte_val;
-        byte_val = result >> 1;
-        shift_count--;
+    right_shift = 8 - width;
+    if (right_shift != 0) {
+        val = (s8)val;
+        do {
+            val >>= 1;
+            if (--right_shift == 0) {
+                break;
+            }
+            val >>= 1;
+        } while (--right_shift != 0);
     }
 
-    /* Sign-extend the resulting byte */
-    result = (s8)(s8)byte_val;
-
-    return result;
+    return (s8)val;
 }

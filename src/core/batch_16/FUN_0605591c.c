@@ -16,16 +16,22 @@ u32 FUN_0605591c(u32 ctl, u8 *p)
     u32 x;
     u32 left;
     u32 right;
-    u32 i;
 
-    x = (u32)*p;
+    x = (u32)*(s8 *)p;
     left = (ctl >> 8) & 0xFF;
     right = 8 - (ctl & 0xFF);
 
-    for (i = 0; i < left; i++)
-        x <<= 1;
-    for (i = 0; i < right; i++)
-        x >>= 1;
+    if (left != 0) {
+        do {
+            x <<= 1;
+        } while (--left != 0);
+    }
+    if (right != 0) {
+        x &= 0xFF;
+        do {
+            x >>= 1;
+        } while (--right != 0);
+    }
 
     return x & 0xFF;
 }

@@ -208,7 +208,7 @@ multi-function TUs and every PC-relative literal-pool reference).
 
 **Measured verdict distribution over all 1 285 functions (Hitachi SHC 5.0r32, 2026-12-11):**
 124 `MATCHING` (byte-identical, 3 100 B) · 122 `CLOSE` (same operations, different
-register numbering) · 854 `PARTIAL` · 182 `DIFFERS` (needs review) ·
+register numbering) · 855 `PARTIAL` · 181 `DIFFERS` (needs review) ·
 3 `STUB`. **Zero `ERROR`** (also **0 `ERROR`** across all 1 285 functions under
 `sh-elf-gcc 13`).
 
