@@ -8,7 +8,7 @@ extern u32 FUN_060b5638(u32 a, u32 b, u32 c);
 extern u32 FUN_060ba1fc(u32 a, u32 b, u32 c);
 extern void gfs_close(u32 a);
 extern s32 FUN_060b5b3e(u8 *obj);
-extern u32 gfs_get_file_info(u32 *p, u32 entity, u32 a3, u32 a4);
+extern u32 gfs_get_file_info(u32 entity, u32 a2, u32 a3, u32 a4, u32 *p);
 extern u32 FUN_060bb338(u32 *p);
 extern u32 FUN_060bac7e(u32 *p);
 extern u32 FUN_060babfc(u32 *p, u32 *p2);
@@ -16,8 +16,6 @@ extern u32 FUN_060babfc(u32 *p, u32 *p2);
 /* Base of the block whose flag word sits at +0x00C4 (pool literal 0x060C46C8,
  * mov.w pool word 0x00C4 at 0x060B5890). */
 #define P_060C46C8 (*(u32 *)0x060C46C8)
-#define G_060B5938 (*(u16 *)0x060B5938)
-#define G_060B59DE (*(u16 *)0x060B59DE)
 
 /* @func 0x060B5810 DECOMPILED */
 /* Reads a resource through a 16-byte frame: sp+0 keeps the argument,
@@ -31,25 +29,27 @@ extern u32 FUN_060babfc(u32 *p, u32 *p2);
  * sp+0 is returned. */
 u32 FUN_060b5810(u32 arg)
 {
-    u32 frame[4];
+    struct {
+        u32 a;
+        u32 b;
+        u32 c;
+    } buf;
     u32 r13;
     u32 r14;
 
-    frame[0] = arg;
-    r13 = FUN_060b5770((u32)(frame + 1));
+    r13 = FUN_060b5770((u32)&buf);
     if (r13 == 0) {
         u32 t = FUN_060b546e();
-
-        r14 = FUN_060b5638(t, (u32)(frame + 1), 0);
+        r14 = FUN_060b5638(t, (u32)&buf, 0);
     } else {
         r14 = 0;
     }
     if ((*(u32 *)(P_060C46C8 + 0x00C4) & 1) != 0 && r14 == 0)
         return r13;
-    frame[0] = FUN_060ba1fc(r14, frame[0], frame[2]);
+    arg = FUN_060ba1fc(r14, arg, buf.b);
     if (r14 != 0)
         gfs_close(r14);
-    return frame[0];
+    return arg;
 }
 
 /* @func 0x060B5872 DECOMPILED */
@@ -101,43 +101,34 @@ u32 FUN_060b5918(u32 entity)
     u32 *high_work_ram;
     u32 current_entity;
     u32 result;
-    u32 saved_sp;
-    u32 local_buf;
+    u32 atr;
+    u32 stat;
 
     high_work_ram = (u32 *)0x060C46C8;
-    current_entity = *(u32 *)((u32)high_work_ram + G_060B5938);
+    current_entity = ((u32 *)*high_work_ram)[45];
 
     if (current_entity != entity && current_entity != 0) {
         return 1;
     }
 
-    saved_sp = (u32)&local_buf;
-    local_buf = 0;
-    result = gfs_get_file_info(&local_buf, entity, 0, 0);
+    gfs_get_file_info(entity, 0, 0, 0, &atr);
 
-    if (!(local_buf & 64)) {
-        u32 (*sub_a)(u32 *);
-        u32 (*sub_b)(u32 *);
-        u32 (*sub_c)(u32 *, u32 *);
-
-        sub_a = (u32 (*)(u32 *))0x060BB338;
-        result = sub_a((u32 *)(entity + 108));
+    if (!(atr & 64)) {
+        result = FUN_060bb338((u32 *)(entity + 108));
 
         if (result == 0) {
-            sub_b = (u32 (*)(u32 *))0x060BAC7E;
-            result = sub_b((u32 *)entity);
+            result = FUN_060bac7e((u32 *)entity);
         } else {
-            sub_c = (u32 (*)(u32 *, u32 *))0x060BABFC;
-            result = sub_c((u32 *)entity, &local_buf);
+            result = FUN_060babfc((u32 *)entity, &stat);
         }
 
-        if (result != 6) {
-            if (*(u32 *)((u32)high_work_ram + G_060B59DE) != entity) {
-                *(u32 *)((u32)high_work_ram + G_060B59DE) = 0;
+        if (result == 6) {
+            if (((u32 *)*high_work_ram)[45] == entity) {
+                ((u32 *)*high_work_ram)[45] = 0;
             }
         } else {
-            if (*(u32 *)((u32)high_work_ram + G_060B59DE) == 0) {
-                *(u32 *)((u32)high_work_ram + G_060B59DE) = entity;
+            if (((u32 *)*high_work_ram)[45] == 0) {
+                ((u32 *)*high_work_ram)[45] = entity;
             }
         }
     } else {

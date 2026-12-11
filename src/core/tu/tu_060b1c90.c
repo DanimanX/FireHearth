@@ -35,9 +35,9 @@ s32 FUN_060b1c90(s32 value)
 /* @func 0x060B1C96 DECOMPILED */
 u32 FUN_060b1c96(u32 v)
 {
-    u32 i = (v >> 16) & 0xFFFFu;
-    u32 mul = *(volatile u16 *)(TBL_060B1CBC + i * 4);
-    u32 off = *(volatile u16 *)(TBL_060B1CBC + 2 + i * 4);
+    u16 i = (u16)(v >> 16);
+    u16 mul = *(const u16 *)(TBL_060B1CBC + ((u32)i << 2));
+    u16 off = *(const u16 *)(TBL_060B1CBC + 2 + ((u32)i << 2));
 
-    return off + ((mul * (v & 0xFFFFu)) >> 16);
+    return (u32)off + (((u32)mul * (u16)v) >> 16);
 }
