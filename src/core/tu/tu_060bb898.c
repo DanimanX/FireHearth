@@ -1,12 +1,8 @@
 /* Translation unit tu_060bb898 (0x060BB898..0x060BBA78, 480 bytes) */
 #include "sh2.h"
 
-#define G_060BBA00 (*(u16 *)0x060BBA00)
-#define G_060BBA02 (*(u16 *)0x060BBA02)
-#define G_060BBA04 (*(u16 *)0x060BBA04)
-
-extern u32 FUN_060bc840(u32 *p);
-extern void FUN_060bcc2a(void);
+extern u16 FUN_060bc840(void *p);
+extern s32 FUN_060bcc2a(void);
 
 /* @func 0x060BB898 DECOMPILED */
 /* The two calls in the listing are the SH-2 millicode division routines,
@@ -43,69 +39,66 @@ extern void FUN_060bcc2a(void);
  * (r5); only r5 is used as data. */
 s32 FUN_060bb898(u8 *p, s32 v)
 {
-    s32 n;
-    u32 q1;
-    s32 prod;
-    s32 q2;
+    u32 n;
 
-    n = (s32)*(volatile u8 *)(p + 12);
-    if (n == 0)
+    if (p[12] == 0)
         return v;
 
-    q1 = (u32)v / (u32)n;
-    prod = (s32)(q1 * (u32)(n + (s32)*(volatile u8 *)(p + 13)));
-    q2 = v / n;
-
-    return q2 + prod;
+    n = p[12];
+    return ((u32)v / n) * (n + p[13]) + (v / (s32)n);
 }
 
 /* @func 0x060BB8E2 DECOMPILED */
 /* Processes a 16-bit value through a helper, optionally stores it,
    then dispatches on a 4-bit index to return a result code. */
-u32 FUN_060bb8e2(u32 *param_a, u32 *param_b, u32 *table_base)
-{
-    u32 helper_result;
-    u32 stored_value;
-    u32 index;
+typedef struct {
+    u8 b0;
+    u8 pad[7];
+    u32 val8;
+} Local060bb8e2;
 
-    helper_result = FUN_060bc840(param_a);
+u32 FUN_060bb8e2(u32 *param_a, u16 *param_b)
+{
+    u16 helper_result;
+    Local060bb8e2 local;
+
+    helper_result = FUN_060bc840(&local);
 
     if (param_b != 0) {
-        *(u16 *)param_b = (u16)helper_result;
+        *param_b = helper_result;
     }
 
     if (param_a != 0) {
-        stored_value = *(u32 *)(param_a + 2);
-        *(u32 *)param_a = stored_value;
+        *param_a = local.val8;
     }
 
     if ((helper_result & 0x20) != 0) {
         return 3;
     }
 
-    index = ((u8)table_base[2]) & 0xF;
-
-    switch (index) {
+    switch (local.b0 & 0xF) {
     case 0:
         return 2;
     case 1:
-        return 0;
     case 2:
         return 0;
     case 3:
-        return 1;
-    case 4:
-        return 1;
-    case 5:
-        return 2;
-    case 6:
-        return 1;
-    case 7:
-        return 3;
     case 8:
         return 1;
-    default:
+    case 4:
+        return 2;
+    case 5:
+        return 1;
+    case 6:
         return 3;
+    case 7:
+        return 4;
+    case 9:
+        return 5;
+    case 10:
+        return 6;
+    default:
+        return 5;
     }
 }
 
@@ -114,19 +107,21 @@ u32 FUN_060bb8e2(u32 *param_a, u32 *param_b, u32 *table_base)
    bit 64 selects the first entry, otherwise bit 16 selects between a cleared
    value (when bit 8 is also set) and the second entry, otherwise the third
    entry is used. */
-u32 FUN_060bb9b4(u32 flags)
+u32 FUN_060bb9b4(s32 flags)
 {
     u32 selected;
 
     if (flags & 64) {
-        selected = G_060BBA00;
+        selected = 0x0930;
     } else if (flags & 16) {
         if (flags & 8)
             selected = 0;
         else
-            selected = G_060BBA02;
+            selected = 0x0914;
+    } else if (flags & 8) {
+        selected = 0x0800;
     } else {
-        selected = G_060BBA04;
+        selected = 0x0800;
     }
 
     return selected;
@@ -134,38 +129,33 @@ u32 FUN_060bb9b4(u32 flags)
 
 /* @func 0x060BB9F2 DECOMPILED */
 /* Dispatches on a command type and stores a result code into the output pointer. */
-void FUN_060bb9f2(u32 command_type, u32 *result_ptr)
+s32 FUN_060bb9f2(u32 unused, u32 command_type, u32 *result_ptr)
 {
     switch (command_type)
     {
         case 0:
-            FUN_060bcc2a();
-            if (0)
-            {
-                *result_ptr = 3;
-            }
-            else
+            if (FUN_060bcc2a() != 0)
             {
                 *result_ptr = 1;
+                return 1;
             }
-            break;
+            *result_ptr = 3;
+            return 0;
         case 1:
-            *result_ptr = 1;
-            break;
         case 2:
-            *result_ptr = 0;
-            break;
+            *result_ptr = 1;
+            return 1;
         case 3:
             *result_ptr = 5;
-            break;
+            return 0;
         case 4:
             *result_ptr = 6;
-            break;
+            return 0;
         case 6:
             *result_ptr = 9;
-            break;
+            return 0;
         default:
             *result_ptr = 8;
-            break;
+            return 0;
     }
 }

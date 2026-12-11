@@ -1,9 +1,18 @@
 /* Translation unit tu_060bc840 (0x060BC840..0x060BCA64, 548 bytes) */
 #include "sh2.h"
 
-#define G_060C47F8 (*(volatile u32 *)0x060C47F8)
-#define G_060BCA56 (*(u16 *)0x060BCA56)
-#define G_060BCA58 (*(u16 *)0x060BCA58)
+typedef struct {
+    s8 f00[24];
+    s8 f18[32];
+    u32 f38;
+    u8 pad3c[864 - 60];
+    u32 f360;
+    s16 f364;
+    s16 f366;
+    u32 f368;
+} T_060C47F8;
+
+#define G_060C47F8 (*(T_060C47F8 * volatile *)0x060C47F8)
 
 extern s32 FUN_060b242e(u8 *);
 extern void FUN_060b23e4(u32);
@@ -24,19 +33,19 @@ extern void FUN_060bd498(u32 *stack_frame);
 u32 FUN_060bc840(u8 *p)
 {
     u32 st;
+    u32 zero[2];
 
     if (p != 0) {
-        if (FUN_060b242e(p) != 0)
+        s32 ok = FUN_060b242e(p);
+        if (ok != 0)
             FUN_060b23e4((u32)p);
     }
 
     st = FUN_060b780e();
 
     if (((u8)*p & 15) == 10 && ((u16)st & 32) == 0) {
-        u32 zero;
-
-        zero = 0;
-        FUN_060b285a(&zero);
+        zero[0] = 0;
+        FUN_060b285a(zero);
         FUN_060bd8f4();
         FUN_060bd8f4();
     }
@@ -50,11 +59,11 @@ u32 FUN_060bc840(u8 *p)
 s32 FUN_060bc89c(u32 arg0, u32 expected)
 {
     u8 status[12];
-    u32 ctx;
+    T_060C47F8 *ctx;
     u16 flags;
 
     ctx = G_060C47F8;
-    if (expected != *(volatile u32 *)(ctx + 56)) {
+    if (expected != ctx->f38) {
         return -9;
     }
 
@@ -73,44 +82,28 @@ s32 FUN_060bc89c(u32 arg0, u32 expected)
 
 /* @func 0x060BC9E0 DECOMPILED */
 /* Validates a packet header and stores parsed fields into the high work RAM context. */
-void FUN_060bc9e0(u32 *high_work_ram, u32 field_24, u32 arg_c, u16 arg_e, u16 arg_10, u32 arg_12)
+s32 FUN_060bc9e0(u32 arg0, s32 arg1, u32 arg2)
 {
-    u32 *context;
-    u32 *status_ptr;
-    u32 *field_e_ptr;
-    u32 *field_10_ptr;
+    u32 local;
 
-    context = (u32 *)G_060C47F8;
-
-    if (*(u8 *)((u8 *)context + 24) != 1) {
-        if (*(u8 *)((u8 *)context + 24) == 1) {
-            goto process;
-        }
-        return;
+    if (G_060C47F8->f18[arg1] != 1 || G_060C47F8->f00[arg1] != 1) {
+        return -5;
     }
 
-process:
-    status_ptr = (u32 *)((u32)G_060BCA56 + (u32)context);
-    if (*status_ptr != 0) {
-        return;
+    if (G_060C47F8->f360 != 0) {
+        return -1;
     }
 
-    if (arg_c == 0x00FFFFFFu) {
-        field_e_ptr = (u32 *)((u32)G_060BCA56 + (u32)context);
-        *field_e_ptr = 3;
+    if (arg0 == 0x00FFFFFFu) {
+        G_060C47F8->f360 = 3;
     } else {
-        field_10_ptr = (u32 *)((u32)G_060BCA56 + (u32)context);
-        *field_10_ptr = 1;
+        G_060C47F8->f360 = 1;
     }
 
-    field_e_ptr = (u32 *)((u32)G_060BCA58 + (u32)context);
-    *field_e_ptr = (u32)(s16)arg_e;
+    G_060C47F8->f364 = (s16)arg0;
+    G_060C47F8->f366 = (s16)arg1;
+    G_060C47F8->f368 = arg2;
 
-    field_10_ptr = (u32 *)((u32)G_060BCA58 + (u32)context + 2);
-    *field_10_ptr = (u32)(s16)arg_10;
-
-    field_e_ptr = (u32 *)((u32)G_060BCA58 + (u32)context + 4);
-    *field_e_ptr = arg_12;
-
-    FUN_060bd498((u32 *)0);
+    FUN_060bd498(&local);
+    return 0;
 }

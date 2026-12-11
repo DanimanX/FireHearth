@@ -10,31 +10,63 @@ extern s32 FUN_060ad176(void);
 #define G_060C0CA4 (*(u32 *)0x060C0CA4)
 #define G_060C0CFC (*(u32 *)0x060C0CFC)
 
-#define G_BGON        (*(volatile u16 *)0x060C264C)
-#define G_N_REG       ((volatile u16  *)0x060C2654)
+typedef struct {
+    u16 tvmd;
+    u16 pad02[6];
+    u16 ramcontrl;
+    u16 pad10[8];
+    u16 bgon;
+} SclSReg;
+
+typedef struct {
+    u16 chctla;
+    u16 chctlb;
+    u16 pad04[2];
+    u16 pncn0;
+    u16 pncn1;
+    u16 pncn2;
+    u16 pncn3;
+    u16 pncr;
+    u16 plsz;
+    u16 mpofn;
+    u16 mpofr;
+    u16 mpabn0[2];
+    u16 mpabn1[2];
+    u16 mpabn2[2];
+    u16 mpabn3[2];
+    u16 mpabra[8];
+    u16 mpabrb[8];
+} SclNReg;
+
+typedef struct {
+    u16 pad00[3];
+    u16 k_contrl;
+} SclRReg;
+
+typedef struct {
+    u8 f00;
+    u8 f01;
+    u8 f02;
+    u8 f03;
+    u8 f04;
+    u8 f05;
+    u8 f06;
+    u8 f07;
+    u8 f08;
+    u8 f09;
+    u16 f0a;
+    u32 plate_addr[16];
+} SclScfg;
+
+#define G_S_REG       ((volatile SclSReg *)0x060C262C)
+#define G_N_REG       ((volatile SclNReg *)0x060C2654)
+#define G_R_REG       ((volatile SclRReg *)0x060C26DC)
+#define G_BGON        (G_S_REG->bgon)
 #define G_SCL_RA      (*(volatile u8  *)0x060C34FC)
 #define G_SCL_RB      (*(volatile u8  *)0x060C34FD)
 #define G_SCL_PROCESS (*(volatile u16 *)0x060C54D8)
 
 #define VDP2_VRAM_BASE 0x25E00000UL
-
-/* Offsets in u16 units from G_N_REG (0x060C2654) */
-#define N_CHCTLA 0   /* +0x00 */
-#define N_CHCTLB 1   /* +0x02 */
-#define N_PNCN0  4   /* +0x08 */
-#define N_PNCN1  5   /* +0x0A */
-#define N_PNCN2  6   /* +0x0C */
-#define N_PNCN3  7   /* +0x0E */
-#define N_PNCR   8   /* +0x10 */
-#define N_PLSZ   9   /* +0x12 */
-#define N_MPOFN  10  /* +0x14 */
-#define N_MPOFR  11  /* +0x16 */
-#define N_MPABN0 12  /* +0x18 */
-#define N_MPABN1 14  /* +0x1C */
-#define N_MPABN2 16  /* +0x20 */
-#define N_MPABN3 18  /* +0x24 */
-#define N_MPABRA 20  /* +0x28 */
-#define N_MPABRB 28  /* +0x38 */
 
 typedef void (*sys_chgsysck_fn)(u32);
 
@@ -50,16 +82,27 @@ typedef struct {
     u8 f0e;
 } Rec060aad90;
 
-s32 FUN_060aa9a6(u8 *ctx);
+#define G_060C0C9A (*(volatile u16 *)0x060C0C9A)
+#define G_060C0C9C (*(volatile u8  *)0x060C0C9C)
+#define G_060C0CA4_V (*(volatile s32 *)0x060C0CA4)
+
+typedef struct {
+    u8 *dst;
+    u8 *src;
+    u8 *dst_hdr;
+    u8 *src_hdr;
+    s32 skip;
+    s32 delay;
+} Ctx060aa9a6;
+
+u8 FUN_060aa9a6(u8 *ctx);
 
 /* @func 0x060AA95C DECOMPILED */
 /* Collects six work-RAM pointers into a local table, runs the worker on it
-   and, when the worker reports a zero status byte, runs it once more. */
-u32 FUN_060aa95c(void)
+   and, when the worker reports a non-zero status byte, runs it once more. */
+void FUN_060aa95c(void)
 {
     u32 *work_pointers[6];
-    u32 status;
-    u32 status_byte;
 
     work_pointers[0] = (u32 *)G_060C0CB0;
     work_pointers[1] = (u32 *)G_060C0CAC;
@@ -68,88 +111,62 @@ u32 FUN_060aa95c(void)
     work_pointers[4] = (u32 *)G_060C0CA4;
     work_pointers[5] = (u32 *)G_060C0CFC;
 
-    status = (u32)FUN_060aa9a6((u8 *)work_pointers);
-    status_byte = status & 0xFFu;
-
-    if (status_byte != 0u)
-        return status_byte;
-
-    return (u32)FUN_060aa9a6((u8 *)work_pointers);
+    if (FUN_060aa9a6((u8 *)work_pointers) != 0) {
+        FUN_060aa9a6((u8 *)work_pointers);
+    }
 }
 
 /* @func 0x060AA9A6 DECOMPILED */
-s32 FUN_060aa9a6(u8 *ctx)
+u8 FUN_060aa9a6(u8 *ctx_raw)
 {
-    u8 *dst_hdr;
-    u8 *src_hdr;
-    s32 dst_cnt;
-    s32 src_cnt;
-    s32 skip;
+    Ctx060aa9a6 *ctx = (Ctx060aa9a6 *)ctx_raw;
     s32 copy_cnt;
     s32 fill_cnt;
     s32 dst_idx;
     s32 src_idx;
-    s32 stride;
     s32 k;
-    u8 *dst_p;
-    u8 *src_p;
 
-    if (*(s32 *)(ctx + 20) <= 0) {
-        dst_hdr = *(u8 **)(ctx + 8);
-        src_hdr = *(u8 **)(ctx + 12);
-        dst_hdr[0] = src_hdr[0];
-        dst_hdr[1] = src_hdr[1];
+    if (ctx->delay <= 0) {
+        ctx->dst_hdr[0] = ctx->src_hdr[0];
+        ctx->dst_hdr[1] = ctx->src_hdr[1];
     } else {
-        *(s32 *)(ctx + 20) -= 1;
+        ctx->delay -= 1;
     }
 
-    dst_hdr = *(u8 **)(ctx + 8);
-    src_hdr = *(u8 **)(ctx + 12);
-    dst_cnt = (s32)dst_hdr[1];
-    skip = *(s32 *)(ctx + 16);
-
-    if (dst_cnt <= skip) {
+    if ((s32)ctx->dst_hdr[1] <= ctx->skip) {
         copy_cnt = 0;
         fill_cnt = 0;
-        src_cnt = (s32)src_hdr[1];
-        dst_idx = dst_cnt;
-        src_idx = src_cnt;
-        *(s32 *)(ctx + 16) = skip - dst_cnt;
+        dst_idx = (s32)ctx->dst_hdr[1];
+        src_idx = (s32)ctx->src_hdr[1];
+        ctx->skip -= (s32)ctx->dst_hdr[1];
     } else {
-        src_cnt = (s32)src_hdr[1];
-        dst_idx = skip;
-        if (dst_cnt <= src_cnt) {
-            copy_cnt = dst_cnt - skip;
+        dst_idx = ctx->skip;
+        if ((s32)ctx->dst_hdr[1] <= (s32)ctx->src_hdr[1]) {
+            copy_cnt = (s32)ctx->dst_hdr[1] - ctx->skip;
             fill_cnt = 0;
-            src_idx = skip;
-        } else if (src_cnt <= skip) {
+            src_idx = ctx->skip;
+        } else if ((s32)ctx->src_hdr[1] <= ctx->skip) {
             copy_cnt = 0;
-            fill_cnt = dst_cnt - skip;
-            src_idx = src_cnt;
+            fill_cnt = (s32)ctx->dst_hdr[1] - ctx->skip;
+            src_idx = (s32)ctx->src_hdr[1];
         } else {
-            copy_cnt = src_cnt - skip;
-            fill_cnt = dst_cnt - src_cnt;
-            src_idx = skip;
+            copy_cnt = (s32)ctx->src_hdr[1] - ctx->skip;
+            fill_cnt = (s32)ctx->dst_hdr[1] - (s32)ctx->src_hdr[1];
+            src_idx = ctx->skip;
         }
-        *(s32 *)(ctx + 16) = 0;
+        ctx->skip = 0;
     }
 
     while (copy_cnt > 0) {
-        stride = (s32)*(u8 *)0x060C0C9C + 2;
-        dst_p = *(u8 **)(ctx + 0) + (dst_idx * stride);
-        src_p = *(u8 **)(ctx + 4) + (src_idx * stride);
-        dst_p[0] = src_p[0];
-        dst_p[1] = src_p[1];
+        ctx->dst[dst_idx * ((s32)G_060C0C9C + 2) + 0] = ctx->src[src_idx * ((s32)G_060C0C9C + 2) + 0];
+        ctx->dst[dst_idx * ((s32)G_060C0C9C + 2) + 1] = ctx->src[src_idx * ((s32)G_060C0C9C + 2) + 1];
 
-        for (k = 0; k < (s32)*(u8 *)0x060C0C9C; k++) {
-            stride = (s32)*(u8 *)0x060C0C9C + 2;
-            dst_p = *(u8 **)(ctx + 0) + (dst_idx * stride) + k + 2;
-            src_p = *(u8 **)(ctx + 4) + (src_idx * stride) + k + 2;
-            *dst_p = *src_p;
+        for (k = 0; k < (s32)G_060C0C9C; k++) {
+            ctx->dst[dst_idx * ((s32)G_060C0C9C + 2) + k + 2] = ctx->src[src_idx * ((s32)G_060C0C9C + 2) + k + 2];
         }
 
-        *(s32 *)0x060C0CA4 += 1;
-        if (*(s32 *)0x060C0CA4 >= (s32)*(u16 *)0x060C0C9A) {
+        G_060C0CA4_V += 1;
+        if (G_060C0CA4_V >= (s32)G_060C0C9A) {
             return 0;
         }
         src_idx++;
@@ -158,24 +175,21 @@ s32 FUN_060aa9a6(u8 *ctx)
     }
 
     while (fill_cnt > 0) {
-        stride = (s32)*(u8 *)0x060C0C9C + 2;
-        dst_p = *(u8 **)(ctx + 0) + (dst_idx * stride);
-        dst_p[0] = 0xF0;
-        dst_p[1] = 15;
+        ctx->dst[dst_idx * ((s32)G_060C0C9C + 2) + 0] = 0xF0;
+        ctx->dst[dst_idx * ((s32)G_060C0C9C + 2) + 1] = 15;
 
-        *(s32 *)0x060C0CA4 += 1;
-        if (*(s32 *)0x060C0CA4 >= (s32)*(u16 *)0x060C0C9A) {
+        G_060C0CA4_V += 1;
+        if (G_060C0CA4_V >= (s32)G_060C0C9A) {
             return 0;
         }
         dst_idx++;
         fill_cnt--;
     }
 
-    stride = (s32)*(u8 *)0x060C0C9C + 2;
-    *(u8 **)(ctx + 0) += (s32)(*(u8 **)(ctx + 8))[1] * stride;
-    *(u8 **)(ctx + 4) += (s32)(*(u8 **)(ctx + 12))[1] * stride;
-    *(u8 **)(ctx + 8) += 2;
-    *(u8 **)(ctx + 12) += 2;
+    ctx->dst += (s32)ctx->dst_hdr[1] * ((s32)G_060C0C9C + 2);
+    ctx->src += (s32)ctx->src_hdr[1] * ((s32)G_060C0C9C + 2);
+    ctx->dst_hdr += 2;
+    ctx->src_hdr += 2;
     return 1;
 }
 
@@ -314,18 +328,14 @@ void FUN_060aad90(Rec060aad90 *p)
 /* @func 0x060AADB4 DECOMPILED */
 void FUN_060aadb4(u8 *cfg)
 {
-    u32 *coeff_addr;
-    u16 *ramcontrl;
-    u16 *k_contrl;
-    s32 *coeff_off;
+    volatile u32 *coeff_addr;
+    volatile s32 *coeff_off;
     u8 count;
     u8 first_bank;
     u16 val;
 
-    coeff_addr = (u32 *)0x060C34E8;
-    ramcontrl = (u16 *)0x060C263A; /* 0x060C262C + 14 */
-    k_contrl = (u16 *)0x060C26E2;  /* 0x060C26DC + 6 */
-    coeff_off = (s32 *)0x060C34F0;
+    coeff_addr = (volatile u32 *)0x060C34E8;
+    coeff_off = (volatile s32 *)0x060C34F0;
 
     coeff_addr[0] = 0;
     coeff_addr[1] = 0;
@@ -333,18 +343,18 @@ void FUN_060aadb4(u8 *cfg)
     coeff_off[0] = *(s32 *)(cfg + 0);
     coeff_off[1] = *(s32 *)(cfg + 4);
 
-    *ramcontrl &= 0x7FFFU;
+    G_S_REG->ramcontrl &= 0x7FFFU;
 
     if (cfg[8] == 1) {
-        *ramcontrl |= 0x0100U;
+        G_S_REG->ramcontrl |= 0x0100U;
     } else {
-        *ramcontrl &= 0xFEFFU;
+        G_S_REG->ramcontrl &= 0xFEFFU;
     }
 
     if (cfg[9] == 1) {
-        *ramcontrl |= 0x0200U;
+        G_S_REG->ramcontrl |= 0x0200U;
     } else {
-        *ramcontrl &= 0xFDFFU;
+        G_S_REG->ramcontrl &= 0xFDFFU;
     }
 
     count = 0;
@@ -352,110 +362,110 @@ void FUN_060aadb4(u8 *cfg)
 
     /* Bank A0 */
     if (cfg[10] < 4) {
-        *ramcontrl = (u16)((*ramcontrl & 0xFFFCU) | (u16)cfg[10]);
+        G_S_REG->ramcontrl = (u16)((G_S_REG->ramcontrl & 0xFFFCU) | (u16)cfg[10]);
         if (cfg[10] == 1) {
             if (coeff_off[0] != 0) {
-                *ramcontrl &= 0xFFFCU;
+                G_S_REG->ramcontrl &= 0xFFFCU;
             } else {
                 first_bank = 1;
             }
-            *k_contrl &= 0xFF00U;
+            G_R_REG->k_contrl &= 0xFF00U;
             coeff_addr[0] = (u32)coeff_off[0] + 0x25E00000U;
             count = 1;
         }
     } else if (cfg[10] == 4) {
-        *k_contrl &= 0x00FFU;
+        G_R_REG->k_contrl &= 0x00FFU;
         coeff_addr[1] = (u32)coeff_off[1] + 0x25E00000U;
     }
 
     /* Bank A1 */
     if (cfg[11] < 4) {
-        *ramcontrl = (u16)((*ramcontrl & 0xFFF3U) | ((u16)cfg[11] << 2));
+        G_S_REG->ramcontrl = (u16)((G_S_REG->ramcontrl & 0xFFF3U) | ((u16)cfg[11] << 2));
         if (cfg[11] == 1) {
             if (count == 0) {
                 if (coeff_off[0] != 0) {
-                    *ramcontrl &= 0xFFF3U;
+                    G_S_REG->ramcontrl &= 0xFFF3U;
                 } else {
                     first_bank = 2;
                 }
-                *k_contrl &= 0xFF00U;
-                *k_contrl |= 0x0001U;
+                G_R_REG->k_contrl &= 0xFF00U;
+                G_R_REG->k_contrl |= 0x0001U;
                 coeff_addr[0] = (u32)coeff_off[0] + 0x25E20000U;
                 count = 1;
             } else {
                 if (coeff_off[1] != 0) {
-                    *ramcontrl &= 0xFFF3U;
+                    G_S_REG->ramcontrl &= 0xFFF3U;
                 }
-                *k_contrl &= 0x00FFU;
-                *k_contrl |= 0x0100U;
+                G_R_REG->k_contrl &= 0x00FFU;
+                G_R_REG->k_contrl |= 0x0100U;
                 coeff_addr[1] = (u32)coeff_off[1] + 0x25E20000U;
                 count++;
             }
         }
     } else if (cfg[11] == 4) {
-        *k_contrl &= 0x00FFU;
-        *k_contrl |= 0x0100U;
+        G_R_REG->k_contrl &= 0x00FFU;
+        G_R_REG->k_contrl |= 0x0100U;
         coeff_addr[1] = (u32)coeff_off[1] + 0x25E20000U;
     }
 
     /* Bank B0 */
     if (cfg[12] < 4) {
-        *ramcontrl = (u16)((*ramcontrl & 0xFFCFU) | ((u16)cfg[12] << 4));
+        G_S_REG->ramcontrl = (u16)((G_S_REG->ramcontrl & 0xFFCFU) | ((u16)cfg[12] << 4));
         if (cfg[12] == 1) {
             if (count == 0) {
                 if (coeff_off[0] != 0) {
-                    *ramcontrl &= 0xFFCFU;
+                    G_S_REG->ramcontrl &= 0xFFCFU;
                 } else {
                     first_bank = 3;
                 }
-                *k_contrl &= 0xFF00U;
-                *k_contrl |= 0x0002U;
+                G_R_REG->k_contrl &= 0xFF00U;
+                G_R_REG->k_contrl |= 0x0002U;
                 coeff_addr[0] = (u32)coeff_off[0] + 0x25E40000U;
                 count = 1;
             } else {
                 if (coeff_off[1] != 0) {
-                    *ramcontrl &= 0xFFCFU;
+                    G_S_REG->ramcontrl &= 0xFFCFU;
                 }
-                *k_contrl &= 0x00FFU;
-                *k_contrl |= 0x0200U;
+                G_R_REG->k_contrl &= 0x00FFU;
+                G_R_REG->k_contrl |= 0x0200U;
                 count++;
                 coeff_addr[1] = (u32)coeff_off[1] + 0x25E40000U;
             }
         }
     } else if (cfg[12] == 4) {
         if (coeff_off[1] != 0) {
-            *k_contrl &= 0x00FFU;
-            *k_contrl |= 0x0200U;
+            G_R_REG->k_contrl &= 0x00FFU;
+            G_R_REG->k_contrl |= 0x0200U;
             coeff_addr[1] = (u32)coeff_off[1] + 0x25E40000U;
         }
     }
 
     /* Bank B1 */
     if (cfg[13] < 4) {
-        *ramcontrl = (u16)((*ramcontrl & 0xFF3FU) | ((u16)cfg[13] << 6));
+        G_S_REG->ramcontrl = (u16)((G_S_REG->ramcontrl & 0xFF3FU) | ((u16)cfg[13] << 6));
         if (cfg[13] == 1) {
             if (count == 0) {
                 if (coeff_off[0] != 0) {
-                    *ramcontrl &= 0xFF3FU;
+                    G_S_REG->ramcontrl &= 0xFF3FU;
                 } else {
                     first_bank = 4;
                 }
-                *k_contrl &= 0xFF00U;
-                *k_contrl |= 0x0003U;
+                G_R_REG->k_contrl &= 0xFF00U;
+                G_R_REG->k_contrl |= 0x0003U;
                 coeff_addr[0] = (u32)coeff_off[0] + 0x25E60000U;
             } else {
                 if (coeff_off[1] != 0) {
-                    *ramcontrl &= 0xFF3FU;
+                    G_S_REG->ramcontrl &= 0xFF3FU;
                 }
-                *k_contrl &= 0x00FFU;
-                *k_contrl |= 0x0300U;
+                G_R_REG->k_contrl &= 0x00FFU;
+                G_R_REG->k_contrl |= 0x0300U;
                 coeff_addr[1] = (u32)coeff_off[1] + 0x25E60000U;
             }
         }
     } else if (cfg[13] == 4) {
         if (coeff_off[1] != 0) {
-            *k_contrl &= 0x00FFU;
-            *k_contrl |= 0x0300U;
+            G_R_REG->k_contrl &= 0x00FFU;
+            G_R_REG->k_contrl |= 0x0300U;
             coeff_addr[1] = (u32)coeff_off[1] + 0x25E60000U;
         }
     }
@@ -465,12 +475,12 @@ void FUN_060aadb4(u8 *cfg)
     }
 
     if (cfg[14] == 1 && coeff_addr[0] == 0 && FUN_060ad176() == 1) {
-        *ramcontrl |= 0x8000U;
+        G_S_REG->ramcontrl |= 0x8000U;
         coeff_addr[0] = 0x25F00800U;
         return;
     }
 
-    if (coeff_addr[0] != 0 && *(u8 *)0x060C34FD != 0) {
+    if (coeff_addr[0] != 0 && G_SCL_RB != 0) {
         if (coeff_off[1] == 0) {
             coeff_off[1] = coeff_off[0] + 1024;
         }
@@ -478,20 +488,20 @@ void FUN_060aadb4(u8 *cfg)
             coeff_off[0] = -1;
         }
         coeff_addr[1] = (u32)coeff_off[1] + coeff_addr[0];
-        val = *k_contrl;
-        *k_contrl = (u16)((val & 0x00FFU) | (val << 8));
+        val = G_R_REG->k_contrl;
+        G_R_REG->k_contrl = (u16)((val & 0x00FFU) | (val << 8));
         switch (first_bank) {
         case 1:
-            *ramcontrl &= 0xFFFCU;
+            G_S_REG->ramcontrl &= 0xFFFCU;
             break;
         case 2:
-            *ramcontrl &= 0xFFF3U;
+            G_S_REG->ramcontrl &= 0xFFF3U;
             break;
         case 3:
-            *ramcontrl &= 0xFFCFU;
+            G_S_REG->ramcontrl &= 0xFFCFU;
             break;
         case 4:
-            *ramcontrl &= 0xFF3FU;
+            G_S_REG->ramcontrl &= 0xFF3FU;
             break;
         default:
             break;
@@ -500,14 +510,14 @@ void FUN_060aadb4(u8 *cfg)
     }
 
     if (coeff_addr[0] == 0) {
-        if (coeff_off[0] != 0 && *(u8 *)0x060C34FC != 0) {
-            *k_contrl &= 0xFF00U;
-            *k_contrl |= (u16)(coeff_off[0] / 0x20000);
+        if (coeff_off[0] != 0 && G_SCL_RA != 0) {
+            G_R_REG->k_contrl &= 0xFF00U;
+            G_R_REG->k_contrl |= (u16)(coeff_off[0] / 0x20000);
             coeff_addr[0] = (u32)coeff_off[0] + 0x25E00000U;
         }
-        if (coeff_off[1] != 0 && *(u8 *)0x060C34FD != 0) {
-            *k_contrl &= 0x00FFU;
-            *k_contrl |= (u16)((u16)(coeff_off[1] / 0x20000) << 8);
+        if (coeff_off[1] != 0 && G_SCL_RB != 0) {
+            G_R_REG->k_contrl &= 0x00FFU;
+            G_R_REG->k_contrl |= (u16)((u16)(coeff_off[1] / 0x20000) << 8);
             coeff_addr[1] = (u32)coeff_off[1] + 0x25E00000U;
         }
     }
@@ -542,8 +552,10 @@ void FUN_060ab2e8(u8 *p)
  *
  * Screen IDs (sclnum):
  *   1  = RBG0, 2  = RBG1, 4  = NBG0, 8  = NBG1, 16 = NBG2, 32 = NBG3 */
-void FUN_060ab330(u16 sclnum, u8 *scfg)
+void FUN_060ab330(u16 sclnum, SclScfg *scfg)
 {
+    volatile SclSReg *s_reg = G_S_REG;
+    volatile SclNReg *n_reg = G_N_REG;
     volatile u16 *mpoff_ptr;
     volatile u16 *mp1;
     volatile u16 *mp2;
@@ -557,139 +569,186 @@ void FUN_060ab330(u16 sclnum, u8 *scfg)
     u16  i;
 
     mp2 = (volatile u16 *)0;
-    mpoff_ptr = &G_N_REG[N_MPOFN];
-    mp1 = &G_N_REG[N_MPABN0];
+    mpoff_ptr = &n_reg->mpofn;
+    mp1 = n_reg->mpabn0;
     mpoff_shift = 0;
     map_pairs = 0;
 
-    flip_bit = (u16)(((u16)scfg[8] << 14) & 0x4000);
+    flip_bit = (u16)(((u16)scfg->f08 << 14) & 0x4000);
 
     switch (sclnum) {
     case 4: /* NBG0 */
-        G_BGON = (u16)((G_BGON & 0xFFFE) | (u16)(scfg[0] & 1));
-        G_N_REG[N_CHCTLA] = (u16)((G_N_REG[N_CHCTLA] & 0xFFFE) | (u16)(scfg[1] & 1));
-        G_N_REG[N_PNCN0] = *(u16 *)(scfg + 10);
-        G_N_REG[N_PNCN0] = (u16)((G_N_REG[N_PNCN0] & 0x7FFF) | (((u16)scfg[2] << 15) & 0x8000));
-        G_N_REG[N_PNCN0] = (u16)((G_N_REG[N_PNCN0] & 0xBFFF) | flip_bit);
-        G_N_REG[N_PLSZ] = (u16)((G_N_REG[N_PLSZ] & 0xFFFC) | (u16)(scfg[3] & 3));
-        G_N_REG[N_CHCTLA] = (u16)((G_N_REG[N_CHCTLA] & 0xFFF3) | (((u16)scfg[4] << 2) & 0x000C));
-        G_N_REG[N_CHCTLA] = (u16)((G_N_REG[N_CHCTLA] & 0xFF8F) | (((u16)scfg[5] << 4) & 0x0070));
-        G_N_REG[N_CHCTLA] = (u16)((G_N_REG[N_CHCTLA] & 0xFFFD) | (((u16)scfg[6] << 1) & 0x0002));
-        G_N_REG[N_MPOFN] &= 0xFFF0;
-        mpoff_ptr = &G_N_REG[N_MPOFN];
+        s_reg->bgon &= 0xFFFE;
+        s_reg->bgon |= (u16)(scfg->f00 & 1);
+        n_reg->chctla &= 0xFFFE;
+        n_reg->chctla |= (u16)(scfg->f01 & 1);
+        n_reg->pncn0 = scfg->f0a;
+        n_reg->pncn0 &= 0x7FFF;
+        n_reg->pncn0 |= (u16)(((u16)scfg->f02 << 15) & 0x8000);
+        n_reg->pncn0 &= 0xBFFF;
+        n_reg->pncn0 |= flip_bit;
+        n_reg->plsz &= 0xFFFC;
+        n_reg->plsz |= (u16)(scfg->f03 & 3);
+        n_reg->chctla &= 0xFFF3;
+        n_reg->chctla |= (u16)(((u16)scfg->f04 << 2) & 0x000C);
+        n_reg->chctla &= 0xFF8F;
+        n_reg->chctla |= (u16)(((u16)scfg->f05 << 4) & 0x0070);
+        n_reg->chctla &= 0xFFFD;
+        n_reg->chctla |= (u16)(((u16)scfg->f06 << 1) & 0x0002);
+        n_reg->mpofn &= 0xFFF0;
+        mpoff_ptr = &n_reg->mpofn;
         mpoff_shift = 0;
-        mp1 = &G_N_REG[N_MPABN0];
+        mp1 = n_reg->mpabn0;
         map_pairs = 2;
         break;
 
     case 8: /* NBG1 */
-        G_BGON = (u16)((G_BGON & 0xFFFD) | (((u16)scfg[0] << 1) & 0x0002));
-        G_N_REG[N_CHCTLA] = (u16)((G_N_REG[N_CHCTLA] & 0xFEFF) | (((u16)scfg[1] << 8) & 0x0100));
-        G_N_REG[N_PNCN1] = *(u16 *)(scfg + 10);
-        G_N_REG[N_PNCN1] = (u16)((G_N_REG[N_PNCN1] & 0x7FFF) | (((u16)scfg[2] << 15) & 0x8000));
-        G_N_REG[N_PNCN1] = (u16)((G_N_REG[N_PNCN1] & 0xBFFF) | flip_bit);
-        G_N_REG[N_PLSZ] = (u16)((G_N_REG[N_PLSZ] & 0xFFF3) | (((u16)scfg[3] << 2) & 0x000C));
-        G_N_REG[N_CHCTLA] = (u16)((G_N_REG[N_CHCTLA] & 0xF3FF) | (((u16)scfg[4] << 10) & 0x0C00));
-        G_N_REG[N_CHCTLA] = (u16)((G_N_REG[N_CHCTLA] & 0xCFFF) | (((u16)scfg[5] << 12) & 0x3000));
-        G_N_REG[N_CHCTLA] = (u16)((G_N_REG[N_CHCTLA] & 0xFDFF) | (((u16)scfg[6] << 9) & 0x0200));
-        G_N_REG[N_MPOFN] &= 0xFF0F;
-        mpoff_ptr = &G_N_REG[N_MPOFN];
+        s_reg->bgon &= 0xFFFD;
+        s_reg->bgon |= (u16)(((u16)scfg->f00 << 1) & 0x0002);
+        n_reg->chctla &= 0xFEFF;
+        n_reg->chctla |= (u16)(((u16)scfg->f01 << 8) & 0x0100);
+        n_reg->pncn1 = scfg->f0a;
+        n_reg->pncn1 &= 0x7FFF;
+        n_reg->pncn1 |= (u16)(((u16)scfg->f02 << 15) & 0x8000);
+        n_reg->pncn1 &= 0xBFFF;
+        n_reg->pncn1 |= flip_bit;
+        n_reg->plsz &= 0xFFF3;
+        n_reg->plsz |= (u16)(((u16)scfg->f03 << 2) & 0x000C);
+        n_reg->chctla &= 0xF3FF;
+        n_reg->chctla |= (u16)(((u16)scfg->f04 << 10) & 0x0C00);
+        n_reg->chctla &= 0xCFFF;
+        n_reg->chctla |= (u16)(((u16)scfg->f05 << 12) & 0x3000);
+        n_reg->chctla &= 0xFDFF;
+        n_reg->chctla |= (u16)(((u16)scfg->f06 << 9) & 0x0200);
+        n_reg->mpofn &= 0xFF0F;
+        mpoff_ptr = &n_reg->mpofn;
         mpoff_shift = 4;
-        mp1 = &G_N_REG[N_MPABN1];
+        mp1 = n_reg->mpabn1;
         map_pairs = 2;
         break;
 
     case 16: /* NBG2 */
-        G_BGON = (u16)((G_BGON & 0xFFFB) | (((u16)scfg[0] << 2) & 0x0004));
-        G_N_REG[N_CHCTLB] = (u16)((G_N_REG[N_CHCTLB] & 0xFFFE) | (u16)(scfg[1] & 1));
-        G_N_REG[N_PNCN2] = *(u16 *)(scfg + 10);
-        G_N_REG[N_PNCN2] = (u16)((G_N_REG[N_PNCN2] & 0x7FFF) | (((u16)scfg[2] << 15) & 0x8000));
-        G_N_REG[N_PNCN2] = (u16)((G_N_REG[N_PNCN2] & 0xBFFF) | flip_bit);
-        G_N_REG[N_PLSZ] = (u16)((G_N_REG[N_PLSZ] & 0xFFCF) | (((u16)scfg[3] << 4) & 0x0030));
-        G_N_REG[N_CHCTLB] = (u16)((G_N_REG[N_CHCTLB] & 0xFFFD) | (((u16)scfg[5] << 1) & 0x0002));
-        G_N_REG[N_MPOFN] &= 0xF0FF;
-        mpoff_ptr = &G_N_REG[N_MPOFN];
+        s_reg->bgon &= 0xFFFB;
+        s_reg->bgon |= (u16)(((u16)scfg->f00 << 2) & 0x0004);
+        n_reg->chctlb &= 0xFFFE;
+        n_reg->chctlb |= (u16)(scfg->f01 & 1);
+        n_reg->pncn2 = scfg->f0a;
+        n_reg->pncn2 &= 0x7FFF;
+        n_reg->pncn2 |= (u16)(((u16)scfg->f02 << 15) & 0x8000);
+        n_reg->pncn2 &= 0xBFFF;
+        n_reg->pncn2 |= flip_bit;
+        n_reg->plsz &= 0xFFCF;
+        n_reg->plsz |= (u16)(((u16)scfg->f03 << 4) & 0x0030);
+        n_reg->chctlb &= 0xFFFD;
+        n_reg->chctlb |= (u16)(((u16)scfg->f05 << 1) & 0x0002);
+        n_reg->mpofn &= 0xF0FF;
+        mpoff_ptr = &n_reg->mpofn;
         mpoff_shift = 8;
-        mp1 = &G_N_REG[N_MPABN2];
+        mp1 = n_reg->mpabn2;
         map_pairs = 2;
         break;
 
     case 32: /* NBG3 */
-        G_BGON = (u16)((G_BGON & 0xFFF7) | (((u16)scfg[0] << 3) & 0x0008));
-        G_N_REG[N_CHCTLB] = (u16)((G_N_REG[N_CHCTLB] & 0xFFEF) | (((u16)scfg[1] << 4) & 0x0010));
-        G_N_REG[N_PNCN3] = *(u16 *)(scfg + 10);
-        G_N_REG[N_PNCN3] = (u16)((G_N_REG[N_PNCN3] & 0x7FFF) | (((u16)scfg[2] << 15) & 0x8000));
-        G_N_REG[N_PNCN3] = (u16)((G_N_REG[N_PNCN3] & 0xBFFF) | flip_bit);
-        G_N_REG[N_PLSZ] = (u16)((G_N_REG[N_PLSZ] & 0xFF3F) | (((u16)scfg[3] << 6) & 0x00C0));
-        G_N_REG[N_CHCTLB] = (u16)((G_N_REG[N_CHCTLB] & 0xFFDF) | (((u16)scfg[5] << 5) & 0x0020));
-        G_N_REG[N_MPOFN] &= 0x0FFF;
-        mpoff_ptr = &G_N_REG[N_MPOFN];
+        s_reg->bgon &= 0xFFF7;
+        s_reg->bgon |= (u16)(((u16)scfg->f00 << 3) & 0x0008);
+        n_reg->chctlb &= 0xFFEF;
+        n_reg->chctlb |= (u16)(((u16)scfg->f01 << 4) & 0x0010);
+        n_reg->pncn3 = scfg->f0a;
+        n_reg->pncn3 &= 0x7FFF;
+        n_reg->pncn3 |= (u16)(((u16)scfg->f02 << 15) & 0x8000);
+        n_reg->pncn3 &= 0xBFFF;
+        n_reg->pncn3 |= flip_bit;
+        n_reg->plsz &= 0xFF3F;
+        n_reg->plsz |= (u16)(((u16)scfg->f03 << 6) & 0x00C0);
+        n_reg->chctlb &= 0xFFDF;
+        n_reg->chctlb |= (u16)(((u16)scfg->f05 << 5) & 0x0020);
+        n_reg->mpofn &= 0x0FFF;
+        mpoff_ptr = &n_reg->mpofn;
         mpoff_shift = 12;
-        mp1 = &G_N_REG[N_MPABN3];
+        mp1 = n_reg->mpabn3;
         map_pairs = 2;
         break;
 
     case 1: /* RBG0 */
-        G_BGON = (u16)((G_BGON & 0xFFEF) | (((u16)scfg[0] << 4) & 0x0010));
-        G_N_REG[N_CHCTLB] = (u16)((G_N_REG[N_CHCTLB] & 0xFEFF) | (((u16)scfg[1] << 8) & 0x0100));
-        G_N_REG[N_PNCR] = *(u16 *)(scfg + 10);
-        G_N_REG[N_PNCR] = (u16)((G_N_REG[N_PNCR] & 0x7FFF) | (((u16)scfg[2] << 15) & 0x8000));
-        G_N_REG[N_PNCR] = (u16)((G_N_REG[N_PNCR] & 0xBFFF) | flip_bit);
-        G_N_REG[N_CHCTLB] = (u16)((G_N_REG[N_CHCTLB] & 0xFBFF) | (((u16)scfg[4] << 10) & 0x0400));
-        G_N_REG[N_CHCTLB] = (u16)((G_N_REG[N_CHCTLB] & 0x8FFF) | (((u16)scfg[5] << 12) & 0x7000));
-        G_N_REG[N_CHCTLB] = (u16)((G_N_REG[N_CHCTLB] & 0xFDFF) | (((u16)scfg[6] << 9) & 0x0200));
+        s_reg->bgon &= 0xFFEF;
+        s_reg->bgon |= (u16)(((u16)scfg->f00 << 4) & 0x0010);
+        n_reg->chctlb &= 0xFEFF;
+        n_reg->chctlb |= (u16)(((u16)scfg->f01 << 8) & 0x0100);
+        n_reg->pncr = scfg->f0a;
+        n_reg->pncr &= 0x7FFF;
+        n_reg->pncr |= (u16)(((u16)scfg->f02 << 15) & 0x8000);
+        n_reg->pncr &= 0xBFFF;
+        n_reg->pncr |= flip_bit;
+        n_reg->chctlb &= 0xFBFF;
+        n_reg->chctlb |= (u16)(((u16)scfg->f04 << 10) & 0x0400);
+        n_reg->chctlb &= 0x8FFF;
+        n_reg->chctlb |= (u16)(((u16)scfg->f05 << 12) & 0x7000);
+        n_reg->chctlb &= 0xFDFF;
+        n_reg->chctlb |= (u16)(((u16)scfg->f06 << 9) & 0x0200);
         map_pairs = 8;
 
         if (G_SCL_RA == 1 && G_SCL_RB == 1) {
-            G_N_REG[N_MPOFR] &= 0xFFF0;
-            mpoff_ptr = &G_N_REG[N_MPOFR];
+            n_reg->mpofr &= 0xFFF0;
+            mpoff_ptr = &n_reg->mpofr;
             mpoff_shift = 0;
-            mp1 = &G_N_REG[N_MPABRA];
-            mp2 = &G_N_REG[N_MPABRB];
+            mp1 = n_reg->mpabra;
+            mp2 = n_reg->mpabrb;
 
-            tmp = (u16)((((u16)scfg[3] << 8) & 0x0300) | (((u16)scfg[3] << 12) & 0x3000));
-            G_N_REG[N_PLSZ] = (u16)((G_N_REG[N_PLSZ] & 0xFCFF) | tmp);
+            tmp = (u16)((((u16)scfg->f03 << 8) & 0x0300) | (((u16)scfg->f03 << 12) & 0x3000));
+            n_reg->plsz &= 0xFCFF;
+            n_reg->plsz |= tmp;
 
-            tmp = (u16)((((u16)scfg[7] << 10) & 0x0C00) | (((u16)scfg[7] << 14) & 0xC000));
-            G_N_REG[N_PLSZ] = (u16)((G_N_REG[N_PLSZ] & 0x33FF) | tmp);
+            tmp = (u16)((((u16)scfg->f07 << 10) & 0x0C00) | (((u16)scfg->f07 << 14) & 0xC000));
+            n_reg->plsz &= 0x33FF;
+            n_reg->plsz |= tmp;
         } else if (G_SCL_RA == 1) {
-            G_N_REG[N_MPOFR] &= 0xFFF0;
-            mpoff_ptr = &G_N_REG[N_MPOFR];
+            n_reg->mpofr &= 0xFFF0;
+            mpoff_ptr = &n_reg->mpofr;
             mpoff_shift = 0;
-            mp1 = &G_N_REG[N_MPABRA];
+            mp1 = n_reg->mpabra;
 
-            G_N_REG[N_PLSZ] = (u16)((G_N_REG[N_PLSZ] & 0xFCFF) | (((u16)scfg[3] << 8) & 0x0300));
-            G_N_REG[N_PLSZ] = (u16)((G_N_REG[N_PLSZ] & 0xF3FF) | (((u16)scfg[7] << 10) & 0x0C00));
+            n_reg->plsz &= 0xFCFF;
+            n_reg->plsz |= (u16)(((u16)scfg->f03 << 8) & 0x0300);
+            n_reg->plsz &= 0xF3FF;
+            n_reg->plsz |= (u16)(((u16)scfg->f07 << 10) & 0x0C00);
         } else if (G_SCL_RB == 1) {
-            G_N_REG[N_MPOFR] &= 0xFF0F;
-            mpoff_ptr = &G_N_REG[N_MPOFR];
+            n_reg->mpofr &= 0xFF0F;
+            mpoff_ptr = &n_reg->mpofr;
             mpoff_shift = 4;
-            mp1 = &G_N_REG[N_MPABRB];
+            mp1 = n_reg->mpabrb;
 
-            G_N_REG[N_PLSZ] = (u16)((G_N_REG[N_PLSZ] & 0xCFFF) | (((u16)scfg[3] << 12) & 0x3000));
-            G_N_REG[N_PLSZ] = (u16)((G_N_REG[N_PLSZ] & 0x3FFF) | (((u16)scfg[7] << 14) & 0xC000));
+            n_reg->plsz &= 0xCFFF;
+            n_reg->plsz |= (u16)(((u16)scfg->f03 << 12) & 0x3000);
+            n_reg->plsz &= 0x3FFF;
+            n_reg->plsz |= (u16)(((u16)scfg->f07 << 14) & 0xC000);
         }
         break;
 
     case 2: /* RBG1 */
         if (G_SCL_RA == 1 && G_SCL_RB == 2) {
-            G_BGON &= 0xFFDF;
-            if (scfg[0] != 0) {
-                G_BGON |= 0x0020;
+            s_reg->bgon &= 0xFFDF;
+            if (scfg->f00 != 0) {
+                s_reg->bgon |= 0x0020;
             }
-            G_N_REG[N_CHCTLA] = (u16)((G_N_REG[N_CHCTLA] & 0xFFFE) | (u16)(scfg[1] & 1));
-            G_N_REG[N_PNCN0] = *(u16 *)(scfg + 10);
-            G_N_REG[N_PNCN0] = (u16)((G_N_REG[N_PNCN0] & 0x7FFF) | (((u16)scfg[2] << 15) & 0x8000));
-            G_N_REG[N_PNCN0] = (u16)((G_N_REG[N_PNCN0] & 0xBFFF) | flip_bit);
-            G_N_REG[N_PLSZ] = (u16)((G_N_REG[N_PLSZ] & 0xCFFF) | (((u16)scfg[3] << 12) & 0x3000));
-            G_N_REG[N_PLSZ] = (u16)((G_N_REG[N_PLSZ] & 0x3FFF) | (((u16)scfg[7] << 14) & 0xC000));
-            G_N_REG[N_CHCTLA] = (u16)((G_N_REG[N_CHCTLA] & 0xFF8F) | (((u16)scfg[5] << 4) & 0x0070));
-            G_N_REG[N_CHCTLA] &= 0xFFFD;
+            n_reg->chctla &= 0xFFFE;
+            n_reg->chctla |= (u16)(scfg->f01 & 1);
+            n_reg->pncn0 = scfg->f0a;
+            n_reg->pncn0 &= 0x7FFF;
+            n_reg->pncn0 |= (u16)(((u16)scfg->f02 << 15) & 0x8000);
+            n_reg->pncn0 &= 0xBFFF;
+            n_reg->pncn0 |= flip_bit;
+            n_reg->plsz &= 0xCFFF;
+            n_reg->plsz |= (u16)(((u16)scfg->f03 << 12) & 0x3000);
+            n_reg->plsz &= 0x3FFF;
+            n_reg->plsz |= (u16)(((u16)scfg->f07 << 14) & 0xC000);
+            n_reg->chctla &= 0xFF8F;
+            n_reg->chctla |= (u16)(((u16)scfg->f05 << 4) & 0x0070);
+            n_reg->chctla &= 0xFFFD;
             map_pairs = 8;
-            G_N_REG[N_MPOFR] &= 0xFF0F;
-            mpoff_ptr = &G_N_REG[N_MPOFR];
+            n_reg->mpofr &= 0xFF0F;
+            mpoff_ptr = &n_reg->mpofr;
             mpoff_shift = 4;
-            mp1 = &G_N_REG[N_MPABRB];
+            mp1 = n_reg->mpabrb;
         }
         break;
 
@@ -697,15 +756,15 @@ void FUN_060ab330(u16 sclnum, u8 *scfg)
         break;
     }
 
-    plate_addr = (u32 *)(scfg + 12);
-    if (scfg[6] == 1) {
+    plate_addr = scfg->plate_addr;
+    if (scfg->f06 == 1) {
         unit = (u16)(((plate_addr[0] - VDP2_VRAM_BASE) >> 17) & 7);
         *mpoff_ptr |= (u16)(unit << mpoff_shift);
     } else {
-        if (scfg[2] == 1) {
-            unit = (u16)((scfg[1] == 0) ? 0x2000 : 0x0800);
+        if (scfg->f02 == 1) {
+            unit = (u16)((scfg->f01 == 0) ? 0x2000 : 0x0800);
         } else {
-            unit = (u16)((scfg[1] == 0) ? 0x4000 : 0x1000);
+            unit = (u16)((scfg->f01 == 0) ? 0x4000 : 0x1000);
         }
         map_off = (u16)((((plate_addr[0] - VDP2_VRAM_BASE) / (u32)unit) & 0x01C0) >> 6);
         *mpoff_ptr |= (u16)(map_off << mpoff_shift);
