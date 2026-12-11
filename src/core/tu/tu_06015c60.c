@@ -17,8 +17,8 @@ extern s16 FUN_06027f50(s16);
 /* @func 0x06015C60 DECOMPILED */
 void FUN_06015c60(u32 obj)
 {
-    s8 state;
-    u32 base;
+    s32 state;
+    u32 *base;
     u32 v24;
     u32 v0;
     u32 v8;
@@ -34,9 +34,9 @@ void FUN_06015c60(u32 obj)
     u8 l12;
     u8 f20;
     u8 l20;
-    s8 idx;
-    s8 off;
-    u32 dst;
+    s32 idx;
+    s32 off;
+    u32 *dst;
 
     state = *(s8 *)(obj + 12);
     if (state == 14 || state == 10) {
@@ -46,24 +46,24 @@ void FUN_06015c60(u32 obj)
         return;
     }
 
-    base = 0x0609AB14;
-    v24 = *(u32 *)(base + 24);
+    base = (u32 *)0x0609AB14;
+    v24 = base[6];
     f24 = (u8)((v24 >> 20) & 3);
     l24 = (u8)(v24 & 127);
 
-    v0 = *(u32 *)(base + 0);
+    v0 = base[0];
     f0 = (u8)((v0 >> 20) & 3);
     l0 = (u8)(v0 & 127);
 
-    v8 = *(u32 *)(base + 8);
+    v8 = base[2];
     f8 = (u8)((v8 >> 20) & 3);
     l8 = (u8)(v8 & 127);
 
-    v12 = *(u32 *)(base + 12);
+    v12 = base[3];
     f12 = (u8)((v12 >> 20) & 3);
     l12 = (u8)(v12 & 127);
 
-    v20 = *(u32 *)(base + 20);
+    v20 = base[5];
     f20 = (u8)((v20 >> 20) & 3);
     l20 = (u8)(v20 & 127);
 
@@ -83,132 +83,100 @@ void FUN_06015c60(u32 obj)
         return;
     }
 
-    dst = 0x060A486C;
+    dst = (u32 *)0x060A486C;
     idx = *(s8 *)(obj + 251);
     off = (s8)((idx * 5) * 2);
     if ((*(s8 *)(0x060BFC4F + (s32)off) & 1) == 0) {
         if (l0 == 8 || l0 == 8 || l8 == 8 || l12 == 8 || l20 == 8) {
             return;
         }
-        *(u32 *)(dst + 0) = *(u32 *)(obj + 28);
-        *(u32 *)(dst + 4) = *(u32 *)(obj + 32);
-        *(u32 *)(dst + 8) = *(u32 *)(obj + 36);
-        *(u32 *)(dst + 12) = *(u32 *)(obj + 40);
-        *(u32 *)(dst + 16) = *(u32 *)(obj + 44);
-        *(u32 *)(dst + 20) = *(u32 *)(obj + 48);
-        *(s8 *)(dst + 24) = *(s8 *)(obj + 25);
+        dst[0] = *(u32 *)(obj + 28);
+        dst[1] = *(u32 *)(obj + 32);
+        dst[2] = *(u32 *)(obj + 36);
+        dst[3] = *(u32 *)(obj + 40);
+        dst[4] = *(u32 *)(obj + 44);
+        dst[5] = *(u32 *)(obj + 48);
+        *((s8 *)dst + 24) = *(s8 *)(obj + 25);
     } else {
-        *(u32 *)(dst + 0) = *(u32 *)(obj + 28);
-        *(u32 *)(dst + 4) = *(u32 *)(obj + 32);
-        *(u32 *)(dst + 8) = *(u32 *)(obj + 36);
-        *(u32 *)(dst + 12) = *(u32 *)(obj + 40);
-        *(u32 *)(dst + 16) = *(u32 *)(obj + 44);
-        *(u32 *)(dst + 20) = *(u32 *)(obj + 48);
-        *(s8 *)(dst + 24) = *(s8 *)(obj + 25);
+        dst[0] = *(u32 *)(obj + 28);
+        dst[1] = *(u32 *)(obj + 32);
+        dst[2] = *(u32 *)(obj + 36);
+        dst[3] = *(u32 *)(obj + 40);
+        dst[4] = *(u32 *)(obj + 44);
+        dst[5] = *(u32 *)(obj + 48);
+        *((s8 *)dst + 24) = *(s8 *)(obj + 25);
     }
 }
 
 /* @func 0x06015DCE DECOMPILED */
-s32 FUN_06015dce(s32 unused, s32 first_selector, s32 second_selector)
+s32 FUN_06015dce(s32 unused, s8 first_selector, s8 second_selector)
 {
-    s32 default_val;
-    s32 zero_val;
     s32 first_ext;
-    s32 second_ext;
     s32 result;
     s16 out_first;
     s16 out_second;
 
     (void)unused;
-    default_val = 1;
-    zero_val = 0;
     out_first = 0;
     out_second = 0;
-    first_ext = (s8)first_selector;
-    second_ext = (s8)second_selector;
+    first_ext = first_selector;
 
     /* First switch on first_selector to determine out_first / out_second */
     switch (first_ext) {
     case 0:
-        switch (second_ext) {
-        case 6: case 2: case 7:
-            out_first = (s16)default_val;
-            break;
-        default:
-            out_second = (s16)default_val;
-            break;
+        if (second_selector == 6 || second_selector == 2 || second_selector == 7) {
+            out_first = 1;
+        } else {
+            out_second = 1;
         }
         break;
     case 6:
-        switch (second_ext) {
-        case 2: case 7: case 1:
-            out_first = (s16)default_val;
-            break;
-        default:
-            out_second = (s16)default_val;
-            break;
+        if (second_selector == 2 || second_selector == 7 || second_selector == 1) {
+            out_first = 1;
+        } else {
+            out_second = 1;
         }
         break;
     case 2:
-        switch (second_ext) {
-        case 7: case 1: case 5:
-            out_first = (s16)default_val;
-            break;
-        default:
-            out_second = (s16)default_val;
-            break;
+        if (second_selector == 7 || second_selector == 1 || second_selector == 5) {
+            out_first = 1;
+        } else {
+            out_second = 1;
         }
         break;
     case 7:
-        switch (second_ext) {
-        case 1: case 5: case 3:
-            out_first = (s16)default_val;
-            break;
-        default:
-            out_second = (s16)default_val;
-            break;
+        if (second_selector == 1 || second_selector == 5 || second_selector == 3) {
+            out_first = 1;
+        } else {
+            out_second = 1;
         }
         break;
     case 1:
-        switch (second_ext) {
-        case 5: case 3: case 4:
-            out_first = (s16)default_val;
-            break;
-        default:
-            out_second = (s16)default_val;
-            break;
+        if (second_selector == 5 || second_selector == 3 || second_selector == 4) {
+            out_first = 1;
+        } else {
+            out_second = 1;
         }
         break;
     case 5:
-        switch (second_ext) {
-        case 3: case 4:
-        case 0:
-            out_first = (s16)default_val;
-            break;
-        default:
-            out_second = (s16)default_val;
-            break;
+        if (second_selector == 3 || second_selector == 4 || second_selector == 0) {
+            out_first = 1;
+        } else {
+            out_second = 1;
         }
         break;
     case 3:
-        switch (second_ext) {
-        case 4:
-        case 0: case 6:
-            out_first = (s16)default_val;
-            break;
-        default:
-            out_second = (s16)default_val;
-            break;
+        if (second_selector == 4 || second_selector == 0 || second_selector == 6) {
+            out_first = 1;
+        } else {
+            out_second = 1;
         }
         break;
     case 4:
-        switch (second_ext) {
-        case 0: case 6: case 2:
-            out_first = (s16)default_val;
-            break;
-        default:
-            out_second = (s16)default_val;
-            break;
+        if (second_selector == 0 || second_selector == 6 || second_selector == 2) {
+            out_first = 1;
+        } else {
+            out_second = 1;
         }
         break;
     default:
@@ -216,7 +184,7 @@ s32 FUN_06015dce(s32 unused, s32 first_selector, s32 second_selector)
     }
 
     if (out_first == 0 && out_second == 0) {
-        out_first = (s16)default_val;
+        out_first = 1;
     }
 
     /* Second switch on first_selector to determine result */
@@ -232,7 +200,7 @@ s32 FUN_06015dce(s32 unused, s32 first_selector, s32 second_selector)
             result = 7;
             break;
         case 7:
-            result = default_val;
+            result = 1;
             break;
         case 1:
             result = 5;
@@ -244,7 +212,7 @@ s32 FUN_06015dce(s32 unused, s32 first_selector, s32 second_selector)
             result = 4;
             break;
         case 4:
-            result = zero_val;
+            result = 0;
             break;
         default:
             result = 6;
@@ -259,7 +227,7 @@ s32 FUN_06015dce(s32 unused, s32 first_selector, s32 second_selector)
             result = 4;
             break;
         case 6:
-            result = zero_val;
+            result = 0;
             break;
         case 2:
             result = 6;
@@ -271,7 +239,7 @@ s32 FUN_06015dce(s32 unused, s32 first_selector, s32 second_selector)
             result = 7;
             break;
         case 5:
-            result = default_val;
+            result = 1;
             break;
         case 3:
             result = 5;
@@ -308,13 +276,13 @@ void FUN_06015f60(u8 *params)
     }
 
     if (G_0609AB07 == 0) {
-        G_0609AB00 |= (u8)(G_060A4856 == 0 &&
-                           (G_060A4818 & G_060BFBBC) != 0 &&
-                           FUN_06027f50(G_060BFBCC) != 0);
+        G_0609AB00 = (u8)(G_060A4856 == 0 &&
+                          (G_060A4818 & G_060BFBBC) != 0 &&
+                          FUN_06027f50(G_060BFBCC) != 0) | G_0609AB00;
     } else {
-        G_0609AB00 |= (u8)(G_060A4856 == 0 &&
-                           (G_060A4816 & G_060BFBBC) == 0 &&
-                           FUN_06027f50(G_060BFBCC) != 0);
+        G_0609AB00 = (u8)(G_060A4856 == 0 &&
+                          (G_060A4816 & G_060BFBBC) == 0 &&
+                          FUN_06027f50(G_060BFBCC) != 0) | G_0609AB00;
         G_0609AB03 = 1;
     }
 }

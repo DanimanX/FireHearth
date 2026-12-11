@@ -39,9 +39,10 @@ typedef struct {
 void FUN_0603f518(u32 a, u32 b, u32 c, const Rect16 *r, s16 x)
 {
     Pt16 quad[4];
-    const Pt16 *p1 = &r->p[1];
+    const Pt16 *p1;
 
     quad[0] = r->p[0];
+    p1 = &r->p[1];
     quad[2] = *p1;
     quad[1].x = p1->x;
     quad[1].y = r->p[0].y;
@@ -127,18 +128,20 @@ void FUN_0603f720(void)
     s32 i;
 
     CALL_06041174();
-    if (G_060A4920 == 0) {
-        return;
-    }
-    if ((~G_060A13D0 & 0x70) == 0) {
-        return;
-    }
-    do {
-        CALL_06005B24();
-    } while (G_060A4920 != 0 && (~G_060A13D0 & 0x70) != 0);
+    if (G_060A4920 != 0 && (~G_060A13D0 & 0x70) != 0) {
+        do {
+            CALL_06005B24();
+        } while (G_060A4920 != 0 && (~G_060A13D0 & 0x70) != 0);
 
-    for (i = 30; i != 0; i--) {
+        i = 30;
+        goto loop_cond;
+    loop_body:
         CALL_06005B24();
+        i--;
+    loop_cond:
+        if (i != 0) {
+            goto loop_body;
+        }
     }
 }
 

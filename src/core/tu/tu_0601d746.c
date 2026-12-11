@@ -30,14 +30,14 @@ void FUN_0601d746(void)
 // @func 0x0601D74E DECOMPILED
 void FUN_0601d74e(void)
 {
-    s32  i;
+    u8 **p;
     u8  *entry;
-    s16  x0;
+    s32  x0;
     s32  cx;
     s32  cy;
 
-    for (i = 0; i < 63; i++) {
-        G_TABLE_0609AC60[i] = (u8 *)0;
+    for (p = G_TABLE_0609AC60; p < &G_TABLE_0609AC60[63]; p++) {
+        *p = (u8 *)0;
     }
 
     entry = G_LISTS_0605E07C[G_IDX_060BFBCC];
@@ -51,8 +51,8 @@ void FUN_0601d74e(void)
         x0 = *(s16 *)(entry + 10);
         if (x0 != -1) {
             cy = ((s32)*(s16 *)(entry + 12) + (s32)*(s16 *)(entry + 16)) / 2;
-            cx = ((s32)x0 + (s32)*(s16 *)(entry + 14)) / 2;
-            if (FUN_06009412(cx, cy) != (s32)G_AREA_060A1478) {
+            cx = (x0 + (s32)*(s16 *)(entry + 14)) / 2;
+            if ((s32)G_AREA_060A1478 != FUN_06009412(cx, cy)) {
                 goto next;
             }
         }
