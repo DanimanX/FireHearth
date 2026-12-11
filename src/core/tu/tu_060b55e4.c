@@ -17,26 +17,26 @@ extern void gfs_close(u8 *handle);
 /* @func 0x060B55E4 DECOMPILED */
 void FUN_060b55e4(u32 count)
 {
-    u32 *base;
+    struct {
+        u32 arr[24];
+        s32 count;
+    } *base;
     s32 old_count;
     s32 i;
 
-    if (count == 0)
-        return;
+    if (count != 0) {
+        i = FUN_060b5578();
+        if (i != -1) {
+            base = (void *)(G_060C46C8 + 52);
+            old_count = --base->count;
 
-    i = FUN_060b5578();
-    if (i == -1)
-        return;
+            for (; i < old_count; i++) {
+                base->arr[i] = base->arr[i + 1];
+            }
 
-    base = (u32 *)(G_060C46C8 + 52);
-    old_count = (s32)base[24] - 1;
-    base[24] = (u32)old_count;
-
-    for (; i < old_count; i++) {
-        base[i] = base[i + 1];
+            base->arr[i] = 0;
+        }
     }
-
-    base[i] = 0;
 }
 
 /* @func 0x060B5638 DECOMPILED */
@@ -62,9 +62,15 @@ u8 *FUN_060b5638(u8 *p, u32 a, u32 b)
 /* @func 0x060B568C DECOMPILED */
 s32 FUN_060b568c(u32 buf)
 {
+    struct {
+        u32 f0;
+        u32 f4;
+        u8 f8;
+        u8 f9;
+        u8 f10;
+        u8 f11;
+    } rec;
     u32 err_info[3];
-    u32 rec[3];
-    u8 *rec_bytes;
     u8 *handle;
     s32 res;
 
@@ -77,16 +83,12 @@ s32 FUN_060b568c(u32 buf)
         return -25;
     }
 
-    rec[0] = (u32)(FUN_060bc468() + 166);
+    rec.f0 = (u32)(FUN_060bc468() + 166);
     res = 2048;
-    rec[1] = 2048;
-    rec_bytes = (u8 *)rec;
-    rec_bytes[10] = 0;
-    rec_bytes[11] = 0;
-    rec_bytes[8] = 0;
-    rec_bytes[9] = 0;
+    rec.f4 = (u32)res;
+    rec.f10 = rec.f11 = rec.f8 = rec.f9 = 0;
 
-    handle = FUN_060b5638(FUN_060b546e(), (u32)rec, 0);
+    handle = FUN_060b5638(FUN_060b546e(), (u32)&rec, 0);
     if (handle != 0) {
         if (FUN_060b4c60(handle, 1, buf, 2048) != 2048) {
             return -1;

@@ -6,21 +6,23 @@ extern s32  FUN_060bb3ac(s32 flag);
 extern s32  FUN_060b553a(s32 err);
 extern s32  FUN_060ba318(void);
 extern s32  FUN_060b5810(u32 *dirtbl);
-extern u32  gfs_open(void);
-extern u32  FUN_060b4ae8(u32 arg0, u32 arg1, u32 arg2, u32 arg3);
+extern void *gfs_open(s32 fid);
+extern void FUN_060b4ae8(void *gfs, u32 *sctsize, u32 *nsct, u32 *lastsize);
+extern s32  FUN_060ba324(s32 arg);
+extern s32  FUN_060ba1fc(void *gfs, u32 *desc, u32 d);
+extern void gfs_close(void *gfs);
 extern u32  FUN_060b540c(void);
-extern void FUN_06055c34(u32 count, void *dst, const void *src);
 
 u32 FUN_060b47c2(u32 arg);
 
 typedef void (*scu_imask_fn)(u32 and_mask, u32 or_mask);
 
+typedef struct {
+    u32 w[3];
+} DirInfo_060b47c2;
+
 #define SYS_CHGSCUIM  (*(scu_imask_fn *)0x06000344)
 #define G_060C46C8    (*(u8 **)0x060C46C8)
-#define HIGH_WORK_RAM (*(u32 *)0x060C46C8)
-#define OFFSET_00A0   (*(u16 *)0x060B4764)
-#define PTR_FUN_A324  (*(u32 *)0x060B4774)
-#define G_060C46C8_VOL (*(volatile u32 *)0x060C46C8)
 
 /* @func 0x060B4638 DECOMPILED */
 s32 FUN_060b4638(s32 open_max, u8 *work, u32 *dirtbl)
@@ -73,54 +75,48 @@ s32 FUN_060b4638(s32 open_max, u8 *work, u32 *dirtbl)
 }
 
 /* @func 0x060B4724 DECOMPILED */
-u32 FUN_060b4724(u32 param_r5)
+s32 FUN_060b4724(s32 fid, u32 *buf)
 {
-    u32 result;
-    u32 base;
-    u32 flag;
-    u32 frame_slot;
-    u32 *sp;
+    void *gfs;
+    u32 nsct;
+    s32 ret;
 
-    if (param_r5) {
-        base = HIGH_WORK_RAM;
-        flag = *(u32 *)(base + OFFSET_00A0);
-        if (!(flag & 1)) {
-            result = (u32)FUN_060b553a((s32)0xFFFFFFFE);
-            return result;
+    if (buf == (u32 *)0) {
+        if (*(u32 *)(G_060C46C8 + 0xA0) != 0) {
+            return FUN_060b553a(-7);
         }
-        result = ((u32 (*)(void))PTR_FUN_A324)();
-        if ((s32)result >= 0) {
-            return result;
+        ret = FUN_060ba324(fid);
+        if (ret < 0) {
+            return FUN_060b553a(ret);
         }
-        FUN_060b553a(0);
-        return result;
+        return ret;
     }
 
-    result = gfs_open();
-    if (!result) {
-        base = HIGH_WORK_RAM;
-        return *(u32 *)(base + OFFSET_00A0);
+    gfs = gfs_open(fid);
+    if (gfs == (void *)0) {
+        return *(s32 *)(G_060C46C8 + 0xC0);
     }
 
-    /* Stack frame slot address passed to FUN_060b4ae8 (replaces GCC __builtin_frame_address(0)). */
-    sp = &frame_slot;
-    FUN_060b4ae8(0, (u32)(sp + 1), result, 0);
-    return 0;
+    FUN_060b4ae8(gfs, (u32 *)0, &nsct, (u32 *)0);
+    ret = FUN_060ba1fc(gfs, buf, nsct);
+    gfs_close(gfs);
+    return ret;
 }
 
 /* @func 0x060B47C2 DECOMPILED */
 u32 FUN_060b47c2(u32 arg)
 {
-    u8 *p = (u8 *)(G_060C46C8_VOL + 0x98);
+    u8 *p = G_060C46C8 + 0x98;
 
     if (arg == 0) {
-        if (sh2_rd32((u32)p + 8) != 0)
+        if (*(u32 *)(p + 8) != 0) {
             return (u32)FUN_060b553a(-7);
+        }
         *(u32 *)(p + 8) = 0;
         *(u32 *)(p + 12) = 0;
         *(u32 *)(p + 4) = 0;
     } else {
-        FUN_06055c34(12, p, (const void *)arg);
+        *(DirInfo_060b47c2 *)p = *(const DirInfo_060b47c2 *)arg;
         *(u32 *)(p + 12) = FUN_060b540c();
     }
 

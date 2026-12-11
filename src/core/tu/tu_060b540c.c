@@ -7,8 +7,8 @@
  * Under Hitachi SHC 5.0r32 (-optimize=1 -speed):
  *   - FUN_060b540c  (98B): DECOMPILED (78% of 49 insns; SHC 5.0r32 inverts the
  *                          for-loop and simplifies the bit-0 test)
- *   - FUN_060b546e  (58B): DECOMPILED (47% of 29 insns; SHC 5.0r32 inverts the
- *                          for-loop and omits the inline literal pool)
+ *   - FUN_060b546e  (58B): DECOMPILED (53% of 29 insns; loop_cond goto avoids
+ *                          SHC 5.0r32 loop inversion; inline literal pool differs)
  *   - FUN_060b54b6   (6B): MATCHING (6 bytes, byte-exact)
  *   - FUN_060b54be (124B): DECOMPILED (82% of 62 insns; SHC 5.0r32 CSEs the
  *                          0xA8/0xB4 offset loads across branches)
@@ -103,11 +103,16 @@ FileSlot *FUN_060b546e(void)
     s32 i;
 
     slot = G_MGR->slots;
-    for (i = 0; i < G_MGR->max_slots; i++, slot++) {
+    i = 0;
+    goto loop_cond;
+    do {
         if (slot->used == 0) {
             break;
         }
-    }
+        slot++;
+        i++;
+    loop_cond:;
+    } while (i < G_MGR->max_slots);
 
     if (i == G_MGR->max_slots) {
         slot = (FileSlot *)0;
