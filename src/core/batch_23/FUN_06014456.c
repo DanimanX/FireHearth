@@ -18,22 +18,27 @@
  * 0x01400000 (at 0x060144B8) and 0x00F00000 (at 0x060144C0), both signed.
  * The second store of each pair is in a `bra`/`bf` path, and the second
  * base word is reloaded before the second half. */
-void FUN_06014456(u8 *p)
+typedef struct {
+    s32 f00;
+    s32 f04;
+    s32 x;
+    s32 y;
+} Coord_06014456;
+
+void FUN_06014456(Coord_06014456 *p)
 {
     s32 g;
     s32 v;
 
-    g = *(volatile s32 *)0x060A1458;
-    v = *(volatile s32 *)(p + 8) - g;
+    v = p->x - (g = *(volatile s32 *)0x060A1458);
     if (v < 0)
-        *(volatile s32 *)(p + 8) = g + 0x01400000;
+        p->x = g + 0x01400000;
     else if (v > 0x01400000)
-        *(volatile s32 *)(p + 8) = g;
+        p->x = g;
 
-    g = *(volatile s32 *)0x060A145C;
-    v = *(volatile s32 *)(p + 12) - g;
+    v = p->y - (g = *(volatile s32 *)0x060A145C);
     if (v < 0)
-        *(volatile s32 *)(p + 12) = g + 0x00F00000;
+        p->y = g + 0x00F00000;
     else if (v > 0x00F00000)
-        *(volatile s32 *)(p + 12) = g;
+        p->y = g;
 }

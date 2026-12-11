@@ -1,9 +1,9 @@
 /* Translation unit tu_0603f15c (0x0603F15C..0x0603F2D4, 376 bytes) */
 #include "sh2.h"
 
-extern void FUN_060a9a4a(u32 dst, u32 src);
-extern void FUN_060067f0(const char *name, u32 dst);
-extern s32 FUN_0601dbae(s16 id);
+#define CALL_060A9A4A ((void (*)(u32, u32))0x060A9A4A)
+#define CALL_060067F0 ((void (*)(const char *, u32))0x060067F0)
+#define CALL_0601DBAE ((s32 (*)(s16))0x0601DBAE)
 
 typedef struct {
     char b[13];
@@ -28,15 +28,14 @@ typedef struct {
 // @func 0x0603F15C DECOMPILED
 void FUN_0603f15c(s16 n)
 {
-    const u32 *p = (const u32 *)0x002C3220;
     u32 sum = 0;
-    s16 i;
+    s32 i;
 
     for (i = 0; i < n; i++) {
-        sum += *p++;
+        sum += ((const u32 *)0x002C3220)[i];
     }
 
-    FUN_060a9a4a(G_06074888, 0x002C3244 + sum);
+    CALL_060A9A4A(G_06074888, 0x002C3244 + sum);
 }
 
 /* ROM 0x0603F182 */
@@ -52,7 +51,7 @@ void FUN_0603f182(s32 a)
         rec.b[7] = (char)(G_060A4D18 % 10 + '0');
     }
 
-    FUN_060067f0(rec.b, G_06074884);
+    CALL_060067F0(rec.b, G_06074884);
 }
 
 /* ROM 0x0603F1F6 */
@@ -63,7 +62,7 @@ void FUN_0603f1f6(void)
 
     names = *(const Names_0603f1f6 *)0x060A95CC;
 
-    FUN_060067f0(names.p[G_060BFC38 - 1], G_06074888);
+    CALL_060067F0(names.p[G_060BFC38 - 1], G_06074888);
 }
 
 /* ROM 0x0603F22E */
@@ -77,7 +76,7 @@ void FUN_0603f22e(void)
 
     G_060A4D1A = 0;
     for (p = buf.v; p < buf.v + 58; p++) {
-        if (FUN_0601dbae(*p) == 1) {
+        if (CALL_0601DBAE(*p) == 1) {
             G_060A4D1A++;
         }
     }

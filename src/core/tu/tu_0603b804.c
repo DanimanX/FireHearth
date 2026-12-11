@@ -22,9 +22,9 @@ typedef union {
 #define G_060A4CFC (*(s16 *)0x060A4CFC)
 #define G_060A4CFE (*(s16 *)0x060A4CFE)
 
-extern void FUN_0603bdbc(s16 a, s16 b, s16 c);
-extern void FUN_0603c60c(s16 old_val, s16 new_val);
-extern void FUN_0603d6d8(s16 a, s16 b, s16 c);
+#define CALL_0603BDBC ((void (*)(s16, s16, s16))0x0603BDBC)
+#define CALL_0603C60C ((void (*)(s16, s16))0x0603C60C)
+#define CALL_0603D6D8 ((void (*)(s16, s16, s16))0x0603D6D8)
 
 /* ROM 0x0603B804 */
 // @func 0x0603B804 DECOMPILED
@@ -38,7 +38,7 @@ void FUN_0603b804(u16 idx)
     if (idx != 0) {
         G_060A4CFC = tbl.m[old][idx - 1];
     }
-    FUN_0603c60c(old, G_060A4CFC);
+    CALL_0603C60C(old, G_060A4CFC);
 }
 
 /* ROM 0x0603B850 */
@@ -53,8 +53,8 @@ void FUN_0603b850(u16 idx)
     tbl = *(const Table8 *)0x060A93C4;
     p0 = &tbl.m[v_idx][0];
     p1 = &tbl.m[v_idx][1];
-    FUN_0603bdbc(*p0, *p1, 26);
-    FUN_0603d6d8(*p0, *p1, 152);
+    CALL_0603BDBC(*p0, *p1, 26);
+    CALL_0603D6D8(*p0, *p1, 152);
 }
 
 /* ROM 0x0603B89A */
@@ -69,5 +69,5 @@ void FUN_0603b89a(u16 idx)
     if (idx != 0) {
         G_060A4CFE = tbl.m[old][idx - 1];
     }
-    FUN_0603c60c(old, G_060A4CFE);
+    CALL_0603C60C(old, G_060A4CFE);
 }

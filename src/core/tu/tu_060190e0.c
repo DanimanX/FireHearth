@@ -1,5 +1,4 @@
-/* ROM 0x060190E0 */
-// @func 0x060190E0 DECOMPILED
+/* Translation unit tu_060190e0 (0x060190E0..0x0601948C, 940 bytes) */
 #include "sh2.h"
 
 extern void FUN_0600b006(u8 *, u32);
@@ -12,6 +11,24 @@ extern void FUN_0600e6c0(void);
 extern void FUN_0600e698(void);
 extern void FUN_0601d198(s32);
 
+extern s32 FUN_0601d252(void);
+extern void FUN_0601cf08(void);
+extern void FUN_0601d1c6(s32 idx);
+extern s16 FUN_06027d86(s16 arg0, s32 arg1);
+
+#define G_0609AB00 (*(volatile u8 *)0x0609AB00)
+#define G_0609AB01 (*(volatile u8 *)0x0609AB01)
+#define G_0609AB02 (*(volatile u8 *)0x0609AB02)
+#define G_060A141C (*(volatile u32 *)0x060A141C)
+#define G_060A1455 (*(volatile u8 *)0x060A1455)
+#define G_060A481C ((volatile u32 *)0x060A481C)
+#define G_060A4834 (*(volatile s8 *)0x060A4834)
+#define G_060A48C4 (*(volatile s16 *)0x060A48C4)
+#define G_060BFBCC (*(volatile s16 *)0x060BFBCC)
+#define G_060BFC30 (*(volatile s8 *)0x060BFC30)
+#define G_060BFC4A ((volatile u8 *)0x060BFC4A)
+
+/* @func 0x060190E0 DECOMPILED */
 void FUN_060190e0(void)
 {
     u8 backup[3][288];
@@ -29,7 +46,7 @@ void FUN_060190e0(void)
     u8 char_id;
     u32 anim;
 
-    if (*(volatile s8 *)0x060BFC30 == *(volatile s8 *)0x060A4834) {
+    if (G_060BFC30 == G_060A4834) {
         return;
     }
 
@@ -44,7 +61,7 @@ void FUN_060190e0(void)
     }
 
     for (slot = 0; slot < 3; slot++) {
-        cur_party = *(volatile s8 *)0x060BFC30;
+        cur_party = G_060BFC30;
         char_id = ((const u8 *)0x0605DBC0)[(s8)(cur_party * 3) + slot];
         obj = party_by_slot[slot];
 
@@ -119,13 +136,62 @@ void FUN_060190e0(void)
     FUN_0600e6c0();
     FUN_0600e698();
 
-    cur_party = *(volatile s8 *)0x060BFC30;
-    *(volatile s8 *)0x060A4834 = cur_party;
-    *(volatile s16 *)0x060A48C4 = cur_party;
+    cur_party = G_060BFC30;
+    G_060A4834 = cur_party;
+    G_060A48C4 = cur_party;
     FUN_0601d198(cur_party);
 
-    *(volatile u8 *)0x0609AB00 = 0;
-    *(volatile u8 *)0x0609AB01 = 0;
-    *(volatile u8 *)0x0609AB02 = 0;
+    G_0609AB00 = 0;
+    G_0609AB01 = 0;
+    G_0609AB02 = 0;
     (void)backup;
+}
+
+/* @func 0x060193A2 DECOMPILED */
+void FUN_060193a2(void)
+{
+    u32 obj0;
+    u32 obj1;
+    u32 obj2;
+
+    if (FUN_0601d252() == 0) {
+        return;
+    }
+
+    FUN_0601cf08();
+    FUN_0601d1c6(0);
+    FUN_0601d1c6(1);
+    FUN_0601d1c6(2);
+
+    obj0 = G_060A481C[0];
+    *(volatile u8 *)(obj0 + 12) = 0;
+    obj1 = G_060A481C[1];
+    *(volatile u8 *)(obj1 + 12) = 0;
+    obj2 = G_060A481C[2];
+    *(volatile u8 *)(obj2 + 12) = 0;
+
+    G_060BFC4A[9] = 0;
+    G_060BFC4A[8] = 0;
+    G_060BFC4A[19] = 0;
+    G_060BFC4A[18] = 0;
+    G_060BFC4A[29] = 0;
+    G_060BFC4A[28] = 0;
+
+    obj0 = G_060A481C[0];
+    *(volatile u16 *)(obj0 + 0x80) = (u16)(*(volatile u16 *)(obj0 + 0x80) & 0xFFFEU);
+    obj1 = G_060A481C[1];
+    *(volatile u16 *)(obj1 + 0x80) = (u16)(*(volatile u16 *)(obj1 + 0x80) & 0xFFFEU);
+    obj2 = G_060A481C[2];
+    *(volatile u16 *)(obj2 + 0x80) = (u16)(*(volatile u16 *)(obj2 + 0x80) & 0xFFFEU);
+
+    obj0 = G_060A481C[0];
+    *(volatile u32 *)(obj0 + 36) = 0;
+    obj1 = G_060A481C[1];
+    *(volatile u32 *)(obj1 + 36) = 0;
+    obj2 = G_060A481C[2];
+    *(volatile u32 *)(obj2 + 36) = 0;
+
+    G_060A1455 = 0;
+    G_060BFBCC = FUN_06027d86(G_060BFBCC, 0);
+    G_060A141C = 4UL;
 }

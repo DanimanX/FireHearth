@@ -86,7 +86,7 @@ SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 
 NON_MATCHING: 5.
 
-Verifier: 121 byte-identical · 270 need review (DIFFERS) · 0 errors.
+Verifier: 121 byte-identical · 265 need review (DIFFERS) · 0 errors.
 <!-- coverage:end -->
 
 ---
