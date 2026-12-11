@@ -74,9 +74,8 @@ void FUN_06026884(void)
 /* @func 0x0602689A DECOMPILED */
 void FUN_0602689a(void)
 {
-    s16 v;
+    s32 v = *(s16 *)0x060BFBCC;
 
-    v = *(s16 *)0x060BFBCC;
     if (v == 16) {
         if (*(s16 *)0x06069BB6 == 1) {
             u8 **spr = (u8 **)0x060A481C;
@@ -102,8 +101,8 @@ void FUN_0602689a(void)
 /* @func 0x06026914 DECOMPILED */
 void FUN_06026914(void)
 {
-    layer4_t layers;
     char path[16];
+    layer4_t layers;
     pair_t *pos_buf;
     u16 *wbuf;
     u32 *lbuf;

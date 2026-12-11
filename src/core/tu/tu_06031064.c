@@ -25,7 +25,7 @@ typedef struct {
 
 #define SMPC_SF     (*(volatile u8 *)0x20100063)
 #define SMPC_COMREG (*(volatile u8 *)0x2010001F)
-#define G_06000354  (*(volatile u32 *)0x06000354)
+#define G_06000354  (*(u32 *)0x06000354)
 #define G_06000358  (*(volatile u32 *)0x06000358)
 #define G_060A49B0  ((BupConfig *)0x060A49B0)
 #define G_060A49BC  (*(u32 *)0x060A49BC)
@@ -59,14 +59,12 @@ u32 smpc_bup_init(void)
 }
 
 /* ROM 0x060310DA */
-// @func 0x060310DA DECOMPILED
+// @func 0x060310DA MATCHING
 s32 FUN_060310da(void)
 {
     u8 buf[24];
-    s32 (*fn)(u32, s32, u8 *);
 
-    fn = (s32 (*)(u32, s32, u8 *))(*(volatile u32 *)(G_06000354 + 12));
-    if (fn(G_060A49BC, 0, buf) == 2)
+    if (((s32 (*)(u32, s32, u8 *))(*(u32 *)(G_06000354 + 12)))(G_060A49BC, 0, buf) == 2)
         return -1;
     return 0;
 }
@@ -74,7 +72,7 @@ s32 FUN_060310da(void)
 /* ROM 0x06031104 (unlisted in symbols.txt; BUP_Format wrapper with retries) */
 s32 FUN_06031104(void)
 {
-    volatile s32 retry;
+    s32 retry;
     s32 r;
 
     while ((SMPC_SF & 1) == 1)

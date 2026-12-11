@@ -1,94 +1,85 @@
 /* Translation unit tu_060bcc5c (0x060BCC5C..0x060BCFF4, 920 bytes) */
 #include "sh2.h"
 
-#define G_060C47F8    (*(u32 **)0x060C47F8)
+#define G_060C47F8    (*(u32 * volatile *)0x060C47F8)
 #define G_060C47F8_U8 (*(u8 * volatile *)0x060C47F8)
-#define G_060BCFE  (*(u16 *)0x060BCCFE)
-#define G_0000FBFF (*(u32 *)0x0000FBFF)
+
+typedef struct {
+    u32 w[3];
+} S12;
+
+typedef struct {
+    u32 w[4];
+} S16;
 
 extern u32 FUN_060bd840(void);
 extern u32 FUN_060bd810(u16);
 extern u32 FUN_060b7814(u32);
 extern u32 FUN_060bc840(u32);
-extern u32 FUN_06055c34(u32, u32, u32);
-extern void FUN_060bcff4(void);
-extern void FUN_060bd060(void);
-extern void FUN_060bd1b0(void);
-extern void FUN_060bd240(void);
-extern void FUN_060bd368(void);
-extern void FUN_060bd676(void);
-extern void FUN_060bd498(void);
+extern s32 FUN_060bcff4(u32 *);
+extern s32 FUN_060bd060(u32 *);
+extern s32 FUN_060bd1b0(u32 *);
+extern s32 FUN_060bd240(u32 *);
+extern s32 FUN_060bd368(u32 *);
+extern s32 FUN_060bd676(u32 *);
+extern s32 FUN_060bd498(u32 *);
 extern u32 FUN_060be362(u32 a, u32 b);
-extern u32 FUN_060be280(u32 a);
+extern u32 FUN_060be280(u32 a, void *b);
 extern u32 FUN_060bd8ba(void);
-extern u32 FUN_060be1c0(u32 a, u32 b);
+extern u32 FUN_060be1c0(u32 a, u32 b, u32 c);
 
 s32 FUN_060bcd4e(s32 selector);
-void FUN_060bcdc6(u32 case_index);
-void FUN_060bce5c(u32 *p_output_count);
+s32 FUN_060bcdc6(u32 case_index, u32 *p_output_count);
+s32 FUN_060bce5c(u32 *p_output_count);
 
 /* @func 0x060BCC5C DECOMPILED */
 u32 FUN_060bcc5c(void)
 {
-    u32 *work_ram;
-    u32 *local_buf;
     u32 slot_index;
-    u32 slot_count;
-    u32 slot_limit;
-    u32 result;
+    S12 local_s12;
     u32 i;
-    u32 buf_val;
-    u32 field_val;
-    u32 tmp;
+    s32 total;
+    s32 ret;
 
     slot_index = 0;
-    slot_count = 8;
-    slot_limit = 30;
-    work_ram = (u32 *)G_060C47F8;
-    local_buf = &slot_index;
+    total = 0;
 
-    if (work_ram[15] != 0) {
-        work_ram[15] = work_ram[15] - 1;
-        if ((s32)work_ram[15] >= 0) {
+    if (G_060C47F8[15] != 0) {
+        G_060C47F8[15] = G_060C47F8[15] - 1;
+        if ((s32)G_060C47F8[15] <= 0) {
             FUN_060bd840();
             return 3;
         }
     }
 
-    result = FUN_060bd810(G_060BCFE);
-    if (result != 1) {
-        FUN_060b7814(G_0000FBFF);
-        FUN_060bc840((u32)(work_ram + 16));
-
-        field_val = work_ram[19];
-        if (field_val != 0) {
-            tmp = work_ram[20];
-            result = ((u32 (*)(u32, u32))tmp)((u32)work_ram, 20);
-        } else {
-            buf_val = local_buf[1];
-            field_val = (buf_val & 0xF) == 10 ? 12 : 2;
+    if (FUN_060bd810(0x0400) == 1) {
+        FUN_060b7814(0x0000FBFF);
+        FUN_060bc840((u32)(G_060C47F8 + 16));
+        if (G_060C47F8[19] != 0) {
+            ((void (*)(u32))G_060C47F8[19])(G_060C47F8[20]);
         }
     } else {
-        FUN_060bc840((u32)(local_buf + 1));
-        buf_val = local_buf[1];
-        field_val = (buf_val & 0xF) == 10 ? 12 : 2;
+        FUN_060bc840((u32)&local_s12);
+        if ((*(u8 *)&local_s12 & 0xF) == 10) {
+            return 2;
+        }
+        *(S12 *)(G_060C47F8 + 16) = local_s12;
     }
 
-    for (i = 0; i < slot_count; i++) {
-        result = (u32)FUN_060bcd4e((s32)i);
-        if (result != 0) {
-            break;
-        }
-        tmp = ((u32 (*)(u32, u32, u32))FUN_060bcdc6)((u32)(work_ram + 16), (u32)(local_buf + 1), 12);
-        if ((s32)tmp < 0) {
-            return tmp;
-        }
-        if ((s32)local_buf[0] <= (s32)slot_limit) {
-            return 1;
+    for (i = 0; i < 8; i++) {
+        if (FUN_060bcd4e((s32)i) == 0) {
+            ret = FUN_060bcdc6(i, &slot_index);
+            if (ret < 0) {
+                return (u32)ret;
+            }
+            total += ret;
+            if ((s32)slot_index > 30) {
+                return 1;
+            }
         }
     }
 
-    if ((s32)slot_index >= 0) {
+    if (total > 0) {
         return 1;
     }
     return 0;
@@ -145,33 +136,25 @@ s32 FUN_060bcd4e(s32 selector)
 }
 
 /* @func 0x060BCDC6 DECOMPILED */
-void FUN_060bcdc6(u32 case_index)
+s32 FUN_060bcdc6(u32 case_index, u32 *p_output_count)
 {
     switch (case_index) {
     case 0:
-        ((void (*)(void))FUN_060bce5c)();
-        break;
+        return FUN_060bce5c(p_output_count);
     case 1:
-        FUN_060bcff4();
-        break;
+        return FUN_060bcff4(p_output_count);
     case 2:
-        FUN_060bd060();
-        break;
+        return FUN_060bd060(p_output_count);
     case 3:
-        FUN_060bd1b0();
-        break;
+        return FUN_060bd1b0(p_output_count);
     case 4:
-        FUN_060bd240();
-        break;
+        return FUN_060bd240(p_output_count);
     case 5:
-        FUN_060bd368();
-        break;
+        return FUN_060bd368(p_output_count);
     case 6:
-        FUN_060bd676();
-        break;
+        return FUN_060bd676(p_output_count);
     case 7:
-        FUN_060bd498();
-        break;
+        return FUN_060bd498(p_output_count);
     default:
         break;
     }
@@ -208,102 +191,59 @@ s32 FUN_060bce2a(void)
 }
 
 /* @func 0x060BCE5C DECOMPILED */
-void FUN_060bce5c(u32 *p_output_count)
+s32 FUN_060bce5c(u32 *p_output_count)
 {
-    u32 *work_base = (u32 *)G_060C47F8;
-    u32 item_index = 0;
-    u32 state_val;
-    u32 entry_addr;
-    u32 entry_field0;
-    u32 entry_field8;
-    u32 entry_field12;
-    u32 byte_val;
-    u32 result;
-    u32 copy_idx;
-    u32 total_items;
-    u32 copied_count;
+    s32 item_index;
+    s32 copy_idx;
+    u8 *entry;
 
-    copied_count = 0;
-
-    do {
-        state_val = work_base[22];
-
-        if (state_val == 1) {
-            entry_addr = 92 + item_index * 16;
-            entry_field0 = *(u32 *)entry_addr;
-            byte_val = *(u8 *)(entry_addr + 1);
-            result = FUN_060be362(entry_field0, byte_val);
-            if (result != 0) {
-                goto done;
+    for (item_index = 0; item_index < *(s32 *)(G_060C47F8_U8 + 84); item_index++) {
+        if (*(s32 *)(G_060C47F8_U8 + 88) == 1) {
+            entry = G_060C47F8_U8 + 92 + item_index * 16;
+            if (FUN_060be362(entry[0], entry[1]) != 0) {
+                break;
             }
             FUN_060bd8ba();
-            *p_output_count = *p_output_count + 1;
-            work_base[22] = 2;
+            *p_output_count += 1;
+            *(s32 *)(G_060C47F8_U8 + 88) = 2;
         }
-
-        state_val = work_base[22];
-
-        if (state_val == 2) {
-            entry_addr = 92 + item_index * 16;
-            entry_field0 = *(u32 *)entry_addr;
-            byte_val = *(u8 *)entry_field0;
-            result = FUN_060be280(byte_val);
-            if (result != 0) {
-                goto done;
+        if (*(s32 *)(G_060C47F8_U8 + 88) == 2) {
+            entry = G_060C47F8_U8 + 92 + item_index * 16;
+            if (FUN_060be280(entry[0], entry + 2) != 0) {
+                break;
             }
             FUN_060bd8ba();
-            *p_output_count = *p_output_count + 1;
-            entry_field12 = *(u32 *)(entry_addr + 12);
-            if (entry_field12 != 0) {
-                work_base[22] = 3;
+            *p_output_count += 1;
+            if (*(s32 *)(G_060C47F8_U8 + 92 + item_index * 16 + 12) != 0) {
+                *(s32 *)(G_060C47F8_U8 + 88) = 3;
             } else {
-                work_base[22] = 1;
+                *(s32 *)(G_060C47F8_U8 + 88) = 1;
             }
         }
-
-        state_val = work_base[22];
-
-        if (state_val == 3) {
-            entry_addr = 92 + item_index * 16;
-            entry_field0 = *(u32 *)entry_addr;
-            entry_field8 = *(u32 *)(entry_field0 + 8);
-            byte_val = *(u8 *)entry_field0;
-            result = FUN_060be1c0(entry_field8, byte_val);
-            if (result != 0) {
-                goto done;
+        if (*(s32 *)(G_060C47F8_U8 + 88) == 3) {
+            entry = G_060C47F8_U8 + 92 + item_index * 16;
+            if (FUN_060be1c0(entry[0], *(u32 *)(entry + 8), *(u32 *)(entry + 12)) != 0) {
+                break;
             }
             FUN_060bd8ba();
-            *p_output_count = *p_output_count + 1;
-            work_base[22] = 1;
+            *p_output_count += 1;
+            *(s32 *)(G_060C47F8_U8 + 88) = 1;
         }
+    }
 
-        item_index = item_index + 1;
-        total_items = work_base[21];
-    } while ((s32)item_index < (s32)total_items);
-
-done:
-    total_items = work_base[21];
-    if ((s32)item_index < (s32)total_items) {
-        copy_idx = 0;
-        do {
-            FUN_06055c34(
-                92 + copy_idx * 16,
-                92 + item_index * 16,
-                16
-            );
-            item_index = item_index + 1;
-            copy_idx = copy_idx + 1;
-            total_items = work_base[21];
-        } while ((s32)item_index < (s32)total_items);
-        work_base[21] = copy_idx;
+    if (item_index < *(s32 *)(G_060C47F8_U8 + 84)) {
+        for (copy_idx = 0; item_index < *(s32 *)(G_060C47F8_U8 + 84); item_index++, copy_idx++) {
+            *(S16 *)(G_060C47F8_U8 + 92 + copy_idx * 16) = *(S16 *)(G_060C47F8_U8 + 92 + item_index * 16);
+        }
+        *(s32 *)(G_060C47F8_U8 + 84) = copy_idx;
     } else {
-        work_base[21] = 0;
+        *(s32 *)(G_060C47F8_U8 + 84) = 0;
     }
 
-    result = (u32)FUN_060bd810(64);
-    if (result != 0) {
-        if (work_base[21] == 0) {
-            work_base[22] = 0;
+    if (FUN_060bd810(64) != 0) {
+        if (*(s32 *)(G_060C47F8_U8 + 84) == 0) {
+            *(s32 *)(G_060C47F8_U8 + 88) = 0;
         }
     }
+    return *(s32 *)(G_060C47F8_U8 + 84);
 }
