@@ -32,8 +32,8 @@ extern void FUN_0600b6b4(u8 *obj);
 extern void FUN_060ac9d8(u32 a, s32 b, s32 c);
 extern void FUN_0600c128(u8 *obj);
 
-s16  FUN_0600b2ac(s16 v1, s16 v2, s32 t);
-s16  FUN_0600b302(s16 v, s32 t);
+s32  FUN_0600b2ac(s16 v1, s16 v2, s32 t);
+s32  FUN_0600b302(s16 v, s32 t);
 void FUN_0600b3ec(Obj_0600b3ec *p);
 void FUN_0600b41c(u32 *v, u32 x, u32 y, u32 z);
 
@@ -109,7 +109,7 @@ s32 FUN_0600b0a8(u8 *a, u8 *b)
 
 /* ROM 0x0600B2AC */
 // @func 0x0600B2AC DECOMPILED
-s16 FUN_0600b2ac(s16 v1, s16 v2, s32 t)
+s32 FUN_0600b2ac(s16 v1, s16 v2, s32 t)
 {
     s32 sum;
 
@@ -124,7 +124,7 @@ s16 FUN_0600b2ac(s16 v1, s16 v2, s32 t)
 
 /* ROM 0x0600B302 */
 // @func 0x0600B302 DECOMPILED
-s16 FUN_0600b302(s16 v, s32 t)
+s32 FUN_0600b302(s16 v, s32 t)
 {
     s32 sum;
 

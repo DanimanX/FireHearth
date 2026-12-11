@@ -250,11 +250,15 @@ void FUN_060091be(void)
     G_060908F8 = 0;
     FUN_06007a80(43, 44, 0);
 
-    for (node = G_060908C0; node != 0; node = node->next) {
+    node = G_060908C0;
+    goto node_check;
+    do {
         if (node->state == 4) {
             node->state = 1;
         }
-    }
+        node = node->next;
+    node_check: ;
+    } while (node != 0);
 
     entry = G_06057B60[G_060BFBCC];
     if (entry == 0UL) {
@@ -399,12 +403,11 @@ s32 FUN_060094d8(s32 code)
 {
     s16 r;
 
-    if (code == 39 || code == 41 || code == 42 || code == 67) {
-        return 10;
-    }
-    r = FUN_06027f50((s16)code);
-    if (r == 0) {
-        return 4;
+    if (code != 39 && code != 41 && code != 42 && code != 67) {
+        r = FUN_06027f50((s16)code);
+        if (r == 0) {
+            return 4;
+        }
     }
     return 10;
 }
@@ -543,7 +546,7 @@ u32 FUN_06009796(u32 first, u32 count)
 /* @func 0x060097D8 DECOMPILED */
 u32 FUN_060097d8(u32 i)
 {
-    return ((u32 *)0x060908D0)[i];
+    return (u32)G_060908D0[i];
 }
 
 /* @func 0x060097E2 DECOMPILED */
@@ -702,7 +705,7 @@ u32 FUN_06009a1c(Entity *p)
     }
     a = FUN_06009a6a(p);
     b = FUN_06009d4e(p);
-    active = (a != 0 || b != 0) ? 1 : 0;
+    active = (a == 0 && b == 0) ? 0 : 1;
     if (active == 0) {
         p->dmg_prev = 0;
     }
@@ -871,7 +874,7 @@ u32 FUN_06009d4e(Entity *ctx)
         break;
     case 1:
         ptr = ctx->attacker;
-        if (7 & ptr->state) {
+        if (7 & (s32)ptr->state) {
             ctx->blink_timer = 60;
             ctx->blink_state++;
             result = 1;
