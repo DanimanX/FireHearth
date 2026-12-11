@@ -35,7 +35,7 @@ typedef struct {
     Sub_0600c024 *fac;   /* +0xAC (172) */
 } Obj_0600c024;
 
-extern void FUN_0600bfd6(s32 *x, s32 *y, s32 a, s32 b, s32 c);
+#define CALL_0600BFD6 ((void (*)(s32 *, s32 *, s32, s32, s32))0x0600BFD6)
 
 /* ROM 0x0600C024 */
 // @func 0x0600C024 DECOMPILED
@@ -43,7 +43,7 @@ void FUN_0600c024(s16 *out_x, s16 *out_y, s32 a, s32 b, s32 c)
 {
     s32 x, y;
 
-    FUN_0600bfd6(&x, &y, a, b, c);
+    CALL_0600BFD6(&x, &y, a, b, c);
     *out_x = (s16)((x + 0x8000) >> 16);
     *out_y = (s16)((y + 0x8000) >> 16);
 }

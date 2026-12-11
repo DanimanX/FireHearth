@@ -22,11 +22,11 @@ extern u32  *FUN_060b817c(u32 obj);
 u32 FUN_060b435c(u32 a)
 {
     if (a == 0) {
-        FUN_060b7c68(0x0504);
+        ((void (*)(u32))0x060B7C68)(0x0504);
         return 0;
     }
 
-    return FUN_060b8184(a);
+    return ((u32 (*)(u32))0x060B8184)(a);
 }
 
 /* ROM 0x060B437C */

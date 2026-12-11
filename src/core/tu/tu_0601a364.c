@@ -26,7 +26,7 @@ extern void FUN_0600c024(s16 *out_x, s16 *out_y, s32 dx, s32 dy, s32 dz);
 extern s32  FUN_060b1b94(s32 a, s32 b);
 extern void FUN_060b022c(u16 a, u16 b, u16 c, Point16 *pts, u32 d);
 extern void FUN_060af756(u16 idx, s32 unk, u16 vram_off, s32 w, s32 h, u8 *data);
-extern void FUN_060b03a4(u16 a, u16 b, u16 c, Point16 *pts, u32 d);
+#define CALL_060b03a4 ((void (*)(u16, u16, u16, Point16 *, u32))0x060b03a4)
 extern void FUN_0601a750(void);
 extern void FUN_0601aad2(void);
 
@@ -171,7 +171,7 @@ void FUN_0601a6c8(s16 a, s16 b, s16 c, s16 d)
     pts[3].x = pts[0].x;
     pts[3].y = pts[2].y;
 
-    FUN_060b03a4(0x03C1, 0x00C0, 0x53F0, pts, 0xFFFF);
+    CALL_060b03a4(0x03C1, 0x00C0, 0x53F0, pts, 0xFFFF);
 }
 
 /* @func 0x0601A712 DECOMPILED */

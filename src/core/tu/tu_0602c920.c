@@ -10,15 +10,15 @@ typedef struct {
     u32 val;
 } Rec_0602c9e4;
 
-extern void FUN_060b2f44(s32 index);
-extern u8   FUN_060b2a7c(s32 x);
-extern s32  gfs_name_to_id(s8 *name);
-extern void FUN_06006e04(u32 fmt, s8 *name);
-extern u32  gfs_open(s32 fid);
-extern void FUN_060b4ae8(u32 gfs, s32 *sctsize, s32 *nsct, s32 *lastsize);
-extern void *FUN_06006648(s32 size);
-extern void FUN_060b4c60(u32 gfs, s32 nsct, void *buf, s32 size);
-extern void gfs_close(u32 gfs);
+#define CALL_060B2F44       ((void (*)(s32))0x060B2F44)
+#define CALL_060B2A7C       ((u8 (*)(s32))0x060B2A7C)
+#define CALL_GFS_NAME_TO_ID ((s32 (*)(s8 *))0x060B4814)
+#define CALL_06006E04       ((void (*)(u32, s8 *))0x06006E04)
+#define CALL_GFS_OPEN       ((u32 (*)(s32))0x060B48C4)
+#define CALL_060B4AE8       ((void (*)(u32, s32 *, s32 *, s32 *))0x060B4AE8)
+#define CALL_06006648       ((void *(*)(s32))0x06006648)
+#define CALL_060B4C60       ((void (*)(u32, s32, void *, s32))0x060B4C60)
+#define CALL_GFS_CLOSE      ((void (*)(u32))0x060B4954)
 
 /* ROM 0x0602C920 */
 // @func 0x0602C920 DECOMPILED
@@ -27,7 +27,7 @@ void FUN_0602c920(void)
     s32 i;
 
     for (i = 1; i < 7; i++) {
-        FUN_060b2f44(i);
+        CALL_060B2F44(i);
         ((u16 *)0x25A00780)[i] = 0;
     }
 }
@@ -39,7 +39,7 @@ s16 FUN_0602c970(void)
 }
 
 /* ROM 0x0602C976 */
-// @func 0x0602C976 DECOMPILED
+// @func 0x0602C976 MATCHING
 s8 FUN_0602c976(void)
 {
     return *(s8 *)0x0609D136;
@@ -62,14 +62,14 @@ void FUN_0602c97c(u8 arg)
     *dst = 0xFFFFFFFFu;
 
     i = 0;
-    while (i++ < 100 && FUN_060b2a7c(0) != 0) {
+    while (i++ < 100 && CALL_060B2A7C(0) != 0) {
     }
 
     *(u16 *)0x0609D134 = arg;
 }
 
 /* ROM 0x0602C9E4 */
-// @func 0x0602C9E4 DECOMPILED
+// @func 0x0602C9E4 MATCHING
 Rec_0602c9e4 *FUN_0602c9e4(u8 id)
 {
     Rec_0602c9e4 *p = *(Rec_0602c9e4 **)0x060A4914;
@@ -96,25 +96,26 @@ void *FUN_0602ca08(s8 *name)
     s32 sctsize;
     s32 lastsize;
 
-    fid = gfs_name_to_id(name);
+    fid = CALL_GFS_NAME_TO_ID(name);
     if (fid < 0) {
-        FUN_06006e04(0x060A7DF0, name);
+        CALL_06006E04(0x060A7DF0, name);
+        fid = 0;
     }
 
-    while ((gfs = gfs_open(fid)) == 0) {
+    while ((gfs = CALL_GFS_OPEN(fid)) == 0) {
     }
 
-    FUN_060b4ae8(gfs, &sctsize, &nsct, &lastsize);
+    CALL_060B4AE8(gfs, &sctsize, &nsct, &lastsize);
 
     size = (nsct - 1) * sctsize + lastsize;
-    buf = FUN_06006648(size);
+    buf = CALL_06006648(size);
     if (buf == 0) {
         for (;;) {
         }
     }
 
-    FUN_060b4c60(gfs, nsct, buf, size);
-    gfs_close(gfs);
+    CALL_060B4C60(gfs, nsct, buf, size);
+    CALL_GFS_CLOSE(gfs);
 
     return buf;
 }

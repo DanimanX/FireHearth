@@ -1,7 +1,7 @@
 /* Translation unit tu_060333d8 (0x060333D8..0x06033574, 412 bytes) */
 #include "sh2.h"
 
-#define G_06074430 (*(u16 *)0x06074430)
+#define G_06074430 (*(s16 *)0x06074430)
 #define G_0607AF8C (*(u8 *)0x0607AF8C)
 #define G_060A6CE8 ((u32 *)0x060A6CE8)
 
@@ -10,10 +10,10 @@ typedef struct {
     s16 y;
 } Pos_06033488;
 
-extern void FUN_060acce8(u32 a, s32 b);
-extern void FUN_060ac868(s32 a);
-extern void FUN_060aca88(s32 a, s32 b, s32 c);
-extern void FUN_060acbcc(s32 a, s32 b, s32 c);
+#define CALL_060acce8 ((void (*)(s32, s32))0x060acce8)
+#define CALL_060ac868 ((void (*)(s32))0x060ac868)
+#define CALL_060aca88 ((void (*)(s32, s32, s32))0x060aca88)
+#define CALL_060acbcc ((void (*)(s32, s32, s32))0x060acbcc)
 extern void FUN_060afb14(s32 a);
 extern void FUN_060b0514(s32 a, s32 b, s32 c, u32 d, s32 e, Pos_06033488 *f, u32 g);
 extern void FUN_060afbd8(void);
@@ -26,13 +26,13 @@ void FUN_060333d8(void)
     G_06074430 = 1019;
     G_060A6CE8[G_0607AF8C++] = 0x000203FB;
     G_060A6CE8[G_0607AF8C++] = 0x000203FC;
-    FUN_060acce8(0x0000FF00, 7);
+    CALL_060acce8(0x0000FF00, 7);
     G_060A6CE8[G_0607AF8C++] = 0x000203FF;
-    FUN_060ac868(0);
+    CALL_060ac868(0);
     G_060A6CE8[G_0607AF8C++] = 0x00020401;
-    FUN_060aca88(3, 0, 0);
+    CALL_060aca88(3, 0, 0);
     G_060A6CE8[G_0607AF8C++] = 0x00020403;
-    FUN_060acbcc(256, 1024, 0);
+    CALL_060acbcc(256, 1024, 0);
     G_060A6CE8[G_0607AF8C++] = 0x00020405;
     G_06074430 = 1030;
     G_060A6CE8[G_0607AF8C++] = 0x00020406;

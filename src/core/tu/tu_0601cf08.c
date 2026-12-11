@@ -21,9 +21,9 @@
  */
 #include "sh2.h"
 
-extern void FUN_0601d0b8(s32 value, s32 index);
-extern void FUN_0601d138(s32 value, s32 index);
-extern void FUN_0601d198(s32 value);
+#define CALL_0601D0B8 ((void (*)(s32, s32))0x0601D0B8)
+#define CALL_0601D138 ((void (*)(s32, s32))0x0601D138)
+#define CALL_0601D198 ((void (*)(s32))0x0601D198)
 
 typedef struct {
     s8 f0;
@@ -53,11 +53,11 @@ void FUN_0601cf08(void)
 
     for (i = 0; i < 3; i++) {
         Rec_060BFC4A *rec = REC(i);
-        FUN_0601d0b8(rec->f1, i);
-        FUN_0601d138(rec->f3, i);
+        CALL_0601D0B8(rec->f1, i);
+        CALL_0601D138(rec->f3, i);
     }
 
-    FUN_0601d198(G_060BFC30);
+    CALL_0601D198(G_060BFC30);
 }
 
 /* ROM 0x0601CF8C */
@@ -91,14 +91,14 @@ void FUN_0601cfcc(s32 a0)
 // @func 0x0601CFE4 DECOMPILED
 void FUN_0601cfe4(s32 a0)
 {
-    FUN_0601d0b8(((s8 *)0x060BFC4B)[(s8)(a0 * 10)], a0);
+    CALL_0601D0B8(((s8 *)0x060BFC4B)[(s8)(a0 * 10)], a0);
 }
 
 /* ROM 0x0601CFFC */
 // @func 0x0601CFFC DECOMPILED
 void FUN_0601cffc(s32 a0)
 {
-    FUN_0601d138(((s8 *)0x060BFC4D)[(s8)(a0 * 10)], a0);
+    CALL_0601D138(((s8 *)0x060BFC4D)[(s8)(a0 * 10)], a0);
 }
 
 /* ROM 0x0601D026 */

@@ -6,9 +6,9 @@
 #define G_060A1458 (*(u32 *)0x060A1458)
 #define G_060A4840 (*(u32 *)0x060A4840)
 
-extern u32 *FUN_06007ba2(u32 count);
-extern u32 FUN_0602ba1e(u32, u32, u32);
-extern u32 FUN_0600b07c(u32 p, u32 a, u32 b, u32 c, u32 d);
+#define CALL_06007BA2 ((u32 *(*)(u32))0x06007BA2)
+#define CALL_0602BA1E ((u32 (*)(u32, u32, u32))0x0602BA1E)
+#define CALL_0600B07C ((u32 (*)(u32, u32, u32, u32, u32))0x0600B07C)
 
 /* @func 0x06019624 DECOMPILED */
 void FUN_06019624(u32 source_index)
@@ -18,7 +18,7 @@ void FUN_06019624(u32 source_index)
     s32 i;
 
     src = *(u16 **)(0x0609AAA4 + (s8)(source_index * 36));
-    dst = (u16 *)FUN_06007ba2((u32)((s8 *)0x0605A6E6)[(s8)(source_index * 6)] << 4);
+    dst = (u16 *)CALL_06007BA2((u32)((s8 *)0x0605A6E6)[(s8)(source_index * 6)] << 4);
 
     for (i = 16; i != 0; i -= 4) {
         u16 c, r, g, b, r_out, g_out, b_out;
@@ -175,7 +175,7 @@ void FUN_060198d4(void)
 s32 FUN_06019a5a(void)
 {
     u32 rec = G_060A481C;
-    u32 r = FUN_0602ba1e(*(u32 *)(rec + 0x1C),
+    u32 r = CALL_0602BA1E(*(u32 *)(rec + 0x1C),
                          *(u32 *)(rec + 0x20),
                          (s32)*(s8 *)(rec + 0x60));
 
@@ -187,11 +187,11 @@ s32 FUN_06019a5a(void)
 /* @func 0x06019A8C DECOMPILED */
 u32 FUN_06019a8c(void)
 {
-    return FUN_0600b07c(G_060A481C + 0x14, 1, 0, 0, 0x0605A6F6);
+    return CALL_0600B07C((u32)((*(u8 **)0x060A481C) + 0x14), 1, 0, 0, 0x0605A6F6);
 }
 
 /* @func 0x06019AAA DECOMPILED */
 u32 FUN_06019aaa(void)
 {
-    return FUN_0600b07c(G_060A481C + 0x14, 1, 0, 0, 0);
+    return CALL_0600B07C((u32)((*(u8 **)0x060A481C) + 0x14), 1, 0, 0, 0);
 }

@@ -37,7 +37,7 @@ typedef struct {
 #define G_060A48CC (*(s16 *)0x060A48CC)
 #define G_060A48CE (*(s16 *)0x060A48CE)
 
-extern void FUN_0601d1c6(s32 index);
+#define CALL_0601D1C6 ((void (*)(s32))0x0601D1C6)
 
 s32 FUN_0601d082(s32 delta, s32 index);
 s32 FUN_0601d0b8(s32 delta, s32 index);
@@ -87,7 +87,7 @@ s32 FUN_0601d0b8(s32 delta, s32 index)
     }
     p->f2 = v;
     if (G_060A4828[index] != 0) {
-        FUN_0601d1c6(index);
+        CALL_0601D1C6(index);
         G_060A4828[index]->f89 = v;
     }
     G_060A48CA = v;

@@ -11,10 +11,10 @@
 
 #define G_0608F090 (*(u8 *)0x0608F090)
 
-extern void gfs_close(u32 handle);
-extern void FUN_06055f78(void *dst, void *src, s32 len);
-extern s32 FUN_060b4c60(u32 handle, s32 sectors, void *dst, s32 bytes);
-extern s32 FUN_060b47c2(void *dir_info);
+#define CALL_GFS_CLOSE ((void (*)(u32))0x060B4954)
+#define CALL_06055F78  ((void (*)(void *, void *, s32))0x06055F78)
+#define CALL_060B4C60  ((s32 (*)(u32, s32, void *, s32))0x060B4C60)
+#define CALL_060B47C2  ((s32 (*)(void *))0x060B47C2)
 
 typedef struct {
     u8 *ptr;      /* +0x00 */
@@ -30,7 +30,7 @@ s32 FUN_06006a02(StreamDesc *p);
 // @func 0x06006938 DECOMPILED
 void FUN_06006938(StreamDesc *o)
 {
-    gfs_close(o->handle);
+    CALL_GFS_CLOSE(o->handle);
     o->handle = 0;
     o->status = 0;
 }
@@ -46,7 +46,7 @@ s32 FUN_06006952(StreamDesc *desc, u8 *dst, s32 len)
 
     avail = desc->avail;
     if (avail >= len) {
-        FUN_06055f78(dst, desc->ptr, len);
+        CALL_06055F78(dst, desc->ptr, len);
         desc->avail -= len;
         desc->ptr += len;
         return len;
@@ -54,7 +54,7 @@ s32 FUN_06006952(StreamDesc *desc, u8 *dst, s32 len)
 
     total = 0;
     if (avail > 0) {
-        FUN_06055f78(dst, desc->ptr, avail);
+        CALL_06055F78(dst, desc->ptr, avail);
         dst += desc->avail;
         len -= desc->avail;
         total = desc->avail;
@@ -63,14 +63,14 @@ s32 FUN_06006952(StreamDesc *desc, u8 *dst, s32 len)
     sectors = len / 2048;
     if (sectors != 0) {
         n = sectors << 11;
-        FUN_060b4c60(desc->handle, sectors, dst, n);
+        CALL_060B4C60(desc->handle, sectors, dst, n);
         dst += n;
         len -= n;
         total += n;
     }
 
     FUN_06006a02(desc);
-    FUN_06055f78(dst, desc->ptr, len);
+    CALL_06055F78(dst, desc->ptr, len);
     total += len;
     desc->avail -= len;
     desc->ptr += len;
@@ -83,7 +83,7 @@ s32 FUN_06006a02(StreamDesc *p)
 {
     s32 h;
 
-    h = FUN_060b4c60(p->handle, 4, p->buf, 0x2000);
+    h = CALL_060B4C60(p->handle, 4, p->buf, 0x2000);
     p->avail = h;
     if (h == 0) {
         p->status = 1;
@@ -99,6 +99,6 @@ void FUN_06006a50(void)
 {
     if (G_0608F090 != 0) {
         G_0608F090 = 0;
-        FUN_060b47c2((void *)0x06085178);
+        CALL_060B47C2((void *)0x06085178);
     }
 }

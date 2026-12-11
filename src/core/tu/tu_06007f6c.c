@@ -159,7 +159,7 @@ u32 FUN_06007fa2(u8 *a, s32 b)
 void FUN_06007ffc(Node_06007f6c *p)
 {
     *(volatile u32 *)&p->unk48 = 0;
-    FUN_06005410((u8 *)p);
+    ((void (*)(u8 *))0x06005410)((u8 *)p);
 }
 
 /* ROM 0x06008008 */

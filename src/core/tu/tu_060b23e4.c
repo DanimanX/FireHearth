@@ -52,7 +52,7 @@ s32 FUN_060b23e4(void *stat)
 // @func 0x060B2420 DECOMPILED
 s32 FUN_060b2420(u32 arg)
 {
-    FUN_060b7ae0(arg);
+    ((u32 (*)(u32))0x060B7AE0)(arg);
     return 0;
 }
 
