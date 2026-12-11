@@ -39,7 +39,9 @@ _get_vbr:
 	stc	vbr, r0
 
 	.global _get_imask
+	.global __builtin_get_imask
 _get_imask:
+__builtin_get_imask:
 	stc	sr, r0
 	shlr2	r0
 	shlr2	r0
@@ -47,7 +49,9 @@ _get_imask:
 	and	#0x0f, r0
 
 	.global _set_imask
+	.global __builtin_set_imask
 _set_imask:
+__builtin_set_imask:
 	stc	sr, r0
 	mov	#0xf0, r1
 	extu.b	r1, r1

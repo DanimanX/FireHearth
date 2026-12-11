@@ -28,26 +28,25 @@
  * field of the equivalent double. */
 void FUN_060562c8(u32 value, u32 *out)
 {
-    u32 n = 0x41F;
     u32 m = value;
     u32 hi;
     u32 lo;
 
-    if (m == 0) {
-        hi = 0;
-        lo = 0;
-    } else {
-        for (;;) {
-            u32 c = m >> 31;
+    if (m != 0) {
+        u32 n = 0x41F;
+        s32 prev;
 
+        do {
+            prev = (s32)m;
             m <<= 1;
             n--;
-            if (c)
-                break;
-        }
+        } while (prev >= 0);
 
         lo = m << 20;
         hi = (m >> 12) | (n << 20);
+    } else {
+        hi = 0;
+        lo = 0;
     }
 
     out[0] = hi;

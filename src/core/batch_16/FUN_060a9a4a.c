@@ -24,33 +24,33 @@
  * inside the function. */
 u16 *FUN_060a9a4a(u16 *dst, u16 *src)
 {
-    u32 ctl;
-    u32 i;
+    u32 ctl = 0;
+    u32 clk = 0x00010001u;
     u32 n;
     u32 cnt;
 
     for (;;) {
-        ctl = ((u32)*src++) << 16;
-        i = 16;
-        do {
-            n = *src++;
-            if ((s32)ctl < 0) {
-                *dst++ = (u16)n;
-            } else {
-                if (n == 0)
-                    return dst;
+        if (clk & 1) {
+            ctl = ((u32)*src++) << 16;
+        }
+        clk = (clk >> 1) | (clk << 31);
+        n = *src++;
+        if ((s32)ctl < 0) {
+            *dst++ = (u16)n;
+        } else {
+            if (n == 0)
+                return dst;
 
-                {
-                    u32 off = (((n & 0xFFFFFFC0u) >> 5) | 0xFFFFF800u);
-                    u16 *back = (u16 *)((u32)dst + off);
+            {
+                u32 off = (((n & 0xFFFFFFC0u) >> 5) | 0xFFFFF800u);
+                u16 *back = (u16 *)((u32)dst + off);
 
-                    cnt = (n & 63) + 1;
-                    do {
-                        *dst++ = *back++;
-                    } while (--cnt != 0);
-                }
+                cnt = (n & 63) + 1;
+                do {
+                    *dst++ = *back++;
+                } while (--cnt != 0);
             }
-            ctl <<= 1;
-        } while (--i != 0);
+        }
+        ctl <<= 1;
     }
 }
