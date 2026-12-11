@@ -171,7 +171,9 @@ void FUN_060b82b6(PcmWork **handle)
 {
     PcmStatus *st = &(*handle)->st;
 
-    while (st->fa0 != 0) {
+    goto check;
+    do {
         FUN_060b8198(handle);
-    }
+check:;
+    } while (st->fa0 != 0);
 }

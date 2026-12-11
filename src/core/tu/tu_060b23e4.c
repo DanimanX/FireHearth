@@ -18,8 +18,8 @@
  */
 #include "sh2.h"
 
-extern int  get_imask(void);
-extern void set_imask(int mask);
+extern int  _builtin_get_imask(void);
+extern void _builtin_set_imask(int mask);
 
 s32 FUN_060b2486(u32 *out);
 
@@ -77,11 +77,11 @@ s32 FUN_060b2486(u32 *out)
 
     ret = -3;
     for (i = 0; i < 100; i++) {
-        imask = get_imask();
-        set_imask(15);
+        imask = _builtin_get_imask();
+        _builtin_set_imask(15);
         ((void (*)(u32 *))0x060B7A24)(out);
         ((void (*)(u32 *))0x060B7A24)(tmp);
-        set_imask(imask);
+        _builtin_set_imask(imask);
         if (out[0] == tmp[0] && out[1] == tmp[1]) {
             ret = 0;
             break;

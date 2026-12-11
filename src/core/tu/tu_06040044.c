@@ -49,7 +49,7 @@ typedef struct {
 #define CALL_06005B24 ((void (*)(void))0x06005B24)
 #define CALL_0602C84C ((void (*)(s32, s32, s32))0x0602C84C)
 #define CALL_0603F634 ((void (*)(Win06040044 *))0x0603F634)
-#define CALL_0603F664 ((void (*)(Entry060a5e0c *, s32, s32))0x0603F664)
+#define CALL_0603F664 ((void (*)(Entry060a5e0c *, s16, s16))0x0603F664)
 #define CALL_0603F720 ((void (*)(Win06040044 *))0x0603F720)
 #define CALL_06040FB4 ((void (*)(void))0x06040FB4)
 #define CALL_0604029C ((void (*)(Win06040044 *, s16, s16, s16))0x0604029C)
@@ -108,10 +108,12 @@ void FUN_0604010a(Win06040044 *win)
     s32 n = win->f1c;
     u8 *src = win->f23;
 
-    while (n != 0) {
+    goto check;
+    do {
         n--;
         *G_060A6958++ = *src++;
-    }
+check:;
+    } while (n != 0);
 
     win->f1c = 0;
     win->f14 = 0;
@@ -141,7 +143,9 @@ void FUN_06040144(Win06040044 *win, s16 amount)
         if (win->f03 != 0)
             break;
 
-        step = (amount > 2) ? 2 : amount;
+        step = amount;
+        if (step > 2)
+            step = 2;
         ptr = win->f23;
         rem = win->f1c;
 
@@ -153,8 +157,7 @@ void FUN_06040144(Win06040044 *win, s16 amount)
 
             if (h < 0) {
                 *G_060A6958++ = (u8)id;
-                win->f1c -= 1;
-                *(--ptr) = win->f23[win->f1c];
+                *(--ptr) = win->f23[--win->f1c];
             } else {
                 G_060A5E0C[id].y -= step;
             }
