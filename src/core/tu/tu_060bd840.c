@@ -3,7 +3,7 @@
 
 #define G_060C47F8 (*(u8 **)0x060C47F8)
 
-extern void FUN_060b2420(void *buf);
+#define CALL_060B2420 ((void (*)(void *))0x060B2420)
 
 /* @func 0x060BD840 DECOMPILED */
 void FUN_060bd840(void)
@@ -39,6 +39,6 @@ void FUN_060bd8ba(void)
 {
     u8 buf[12];
 
-    FUN_060b2420(buf);
+    CALL_060B2420(buf);
     G_060C47F8[0x40] = buf[0];
 }

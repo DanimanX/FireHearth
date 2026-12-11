@@ -1,11 +1,30 @@
-/* ROM 0x060BD998 */
-// @func 0x060BD998 DECOMPILED
+/* Translation unit tu_060bd950 (0x060BD950..0x060BDA8C) */
 #include "sh2.h"
 
-/* Configures SH-2 on-chip DMAC channel ch (0 or 1) from parameter block prm
- * according to the bitmask in prm[9] (Sega SBL DMA_CpuSetPrm). Updates SAR,
- * DAR, TCR, CHCR (at 0xFFFFFF80 + ch*16), and DRCR (at 0xFFFFFE71 + ch). */
-void FUN_060bd998(u32 *prm, u32 ch)
+#define G_FFFFFFB0 (*(volatile u32 *)0xFFFFFFB0)
+
+/* @func 0x060BD950 DECOMPILED */
+void FUN_060bd950(volatile u32 *p)
+{
+    u32 v = G_FFFFFFB0;
+
+    if ((p[2] & 1) == 1) {
+        v &= 0xFFFFFFF7u;
+        v |= p[0];
+    }
+    if ((p[2] & 8) == 8) {
+        v &= 0xFFFFFFFEu;
+        v |= p[1];
+    }
+    if ((p[2] & 2) == 2)
+        v &= 0xFFFFFFFBu;
+    if ((p[2] & 4) == 4)
+        v &= 0xFFFFFFFDu;
+    G_FFFFFFB0 = v;
+}
+
+/* @func 0x060BD998 DECOMPILED */
+void FUN_060bd998(volatile u32 *prm, u32 ch)
 {
     volatile u32 *chcr_ptr;
     u32 chcr;

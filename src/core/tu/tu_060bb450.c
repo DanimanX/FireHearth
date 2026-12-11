@@ -85,7 +85,7 @@ void FUN_060bb51e(GfsFlow_bb450 *obj, u32 limit)
     s32 r;
 
     obj->f54 = limit;
-    r = FUN_060bbcc4(obj, 0x7FFFFFFFU, 0);
+    r = ((s32 (*)(GfsFlow_bb450 *, u32, u32))0x060BBCC4)(obj, 0x7FFFFFFFU, 0);
     if (r < 0) {
         r = 0;
     }

@@ -35,5 +35,5 @@ void FUN_060ad124(void)
 /* @func 0x060AD176 DECOMPILED */
 s32 FUN_060ad176(void)
 {
-    return (s32)(G_060C263A & 0x3000) >> 12;
+    return (s32)(0x3000 & G_060C263A) >> 12;
 }

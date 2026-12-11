@@ -2,7 +2,7 @@
 #include "sh2.h"
 
 extern u32 mkr_rand_next(void);
-extern s32 FUN_060b1b94(u32 a, u32 b, u32 c, u32 d, u32 e);
+#define CALL_060B1B94(a, b, c, d, e) ((s32 (*)(u32, u32, u32, u32, u32))0x060B1B94u)(a, b, c, d, e)
 
 #define G_060A1458 (*(s32 *)0x060A1458)
 #define G_060A145C (*(s32 *)0x060A145C)
@@ -98,7 +98,7 @@ s32 FUN_0601525a(u32 a0, u32 a1, u32 a2, u32 a3)
     u32 r;
 
     a1 = a0;
-    r = FUN_060b1b94(0x00B60000, a1, a2, a3, a0);
+    r = CALL_060B1B94(0x00B60000, a1, a2, a3, a0);
 
     return (s16)(r >> 16) + 0x4000;
 }

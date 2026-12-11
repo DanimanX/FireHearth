@@ -2,8 +2,6 @@
 // @func 0x060BD810 DECOMPILED
 #include "sh2.h"
 
-extern u16 FUN_060b780e(void);
-
 /* Tests whether any of the bits in `mask` is set in the status word that
  * FUN_060b780e reads (it returns *(volatile u16 *)0x25890008 and ignores
  * its argument registers).
@@ -16,8 +14,7 @@ extern u16 FUN_060b780e(void);
 u32 FUN_060bd810(u16 arg)
 {
     volatile u16 mask = arg;
+    u16 status = ((u16 (*)(void))0x060b780e)();
 
-    if ((mask & FUN_060b780e()) != 0)
-        return 1;
-    return 0;
+    return (mask & status) ? 1 : 0;
 }

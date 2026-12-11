@@ -10,17 +10,14 @@
  *                                        *third* argument's slot)
  * Ghidra's local_10 is the same sp+0 word. -10 is the error code reported
  * when the sub-status query fails; its meaning is not confirmed. */
-extern s32 FUN_060bdbbc(s32 *a, s32 *b, s32 *c);
-extern void FUN_060bd8ba(void);
-
 s32 FUN_060bcc2a(void)
 {
     s32 a;
     s32 b;
     s32 c;
 
-    if (FUN_060bdbbc(&a, &b, &c) != 0)
+    if (((s32 (*)(s32 *, s32 *, s32 *))0x060bdbbc)(&a, &b, &c) != 0)
         return -10;
-    FUN_060bd8ba();
+    ((void (*)(void))0x060bd8ba)();
     return c;
 }

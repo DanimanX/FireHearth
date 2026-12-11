@@ -37,7 +37,7 @@ typedef struct {
 
 #define G_MGR_BASE (*(u8 **)0x060C46C8)
 
-void FUN_060ba4b4(GfsDirCtx *ctx, GfsDirFile *gfs);
+void FUN_060ba4b4(volatile GfsDirCtx *ctx, GfsDirFile *gfs);
 
 /* ROM 0x060BA3A0 */
 // @func 0x060BA3A0 DECOMPILED
@@ -102,7 +102,7 @@ s32 FUN_060ba40e(GfsDirFile *src, u8 *dst, s32 max_count)
 
 /* ROM 0x060BA4B4 */
 // @func 0x060BA4B4 DECOMPILED
-void FUN_060ba4b4(GfsDirCtx *ctx, GfsDirFile *gfs)
+void FUN_060ba4b4(volatile GfsDirCtx *ctx, GfsDirFile *gfs)
 {
     GfsDirDts *dts = &gfs->dts;
 

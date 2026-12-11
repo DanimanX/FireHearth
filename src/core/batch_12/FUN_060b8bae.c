@@ -14,7 +14,9 @@
 
 u32 FUN_060b8bae(u32 a)
 {
-    if ((G_TBL_FLAGS[a] & G_FLAG_MASK) == 0)
+    u32 flags = G_TBL_FLAGS[a] & G_FLAG_MASK;
+
+    if (flags == 0)
         return 0;
     return (u32)&G_TBL_RECS[a];
 }

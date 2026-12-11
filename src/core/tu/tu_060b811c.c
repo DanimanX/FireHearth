@@ -101,7 +101,8 @@ PcmStatus *FUN_060b817c(PcmWork **handle)
 // @func 0x060B8184 DECOMPILED
 u8 *FUN_060b8184(PcmWork **handle)
 {
-    return (*handle)->hdr;
+    PcmWork *work = *handle;
+    return work->hdr;
 }
 
 /* ROM 0x060B818C */

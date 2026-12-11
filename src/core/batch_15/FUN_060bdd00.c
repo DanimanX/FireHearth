@@ -10,14 +10,14 @@
  * Both incoming registers are saved on the frame before the first call
  * (`mov.l r4,@(4,r15)` / `mov.l r5,@r15`) precisely because they are needed
  * afterwards, so both are parameters. */
-extern s32 FUN_060b780e(void);
-extern s32 FUN_060b7a5a(s32 a, u32 b, u32 c);
-
 s32 FUN_060bdd00(u32 a, u32 b)
 {
-    u32 v = (u16)FUN_060b780e();
+    u16 v = ((u16 (*)(void))0x060b780e)();
 
     if ((v & 0x40) == 0)
         return -1;
-    return FUN_060b7a5a(0, a, b);
+    {
+        s32 r = ((s32 (*)(s32, u32, u32))0x060b7a5a)(0, a, b);
+        return r;
+    }
 }

@@ -9,6 +9,8 @@
 
 void FUN_060ac32c(void)
 {
-    if (G_060C54D8 == 0)
+    u16 v = G_060C54D8;
+
+    if (v == 0)
         G_060C54D8 = 1;
 }

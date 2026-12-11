@@ -14,7 +14,7 @@
  * the two state cells. The `rts` carries the last halfword store. */
 void FUN_060b996c(void)
 {
-    FRT_TCR = (FRT_TCR & 0xFCu) | 2u;
+    FRT_TCR = (FRT_TCR & ~3) | 2;
     G_060C47E4 = 0;
     G_060C47E8 = 0;
 }
