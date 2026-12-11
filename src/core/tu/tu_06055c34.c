@@ -81,19 +81,19 @@ s32 FUN_06055d2c(const s8 *s1, const s8 *s2)
         for (;;) {
             c1 = *s1++;
             c2 = *s2++;
-            if (c1 == 0 || c1 != c2)
+            if (c1 != c2 || c1 == 0)
                 return c1 - c2;
             c1 = *s1++;
             c2 = *s2++;
-            if (c1 == 0 || c1 != c2)
+            if (c1 != c2 || c1 == 0)
                 return c1 - c2;
             c1 = *s1++;
             c2 = *s2++;
-            if (c1 == 0 || c1 != c2)
+            if (c1 != c2 || c1 == 0)
                 return c1 - c2;
             c1 = *s1++;
             c2 = *s2++;
-            if (c1 == 0 || c1 != c2)
+            if (c1 != c2 || c1 == 0)
                 return c1 - c2;
         }
     }
