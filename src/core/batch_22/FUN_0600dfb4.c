@@ -19,27 +19,39 @@
  *   + `bf` skips the upper clamp; each clamp path stores `exts.w` + `shll16`
  *   of the limit with `mov.l` to +28 / +32 and returns 1 in the branch delay
  *   slot.  Falling through both pairs reaches `mov #0,r0`. */
-u32 FUN_0600dfb4(u32 *obj, const s16 *rect)
+typedef struct {
+    u32 pad[7];
+    u32 x;
+    u32 y;
+} ObjPos;
+
+u32 FUN_0600dfb4(ObjPos *obj, const s16 *rect)
 {
-    s16 cur;
+    register s16 y_min, y_max;
+    register s16 x_min, x_max;
+    register s16 cur;
 
-    cur = (s16)((obj[7] + 0x8000u) >> 16);
-    if (cur < rect[0]) {
-        obj[7] = (u32)((s32)rect[0] << 16);
+    x_min = rect[0];
+    y_min = rect[1];
+    rect += 2;
+    x_max = rect[0];
+    y_max = rect[1];
+
+    cur = (s16)((obj->x + 0x8000u) >> 16);
+    if (cur < x_min) {
+        obj->x = (u32)((s32)x_min << 16);
         return 1;
-    }
-    if (cur > rect[2]) {
-        obj[7] = (u32)((s32)rect[2] << 16);
+    } else if (cur > x_max) {
+        obj->x = (u32)((s32)x_max << 16);
         return 1;
     }
 
-    cur = (s16)((obj[8] + 0x8000u) >> 16);
-    if (cur < rect[1]) {
-        obj[8] = (u32)((s32)rect[1] << 16);
+    cur = (s16)((obj->y + 0x8000u) >> 16);
+    if (cur < y_min) {
+        obj->y = (u32)((s32)y_min << 16);
         return 1;
-    }
-    if (cur > rect[3]) {
-        obj[8] = (u32)((s32)rect[3] << 16);
+    } else if (cur > y_max) {
+        obj->y = (u32)((s32)y_max << 16);
         return 1;
     }
     return 0;

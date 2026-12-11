@@ -23,25 +23,30 @@
  *   the result is negated into obj+0xF8 (`mov.w 0x6013896` = 0xF8).
  *   r0 holds 0xF8 at the `rts`, which is the offset register, so the routine
  *   returns nothing. */
-extern u32 FUN_060b1b94(u32 a, u32 b);
+extern s32 FUN_060b1b94(s32 a, s32 b);
 
-#define G_06056AF0 0x06056AF0u
+#define TBL_06056AF0 ((const s32 *)0x06056AF0u)
 
-void FUN_06013824(u8 *obj)
+typedef struct {
+    u8 pad0[0x1C];
+    s32 unk1C;
+    s32 unk20;
+    u8 pad24[0x2C - 0x24];
+    s32 unk2C;
+    u8 pad30[0xA6 - 0x30];
+    u16 phase;
+    u8 padA8[0xF4 - 0xA8];
+    s32 unkF4;
+    s32 unkF8;
+    s32 unkFC;
+    u8 pad100[0x112 - 0x100];
+    s16 phase_step;
+} Obj_06013824;
+
+void FUN_06013824(Obj_06013824 *obj)
 {
-    s32 phase = *(s16 *)(obj + 0x00A6);
-    u32 idx;
-
-    phase += *(s16 *)(obj + 0x0112);
-    *(u16 *)(obj + 0x00A6) = (u16)phase;
-
-    idx = ((u32)(u16)phase >> 6) << 2;
-    *(u32 *)(obj + 28) = FUN_060b1b94(sh2_rd32(G_06056AF0 + idx),
-                                      sh2_rd32((u32)obj + 0x00FC))
-                       + sh2_rd32((u32)obj + 0x00F4);
-
-    *(u32 *)(obj + 32) = sh2_rd32((u32)obj + 32) + sh2_rd32((u32)obj + 44);
-
-    idx = ((u32)(u16)(0x4000 - phase) >> 6) << 2;
-    *(u32 *)(obj + 0x00F8) = 0u - sh2_rd32(G_06056AF0 + idx);
+    obj->phase += obj->phase_step;
+    obj->unk1C = FUN_060b1b94(TBL_06056AF0[obj->phase >> 6], obj->unkFC) + obj->unkF4;
+    obj->unk20 += obj->unk2C;
+    obj->unkF8 = -TBL_06056AF0[((u16)(0x4000 - obj->phase)) >> 6];
 }

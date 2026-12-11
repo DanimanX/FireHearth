@@ -11,22 +11,35 @@
  * r0 still holds the constant 1 from the last store when the routine
  * returns, but it is only the store value here (mov #1,r0 / mov.b r0,@),
  * so the function is declared void. */
-extern void FUN_0600b07c(u8 *record, u32 a, u32 b, u32 c, u32 d);
+typedef struct {
+    u8 pad0[4];
+    u8 f4;
+    u8 pad5[59];
+    u8 f64;
+    u8 pad65[43];
+    volatile u16 flags;
+    u8 pad110[23];
+    u8 f133;
+    u8 pad134[8];
+    u8 f142;
+} Record_0602345a;
 
-void FUN_0602345a(u8 *record)
+extern void FUN_0600b07c(Record_0602345a *record, s16 a, s16 b, u32 c, u32 d);
+
+void FUN_0602345a(Record_0602345a *record)
 {
     FUN_0600b07c(record, 8, 0, 0, 0);
 
-    *(u8 *)(record + 142) = 48;
-    *(u8 *)(record + 133) = 0;
+    record->f142 = 48;
+    record->f133 = 0;
 
-    *(volatile u16 *)(record + 108) &= 0xFFFE;
-    *(volatile u16 *)(record + 108) &= 0xFFFD;
-    *(volatile u16 *)(record + 108) &= 0xFFEF;
-    *(volatile u16 *)(record + 108) &= 0xFFFB;
-    *(volatile u16 *)(record + 108) &= 0xFFBF;
-    *(volatile u16 *)(record + 108) &= 0xFF7F;
+    record->flags &= 0xFFFE;
+    record->flags &= 0xFFFD;
+    record->flags &= 0xFFEF;
+    record->flags &= 0xFFFB;
+    record->flags &= 0xFFBF;
+    record->flags &= 0xFF7F;
 
-    *(u8 *)(record + 64) = 0;
-    *(u8 *)(record + 4) = 1;
+    record->f64 = 0;
+    record->f4 = 1;
 }
