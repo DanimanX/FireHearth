@@ -26,7 +26,7 @@
 #define G_060BFBBE (*(u16 *)0x060BFBBE)
 #define G_060BFBC2 (*(u16 *)0x060BFBC2)
 #define G_060BFBCC (*(s16 *)0x060BFBCC)
-#define G_060BFC30 (*(s8 *)0x060BFC30)
+#define G_060BFC30 (*(volatile s8 *)0x060BFC30)
 #define G_060BFC4F ((s8 *)0x060BFC4F)
 #define G_060BFC51 ((s8 *)0x060BFC51)
 
@@ -101,17 +101,12 @@ void FUN_06016382(void)
 // @func 0x0601638A DECOMPILED
 u32 FUN_0601638a(u32 arg)
 {
-    s32 counter;
-    s32 entry;
-
     if (G_0609AB01 == 0)
         return 0;
 
     G_0609AB01 = 0;
-    counter = G_060BFC30;
-    entry = G_060BFC51[(s8)(counter * 10)];
 
-    if (CALL_06017FDC(counter, entry) >= 0) {
+    if (CALL_06017FDC(G_060BFC30, G_060BFC51[(s8)(G_060BFC30 * 10)]) >= 0) {
         CALL_06016724(arg);
         return 1;
     }
