@@ -2,54 +2,50 @@
 // @func 0x060AE360 DECOMPILED
 #include "sh2.h"
 
-#define G_060AE426 (*(u16 *)0x060AE426)
-#define G_060AE428 (*(u32 *)0x060AE428)
-#define G_060AE42C (*(u32 *)0x060AE42C)
-#define G_060AE430 (*(u32 *)0x060AE430)
-#define G_060AE434 (*(u32 *)0x060AE434)
-#define G_060AE438 (*(u32 *)0x060AE438)
+typedef struct {
+    u32 pad0  : 1;
+    u32 bit30 : 1;
+    u32 pad1  : 30;
+} Reg060C3568;
 
-extern void FUN_060563cc(u32 channel, u32 mode, u32 data_ptr);
+typedef struct {
+    u16 f0;
+    u16 f2;
+    u16 f4;
+    u16 f6;
+} Reg060C3538;
+
+#define G_060C3568 ((volatile Reg060C3568 *)0x060C3568)
+#define G_060C3538 ((volatile Reg060C3538 *)0x060C3538)
 
 void FUN_060ae360(void)
 {
-    u32 channel = 1;
-    u32 high_mask = G_060AE428;
-    u32 *work_base = (u32 *)G_060AE42C;
-    u16 *work_words = (u16 *)G_060AE430;
-    u16 mode = G_060AE426;
-    u32 low_mask = G_060AE438;
-    u32 val;
+    volatile Reg060C3568 *reg = G_060C3568;
+    volatile Reg060C3538 *p = G_060C3538;
 
-    FUN_060563cc(channel, mode, (u32)work_base);
-    val = work_words[0] & high_mask;
-    work_words[0] = (u16)val;
+    reg->bit30 = 1;
+    p->f0 &= 0xFFF0;
 
-    FUN_060563cc(channel, mode, (u32)work_base);
-    val = work_words[0] & low_mask;
-    work_words[0] = (u16)val;
+    reg->bit30 = 1;
+    p->f0 &= 0xF0FF;
 
-    FUN_060563cc(channel, mode, (u32)work_base);
-    val = work_words[1] & high_mask;
-    work_words[1] = (u16)val;
+    reg->bit30 = 1;
+    p->f2 &= 0xFFF0;
 
-    FUN_060563cc(channel, mode, (u32)work_base);
-    val = work_words[1] & low_mask;
-    work_words[1] = (u16)val;
+    reg->bit30 = 1;
+    p->f2 &= 0xF0FF;
 
-    FUN_060563cc(channel, mode, (u32)work_base);
-    val = work_words[2] & high_mask;
-    work_words[2] = (u16)val;
+    reg->bit30 = 1;
+    p->f4 &= 0xFFF0;
 
-    FUN_060563cc(channel, mode, (u32)work_base);
-    val = work_words[2] & low_mask;
-    work_words[2] = (u16)val;
+    reg->bit30 = 1;
+    p->f4 &= 0xF0FF;
 
-    FUN_060563cc(channel, mode, (u32)work_base);
-    val = work_words[3] & high_mask;
-    work_words[3] = (u16)val;
+    reg->bit30 = 1;
+    p->f6 &= 0xFFF0;
 
-    FUN_060563cc(channel, mode, (u32)work_base);
-    val = work_words[3] & low_mask;
-    work_words[3] = (u16)val;
+    reg->bit30 = 1;
+    p->f6 &= 0xF0FF;
+
+    reg->bit30 = 1;
 }

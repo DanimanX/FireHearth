@@ -2,65 +2,50 @@
 // @func 0x060AE4CC DECOMPILED
 #include "sh2.h"
 
-#define G_060AE592 (*(u16 *)0x060AE592)
-#define G_060AE594 (*(u16 *)0x060AE594)
-#define G_060AE598 (*(u32 *)0x060AE598)
-#define G_060AE59C (*(u32 *)0x060AE59C)
-#define G_060AE5A0 (*(u32 *)0x060AE5A0)
-#define G_060AE5A4 (*(u32 *)0x060AE5A4)
+typedef struct {
+    u32 pad0  : 3;
+    u32 bit28 : 1;
+    u32 pad1  : 28;
+} Reg060C3568;
 
-extern void FUN_060563cc(u32 channel, u32 port, u32 value);
+typedef struct {
+    u16 f0;
+    u16 f2;
+    u16 f4;
+    u16 f6;
+} Reg060C3546;
+
+#define G_060C3568 ((volatile Reg060C3568 *)0x060C3568)
+#define G_060C3546 ((volatile Reg060C3546 *)0x060C3546)
 
 void FUN_060ae4cc(void)
 {
-    u32 one = 1;
-    u32 green_mask = G_060AE598;
-    u32 port_base = G_060AE59C;
-    u32 data_ptr = G_060AE5A0;
-    u32 func_addr = G_060AE5A4;
-    u16 port_sel = G_060AE592;
-    u16 blue_mask = G_060AE594;
-    u16 val;
+    volatile Reg060C3568 *reg = G_060C3568;
+    volatile Reg060C3546 *p = G_060C3546;
 
-    FUN_060563cc(one, port_sel, port_base);
-    val = *(u16 *)data_ptr;
-    val = (val & green_mask);
-    *(u16 *)data_ptr = val;
+    reg->bit28 = 1;
+    p->f0 &= 0xFF00;
 
-    FUN_060563cc(one, port_sel, port_base);
-    val = *(u16 *)data_ptr;
-    val = (val & blue_mask);
-    *(u16 *)data_ptr = val;
+    reg->bit28 = 1;
+    p->f0 &= 0x00FF;
 
-    FUN_060563cc(one, port_sel, port_base);
-    val = *(u16 *)(data_ptr + 2);
-    val = (val & green_mask);
-    *(u16 *)(data_ptr + 2) = val;
+    reg->bit28 = 1;
+    p->f2 &= 0xFF00;
 
-    FUN_060563cc(one, port_sel, port_base);
-    val = *(u16 *)(data_ptr + 2);
-    val = (val & blue_mask);
-    *(u16 *)(data_ptr + 2) = val;
+    reg->bit28 = 1;
+    p->f2 &= 0x00FF;
 
-    FUN_060563cc(one, port_sel, port_base);
-    val = *(u16 *)(data_ptr + 4);
-    val = (val & green_mask);
-    *(u16 *)(data_ptr + 4) = val;
+    reg->bit28 = 1;
+    p->f4 &= 0xFF00;
 
-    FUN_060563cc(one, port_sel, port_base);
-    val = *(u16 *)(data_ptr + 4);
-    val = (val & blue_mask);
-    *(u16 *)(data_ptr + 4) = val;
+    reg->bit28 = 1;
+    p->f4 &= 0x00FF;
 
-    FUN_060563cc(one, port_sel, port_base);
-    val = *(u16 *)(data_ptr + 6);
-    val = (val & green_mask);
-    *(u16 *)(data_ptr + 6) = val;
+    reg->bit28 = 1;
+    p->f6 &= 0xFF00;
 
-    FUN_060563cc(one, port_sel, port_base);
-    val = *(u16 *)(data_ptr + 4);
-    val = (val & blue_mask);
-    *(u16 *)(data_ptr + 4) = val;
+    reg->bit28 = 1;
+    p->f4 &= 0x00FF;
 
-    FUN_060563cc(one, port_sel, port_base);
+    reg->bit28 = 1;
 }

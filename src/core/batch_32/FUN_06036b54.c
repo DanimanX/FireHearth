@@ -2,105 +2,53 @@
 // @func 0x06036B54 DECOMPILED
 #include "sh2.h"
 
-extern void mkr_malloc(u32 a, u32 b, u32 c, u32 d);
+extern void *mkr_malloc(u32 nbytes, u32 arena);
 
-#define G_06036C1C (*(u16 *)0x06036C1C)
-#define G_06036C1E (*(u16 *)0x06036C1E)
-#define G_06036C20 (*(u16 *)0x06036C20)
-#define G_06036C2C (*(u32 *)0x06036C2C)
-#define G_06036C30 (*(u32 *)0x06036C30)
-#define G_06036C34 (*(u32 *)0x06036C34)
-#define G_06036C38 (*(u32 *)0x06036C38)
-#define G_06036C3C (*(u32 *)0x06036C3C)
-#define G_06036C40 (*(u32 *)0x06036C40)
-#define G_06036C44 (*(u32 *)0x06036C44)
-
-void FUN_06036b54(u32 *param4, u32 param5, u32 param6, u32 param7)
+u32 *FUN_06036b54(s32 *arg0, s32 arg1, u32 arg2, u32 arg3)
 {
-    u32 saved_r14;
-    u32 saved_r13;
-    u32 saved_pr;
-    u32 local_r4;
-    u32 local_r5;
-    u32 local_r7;
-    u32 local_r0;
-    u32 local_r2;
-    u32 local_r3;
-    u32 local_r6;
-    u32 local_r1;
-    u32 local_r14;
-    u32 local_r13;
-    u16 loop_count;
+    u32 *dest;
+    u32 *p;
+    s16 *src;
+    s32 offset;
+    s32 i;
+    s32 j;
 
-    saved_r14 = param6;
-    local_r14 = param6;
-
-    if (G_06036C1C == local_r14) {
-        local_r4 = G_06036C2C;
-        mkr_malloc(0, (u32)param4, param5, param7);
-        local_r14 = G_06036C34 & local_r14;
+    if (arg2 == 0x0401 || arg2 == 0x0601) {
+        dest = (u32 *)mkr_malloc(0x8000, 0);
+        arg2 &= 0xFF00;
     } else {
-        local_r0 = param7 & 3;
-        if (local_r0 == 0) {
-            local_r4 = G_06036C38;
-        } else if (local_r0 == 1) {
-            local_r4 = G_06036C3C;
-        } else if (local_r0 == 2) {
-            local_r4 = G_06036C40;
-        } else if (local_r0 == 3) {
-            local_r4 = G_06036C44;
-        } else {
-            goto store_dest;
+        switch (arg3 & 3) {
+        case 0:
+            dest = (u32 *)0x25E00000;
+            break;
+        case 1:
+            dest = (u32 *)0x25E08000;
+            break;
+        case 2:
+            dest = (u32 *)0x25E10000;
+            break;
+        case 3:
+            dest = (u32 *)0x25E18000;
+            break;
         }
-        goto store_dest;
     }
 
-store_dest:
-    local_r14 = (local_r14 << 8) << 2;
-    local_r14 = local_r14 << 1;
-    local_r7 = param7;
-    local_r7 = local_r7 >> 1;
-    local_r7 = local_r7 >> 1;
-    local_r7 = local_r7 >> 1;
-    local_r7 = local_r7 >> 1;
-    local_r7 = local_r7 >> 1;
-    local_r5 = (u32)param4;
-    local_r2 = *(u32 *)(local_r5 + 32);
-    local_r2 = (local_r2 + 16) >> 1;
-    local_r2 = (s16)local_r2;
-    local_r2 = local_r2 << 1;
-    local_r5 = local_r5 + local_r2;
-    local_r6 = G_06036C20;
+    offset = ((s32)arg2 << 11) + (arg1 >> 5);
+    src = (s16 *)arg0 + (s16)((arg0[8] + 16) >> 1);
+    p = dest;
 
-    if (local_r0 & 16) {
-        local_r7 = local_r7 + local_r14;
-        local_r13 = 64;
-        local_r14 = 64;
-        do {
-            local_r6 = local_r14 - 2;
-            do {
-                local_r3 = *(u16 *)local_r5;
-                local_r5 += 2;
-                local_r3 = local_r3 + local_r7;
-                *(u32 *)local_r4 = local_r3;
-                local_r4 += 4;
-                local_r3 = *(u16 *)local_r5;
-                local_r5 += 2;
-                local_r3 = local_r3 + local_r7;
-                *(u32 *)local_r4 = local_r3;
-                local_r4 += 4;
-                local_r6 = local_r6 - 1;
-            } while ((s32)local_r6 >= 0);
-            local_r13 = local_r13 - 1;
-        } while ((s32)local_r13 != 0);
+    if (arg3 & 0x10) {
+        i = 0x2000;
+        while (i--) {
+            *p++ = (s32)*src++ + offset;
+        }
     } else {
-        do {
-            local_r3 = *(u16 *)local_r5;
-            local_r5 += 2;
-            local_r3 = local_r3 + local_r7;
-            *(u32 *)local_r4 = local_r3;
-            local_r4 += 4;
-            local_r6 = local_r6 - 1;
-        } while ((s32)local_r6 >= 0);
+        for (j = 0; j < 64; j++) {
+            for (i = 0; i < 64; i++) {
+                *p++ = (s32)*src++ + offset;
+            }
+        }
     }
+
+    return dest;
 }
