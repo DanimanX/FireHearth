@@ -1,63 +1,43 @@
 /* Translation unit tu_060bf980 (0x060BF980..0x060D0000) */
 #include "sh2.h"
 
-#define G_060BFA30 (*(u16 *)0x060BFA30)
-#define G_060BFA32 (*(u16 *)0x060BFA32)
-#define G_060BFA34 (*(u16 *)0x060BFA34)
-#define G_060BFA36 (*(u16 *)0x060BFA36)
-
 /* @func 0x060BF980 DECOMPILED */
-void FUN_060bf980(u32 *out_ptr, u32 *out_b, u32 *out_c, u32 *out_d, u32 *obj)
+void FUN_060bf980(u32 *p, u32 *out_b, u32 *out_c, u32 *out_d, u32 *out_a)
 {
-    u32 *base;
-    u32 *sub_a;
-    u32 *sub_b;
+    u32 outer = *p;
+    u8 *base = *(u8 **)(outer + 0x140);
+    u8 *sub = (u8 *)(outer + 52);
     u32 computed;
-    u32 field_38;
-    u32 offset_val;
     u32 diff;
     u32 result;
 
-    base = *(u32 **)((u8 *)obj + G_060BFA30);
-    sub_a = (u32 *)((u8 *)obj + G_060BFA32 + 52);
-    sub_b = (u32 *)((u8 *)obj + G_060BFA34 + 52);
+    computed = (*(u32 *)(sub + 0x80) << 12) + *(u32 *)(sub + 0x90);
 
-    computed = *(u32 *)sub_a;
-    computed <<= 8;
-    computed <<= 2;
-    computed <<= 2;
-    computed += *(u32 *)sub_b;
-
-    field_38 = *(u8 *)((u8 *)base + 38);
-
-    if (field_38 == 8) {
-        offset_val = 0;
-        diff = *(u32 *)((u8 *)obj + G_060BFA36) - computed;
+    if (base[38] == 8) {
+        diff = *(u32 *)(sub + 0x88) - computed;
     } else {
-        offset_val = 0;
-        diff = *(u32 *)((u8 *)obj + G_060BFA36) - computed;
-        diff <<= 1;
+        diff = (*(u32 *)(sub + 0x88) - computed) << 1;
     }
 
-    result = *(u32 *)((u8 *)obj + 112) - diff;
+    result = *(u32 *)(sub + 112) - diff;
+    *out_a = result;
 
-    if ((s32)result < 0) {
-        *out_ptr = result;
-        *out_b = offset_val;
-        *out_c = offset_val;
-        *out_d = offset_val;
+    if (result == 0) {
+        *out_d = 0;
+        *out_b = 0;
+        *out_c = 0;
     } else {
-        u32 val_120 = *out_ptr;
-        u32 sum = val_120 + *(u32 *)((u8 *)obj + 120);
-        u32 val_116 = *(u32 *)((u8 *)obj + 116);
+        u32 val;
 
-        if (sum > val_116) {
-            val_120 = *(u32 *)((u8 *)obj + 116) - *(u32 *)((u8 *)obj + 120);
+        if (*out_a + *(u32 *)(sub + 120) > *(u32 *)(sub + 116)) {
+            val = *(u32 *)(sub + 116) - *(u32 *)(sub + 120);
+        } else {
+            val = *out_a;
         }
 
-        *out_b = val_120;
-        *out_c = *(u32 *)((u8 *)obj + 120);
-        *out_d = (*(u32 *)((u8 *)obj + 112) >> 1 << 1) + *(u32 *)((u8 *)obj + 120);
+        *out_d = val;
+        *out_b = *(u32 *)(sub + 120);
+        *out_c = ((*(u32 *)(sub + 112) >> 1) << 1) + *(u32 *)(sub + 120);
     }
 }
 
@@ -74,23 +54,20 @@ void FUN_060bf980(u32 *out_ptr, u32 *out_b, u32 *out_c, u32 *out_d, u32 *obj)
 void FUN_060bfa18(u32 *p, u32 v)
 {
     u32 outer = *p;
+    u8 *mode = *(u8 **)(outer + 0x140);
     u8 *q = (u8 *)(outer + 52);
-    u32 mode = *(vu32 *)(outer + 0x140);
     u32 half;
-    u32 step;
 
-    if (*(volatile u8 *)(mode + 38) == 8)
+    if (mode[38] == 8)
         half = v;
     else
         half = v >> 1;
 
-    step = (v >> 1) << 1;
+    *(u32 *)(q + 0x88) += half;
+    *(u32 *)(q + 0x78) += v & ~1U;
 
-    *(vu32 *)(q + 0x88) += half;
-    *(vu32 *)(q + 0x78) += step;
-
-    if (*(vu32 *)(q + 0x78) >= *(vu32 *)(q + 0x74))
-        *(vu32 *)(q + 0x78) -= (*(vu32 *)(q + 0x70) >> 1) << 1;
+    if (*(u32 *)(q + 0x78) >= *(u32 *)(q + 0x74))
+        *(u32 *)(q + 0x78) -= (*(u32 *)(q + 0x70) >> 1) << 1;
 }
 
 /* @func 0x060BFA78 DECOMPILED */
@@ -132,22 +109,16 @@ void FUN_060bfaa4(u32 *dst, u32 *src, s32 n)
  */
 void FUN_060bfabe(u8 *dest, u8 *src, s32 count)
 {
-    if (dest >= src) {
-        /* Overlapping-with-dest-above case: only copy when dest > src. */
-        if (dest > src) {
-            dest += count;
-            src += count;
-            while (count-- >= 0) {
-                src--;
-                *--dest = *src;
-            }
+    if (dest < src) {
+        while (--count >= 0) {
+            *dest++ = *src++;
         }
-        return;
-    }
-
-    /* Non-overlapping or dest below src: copy forwards, one byte at a time. */
-    while (count-- >= 0) {
-        *dest++ = *src++;
+    } else if (dest > src) {
+        dest += count;
+        src += count;
+        while (--count >= 0) {
+            *--dest = *--src;
+        }
     }
 }
 
@@ -155,65 +126,35 @@ void FUN_060bfabe(u8 *dest, u8 *src, s32 count)
 /* Copies count words from src to dst, forward or backward depending on ordering. */
 void FUN_060bfaf2(u32 *dst, u32 *src, s32 count)
 {
-    u32 *read_ptr;
-    u32 *write_ptr;
-    u32 value;
-    s32 i;
-
-    if (src <= dst) {
-        /* Forward copy */
-        for (i = count; i >= 0; i--) {
-            value = *src;
-            src++;
-            *dst = value;
-            dst++;
+    if (dst < src) {
+        while (--count >= 0) {
+            *dst++ = *src++;
         }
-    } else {
-        /* Backward copy */
-        if (dst > src) {
-            return;
-        }
-        dst += count * 4;
-        src += count * 4;
-        for (i = count; i >= 0; i--) {
-            src -= 4;
-            dst -= 4;
-            value = *src;
-            *dst = value;
+    } else if (dst > src) {
+        dst += count;
+        src += count;
+        while (--count >= 0) {
+            *--dst = *--src;
         }
     }
 }
 
 /* @func 0x060BFB2A DECOMPILED */
-void FUN_060bfb2a(u32 *dest, u32 *src, u32 src_step, u32 count, u32 dest_step)
+void FUN_060bfb2a(u8 *tmp, u8 *buf, s32 total, s32 count)
 {
-    u32 remaining;
+    s32 rem = total - count;
 
-    remaining = count - src_step;
-
-    FUN_060bfabe((u8 *)dest, (u8 *)src, (s32)remaining);
-    FUN_060bfabe((u8 *)(dest + dest_step), (u8 *)(src + src_step), (s32)remaining);
-    FUN_060bfabe((u8 *)(dest + dest_step), (u8 *)(src + dest_step), (s32)remaining);
+    FUN_060bfabe(tmp, buf, count);
+    FUN_060bfabe(buf, buf + count, rem);
+    FUN_060bfabe(buf + rem, tmp, count);
 }
 
 /* @func 0x060BFB68 DECOMPILED */
-void FUN_060bfb68(u32 *arg_r4, u32 *arg_r5, u32 arg_r6, u32 arg_r7)
+void FUN_060bfb68(u32 *tmp, u32 *buf, s32 total, s32 count)
 {
-    u32 *saved_r4;
-    u32 *saved_r5;
-    u32 diff;
-    u32 *src_base;
-    u32 *dst_base;
+    s32 rem = total - count;
 
-    saved_r4 = arg_r4;
-    saved_r5 = arg_r5;
-    diff = arg_r6 - arg_r7;
-    src_base = arg_r5;
-    dst_base = arg_r4;
-
-    FUN_060bfaf2((u32 *)arg_r7, (u32 *)arg_r7, (s32)diff);
-
-    FUN_060bfaf2(src_base + (arg_r7 << 2), arg_r5, (s32)diff);
-
-    FUN_060bfaf2(saved_r4 + (arg_r7 << 2), saved_r4, (s32)diff);
+    FUN_060bfaf2(tmp, buf, count);
+    FUN_060bfaf2(buf, buf + count, rem);
+    FUN_060bfaf2(buf + rem, tmp, count);
 }

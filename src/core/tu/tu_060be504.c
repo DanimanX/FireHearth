@@ -6,19 +6,6 @@ extern void FUN_06055f78(void *dst, const void *src, u32 len);
 extern u8 *FUN_060b8bae(u32 index);
 extern void FUN_060b99d4(u32 *slot, u8 *obj52);
 
-#define G_060C4804 (*(volatile u16 *)0x060C4804)
-#define G_060C48C4 (*(volatile u32 *)0x060C48C4)
-
-#define G_060BE5B8 (*(u32 *)0x060BE5B8)
-#define G_060BE5BC (*(u32 *)0x060BE5BC)
-#define G_060BE5C0 (*(u32 *)0x060BE5C0)
-#define G_060BE5C4 (*(u32 *)0x060BE5C4)
-#define G_060BE5C8 (*(u32 *)0x060BE5CC)
-
-#define G_060BEBEC (*(u32 *)0x060BEBEC)
-#define G_060BEBE6 (*(u16 *)0x060BEBE6)
-#define G_060BEBE8 (*(u16 *)0x060BEBE8)
-
 /* @func 0x060BE504 DECOMPILED */
 /* Clears and initialises two register tables.
  *
@@ -31,31 +18,32 @@ extern void FUN_060b99d4(u32 *slot, u8 *obj52);
  * also runs on the final pass. */
 void FUN_060be504(void)
 {
+    u16 *t1 = (u16 *)0x060C4804;
+    u32 *t2 = (u32 *)0x060C48C4;
     u32 i;
 
     for (i = 0; i < 32; i++) {
-        *(volatile u16 *)(0x060C4804 + 2 * i) = 0;
-        *(volatile u16 *)(0x060C4804 + 2 * (i + 32)) = (u16)i;
-        *(volatile u16 *)(0x060C4804 + 2 * (i + 64)) = 31;
+        t1[i] = 0;
+        t1[i + 32] = (u16)i;
+        t1[i + 64] = 31;
     }
 
     for (i = 0; i < 256; i++) {
-        *(volatile u32 *)(0x060C48C4 + 4 * i) = 0;
-        *(volatile u32 *)(0x060C48C4 + 4 * (i + 256)) = i;
-        *(volatile u32 *)(0x060C48C4 + 4 * (i + 512)) = 255;
+        t2[i] = 0;
+        t2[i + 256] = i;
+        t2[i + 512] = 255;
     }
 }
 
 /* @func 0x060BE562 DECOMPILED */
-void FUN_060be562(u8 *src, u32 *dst)
+void FUN_060be562(u8 *src, u8 *dst)
 {
     u32 packed_header;
     u32 high_word;
     u32 low_word;
-    u32 masked_value;
-    u32 table_base;
-    u32 alloc_result;
-    u32 loop_counter;
+    const u32 *table_base;
+    s32 alloc_result;
+    s32 loop_counter;
     u32 pixel_byte;
     u32 shift_amount;
     u32 doubled_shift;
@@ -63,34 +51,26 @@ void FUN_060be562(u8 *src, u32 *dst)
     u32 index_a;
     u32 index_b;
     u32 index_c;
-    u32 index_d;
     u32 color_value;
     u32 temp_a;
     u32 temp_b;
-    u32 end_offset;
-    u32 packed_rgba;
-    u32 pixel_count;
-    u32 zero_const;
 
-    table_base = G_060BE5BC;
+    table_base = (const u32 *)0x060C4CC4;
 
     high_word = (u32)(*(u16 *)src);
     low_word = (u32)(*(u16 *)(src + 2));
 
-    high_word = high_word << 16;
-    high_word = high_word & G_060BE5C0;
-    low_word = low_word & G_060BE5C4;
-    packed_header = high_word | low_word;
-    packed_header = packed_header & G_060BE5C8;
+    high_word = (high_word << 16) & 0xFFFF0000U;
+    low_word = low_word & 0x0000FFFFU;
+    packed_header = (high_word | low_word) & 0x00FFFFFFU;
 
-    alloc_result = FUN_06055958(packed_header - 4, 6);
+    alloc_result = (s32)FUN_06055958(packed_header - 4, 6);
 
-    if (alloc_result < 0) {
+    if (alloc_result <= 0) {
         return;
     }
 
-    pixel_byte = (u32)(*src);
-    pixel_byte = pixel_byte & 0xFF;
+    pixel_byte = (u32)(*src) & 0xFF;
 
     if (pixel_byte == 32) {
         goto func_exit;
@@ -113,101 +93,73 @@ void FUN_060be562(u8 *src, u32 *dst)
         half_shift = half_shift >> 1;
 
         /* pixel 0 */
-        pixel_byte = (u32)(*src);
+        pixel_byte = (u32)(*src) & 0xFF;
         src += 1;
-        pixel_byte = pixel_byte & 0xFF;
 
         index_a = doubled_shift + pixel_byte;
-        index_a = index_a << 2;
-        color_value = *(u32 *)(table_base + index_a);
-        color_value = color_value << 16;
+        color_value = table_base[index_a] << 16;
 
         index_b = pixel_byte - half_shift;
-        index_b = index_b << 2;
-        temp_a = *(u32 *)(table_base + index_b);
-        temp_a = temp_a << 8;
-        color_value = color_value | temp_a;
+        temp_a = table_base[index_b] << 8;
+        color_value |= temp_a;
 
         index_c = shift_amount + pixel_byte;
-        index_c = index_c << 2;
-        temp_b = *(u32 *)(table_base + index_c);
-        color_value = color_value | temp_b;
+        temp_b = table_base[index_c];
+        color_value |= temp_b | 0x80000000U;
 
-        color_value = color_value | G_060BE5B8;
         *(u32 *)dst = color_value;
         dst += 4;
 
         /* pixel 1 */
-        pixel_byte = (u32)(*src);
+        pixel_byte = (u32)(*src) & 0xFF;
         src += 1;
-        pixel_byte = pixel_byte & 0xFF;
 
         index_a = doubled_shift + pixel_byte;
-        index_a = index_a << 2;
-        color_value = *(u32 *)(table_base + index_a);
-        color_value = color_value << 16;
+        color_value = table_base[index_a] << 16;
 
         index_b = pixel_byte - half_shift;
-        index_b = index_b << 2;
-        temp_a = *(u32 *)(table_base + index_b);
-        temp_a = temp_a << 8;
-        color_value = color_value | temp_a;
+        temp_a = table_base[index_b] << 8;
+        color_value |= temp_a;
 
         index_c = shift_amount + pixel_byte;
-        index_c = index_c << 2;
-        temp_b = *(u32 *)(table_base + index_c);
-        color_value = color_value | temp_b;
+        temp_b = table_base[index_c];
+        color_value |= temp_b | 0x80000000U;
 
-        color_value = color_value | G_060BE5B8;
         *(u32 *)dst = color_value;
         dst += 4;
 
         /* pixel 2 */
-        pixel_byte = (u32)(*src);
+        pixel_byte = (u32)(*src) & 0xFF;
         src += 1;
-        pixel_byte = pixel_byte & 0xFF;
 
         index_a = doubled_shift + pixel_byte;
-        index_a = index_a << 2;
-        color_value = *(u32 *)(table_base + index_a);
-        color_value = color_value << 16;
+        color_value = table_base[index_a] << 16;
 
         index_b = pixel_byte - half_shift;
-        index_b = index_b << 2;
-        temp_a = *(u32 *)(table_base + index_b);
-        temp_a = temp_a << 8;
-        color_value = color_value | temp_a;
+        temp_a = table_base[index_b] << 8;
+        color_value |= temp_a;
 
         index_c = shift_amount + pixel_byte;
-        index_c = index_c << 2;
-        temp_b = *(u32 *)(table_base + index_c);
-        color_value = color_value | temp_b;
+        temp_b = table_base[index_c];
+        color_value |= temp_b | 0x80000000U;
 
-        color_value = color_value | G_060BE5B8;
         *(u32 *)dst = color_value;
         dst += 4;
 
         /* pixel 3 */
-        pixel_byte = (u32)(*src);
-        pixel_byte = pixel_byte & 0xFF;
+        pixel_byte = (u32)(*src) & 0xFF;
 
         index_a = doubled_shift + pixel_byte;
-        index_a = index_a << 2;
-        color_value = *(u32 *)(table_base + index_a);
-        color_value = color_value << 16;
+        color_value = table_base[index_a] << 16;
 
         index_b = pixel_byte - half_shift;
-        index_b = index_b << 2;
-        temp_a = *(u32 *)(table_base + index_b);
-        temp_a = temp_a << 8;
-        color_value = color_value | temp_a;
+        temp_a = table_base[index_b] << 8;
+        color_value |= temp_a;
 
         index_c = shift_amount + pixel_byte;
-        index_c = index_c << 2;
-        temp_b = *(u32 *)(table_base + index_c);
-        color_value = color_value | temp_b;
+        temp_b = table_base[index_c];
+        color_value |= temp_b | 0x80000000U;
 
-        color_value = color_value | G_060BE5B8;
         *(u32 *)dst = color_value;
 
         loop_counter = loop_counter - 1;
@@ -223,60 +175,40 @@ func_exit:
 /* @func 0x060BEB64 DECOMPILED */
 /* Processes an array of packed 16-bit values, computing weighted differences
    and clamping results. */
-void FUN_060beb64(u32 packed_values, u32 threshold, u32 *output_array, u32 count)
+void FUN_060beb64(u32 packed_values, s32 threshold, u32 *output_array)
 {
-    u32 mask = G_060BEBE6;
-    u32 max_val = G_060BEBEC;
-    u32 iterations = G_060BEBE8;
-    u32 *ptr = output_array;
-    u32 i;
+    u32 high_byte = (packed_values >> 16) & 0xFF;
+    u32 mid_byte = (packed_values >> 8) & 0xFF;
+    u32 low_byte = packed_values & 0xFF;
+    u32 i = 1024;
 
-    for (i = 0; i < iterations; i++)
-    {
-        u32 current = *ptr;
-        u32 high_byte = (packed_values >> 16) & mask;
-        u32 mid_byte = (packed_values >> 8) & mask;
-        u32 low_byte = packed_values & mask;
-
-        s32 diff_high = (s32)((s16)(current >> 16)) - (s32)high_byte;
-        s32 diff_mid = (s32)mid_byte - (s32)((current >> 8) & mask);
-        s32 diff_low = (s32)low_byte - (s32)(current & mask);
-
+    do {
+        u32 current = *output_array;
+        s32 cur_high = ((s16)(current >> 16)) & 0xFF;
+        s32 cur_mid = ((s32)current >> 8) & 0xFF;
+        s32 cur_low = current & 0xFF;
+        s32 diff_high = (s32)high_byte - cur_high;
+        s32 diff_mid = (s32)mid_byte - cur_mid;
+        s32 diff_low = (s32)low_byte - cur_low;
         s32 sum;
 
-        if (diff_high >= 0)
-            sum = diff_high;
-        else
-            sum = high_byte - (s32)((s16)(current >> 16));
+        if (diff_high < 0)
+            diff_high = cur_high - (s32)high_byte;
+        sum = diff_high;
 
-        {
-            s32 shifted = (s32)(current >> 8);
-            s32 diff_shifted = shifted - (shifted >> 8);
-            s32 diff_shifted_masked = diff_shifted & mask;
-            s32 diff2 = (s32)mid_byte - (s32)diff_shifted_masked;
+        if (diff_mid < 0)
+            diff_mid = cur_mid - (s32)mid_byte;
+        sum += diff_mid;
 
-            if (diff2 >= 0)
-                sum += diff2;
-            else
-                sum += mid_byte - (s32)mid_byte;
+        if (diff_low < 0)
+            diff_low = cur_low - (s32)low_byte;
+        sum += diff_low;
+
+        if (sum <= threshold) {
+            *output_array = current & 0x7FFFFFFF;
         }
-
-        {
-            s32 diff3 = (s32)low_byte - (s32)(current & mask);
-
-            if (diff3 >= 0)
-                sum += diff3;
-            else
-                sum += low_byte - (s32)low_byte;
-        }
-
-        if (sum <= (s32)threshold)
-        {
-            *ptr = current & max_val;
-        }
-
-        ptr++;
-    }
+        output_array++;
+    } while (--i != 0);
 }
 
 /* @func 0x060BECD2 DECOMPILED */
@@ -409,230 +341,123 @@ void FUN_060becd2(u8 *dst, u32 stride, u32 width, u32 height,
  * a 16-byte block from the palette table that is replicated into
  * four output vertex slots.
  */
-void FUN_060beea6(u32 *vertexBuffer, s32 vertexStride, u32 *paletteBase,
-                  u8 *commandStream, s32 vertexCount, s32 paletteCount)
+void FUN_060beea6(u8 *dst, u32 stride, u32 width, u32 height,
+                  const s8 *src, const u32 *const *cb_v4,
+                  const u32 *const *cb_v1)
 {
-    u8 *cmdPtr;
-    u32 *outA;
-    u32 *outB;
-    u32 *outC;
-    u32 *outD;
-    s32 remainingVertices;
-    s32 paletteShifted;
-    s32 loopCount;
-    s32 commandByte;
-    s32 paletteIndex;
-    u32 *paletteEntry;
-    u32 replicatedValue;
-    u32 savedValue;
-    s32 i;
+    u8 *row0;
+    u8 *row1;
+    u8 *row2;
+    u8 *row3;
+    u32 row_skip;
+    u32 cols;
+    u32 rows;
+    u32 x;
+    u32 y;
+    u32 flags;
+    s32 bits_left;
+    const u32 *p;
+    u32 v;
 
-    cmdPtr = commandStream;
-    outA = vertexBuffer;
-    outB = vertexBuffer + vertexStride;
-    outC = outB + vertexStride;
-    outD = outC + vertexStride;
-    remainingVertices = vertexCount;
-    paletteShifted = paletteCount << 2;
-    loopCount = 0;
+    row0 = dst;
+    row1 = row0 + stride;
+    row2 = row1 + stride;
+    row3 = row2 + stride;
 
-    goto outer_loop_entry;
+    row_skip = (stride - width) << 2;
+    cols = width >> 2;
+    rows = height >> 2;
+    bits_left = 0;
 
-    for (;;) {
-        commandByte = 0;
-
-        if (remainingVertices == 0) {
-            goto advance_output;
-        }
-
-        if (loopCount == 0) {
-            commandByte = *cmdPtr;
-            cmdPtr++;
-            commandByte = (s32)(u8)commandByte;
-            commandByte <<= 8;
-            commandByte |= (s32)(u8)*cmdPtr;
-            cmdPtr++;
-            commandByte <<= 8;
-            commandByte |= (s32)(u8)*cmdPtr;
-            cmdPtr++;
-            commandByte <<= 8;
-            commandByte |= (s32)(u8)*cmdPtr;
-            cmdPtr++;
-            loopCount = 32;
-        }
-
-        if (commandByte < 0) {
-            commandByte <<= 1;
-            loopCount--;
-            if (loopCount >= 0) {
-                commandByte = *cmdPtr;
-                cmdPtr++;
-                commandByte = (s32)(u8)commandByte;
-                commandByte <<= 8;
-                commandByte |= (s32)(u8)*cmdPtr;
-                cmdPtr++;
-                commandByte <<= 8;
-                commandByte |= (s32)(u8)*cmdPtr;
-                cmdPtr++;
-                commandByte <<= 8;
-                commandByte |= (s32)(u8)*cmdPtr;
-                cmdPtr++;
-                loopCount = 32;
+    for (y = rows; y > 0; y--) {
+        for (x = cols; x > 0; x--) {
+            if (bits_left == 0) {
+                flags = ((u32)(u8)src[0] << 24)
+                      | ((u32)(u8)src[1] << 16)
+                      | ((u32)(u8)src[2] << 8)
+                      | (u32)(u8)src[3];
+                src += 4;
+                bits_left = 32;
             }
-            if (commandByte >= 0) {
-                goto process_vertex;
+
+            if ((s32)flags < 0) {
+                flags <<= 1;
+                bits_left--;
+                if (bits_left == 0) {
+                    flags = ((u32)(u8)src[0] << 24)
+                          | ((u32)(u8)src[1] << 16)
+                          | ((u32)(u8)src[2] << 8)
+                          | (u32)(u8)src[3];
+                    src += 4;
+                    bits_left = 32;
+                }
+
+                if ((s32)flags < 0) {
+                    p = cb_v4[*src++];
+                    ((u32 *)row0)[0] = p[0];
+                    ((u32 *)row0)[1] = p[1];
+                    ((u32 *)row1)[0] = p[2];
+                    ((u32 *)row1)[1] = p[3];
+
+                    p = cb_v4[*src++];
+                    ((u32 *)row0)[2] = p[0];
+                    ((u32 *)row0)[3] = p[1];
+                    ((u32 *)row1)[2] = p[2];
+                    ((u32 *)row1)[3] = p[3];
+
+                    p = cb_v4[*src++];
+                    ((u32 *)row2)[0] = p[0];
+                    ((u32 *)row2)[1] = p[1];
+                    ((u32 *)row3)[0] = p[2];
+                    ((u32 *)row3)[1] = p[3];
+
+                    p = cb_v4[*src++];
+                    ((u32 *)row2)[2] = p[0];
+                    ((u32 *)row2)[3] = p[1];
+                    ((u32 *)row3)[2] = p[2];
+                    ((u32 *)row3)[3] = p[3];
+                } else {
+                    p = cb_v1[*src++];
+                    v = p[0];
+                    ((u32 *)row0)[0] = v;
+                    ((u32 *)row0)[1] = v;
+                    ((u32 *)row1)[0] = v;
+                    ((u32 *)row1)[1] = v;
+
+                    v = p[1];
+                    ((u32 *)row0)[2] = v;
+                    ((u32 *)row0)[3] = v;
+                    ((u32 *)row1)[2] = v;
+                    ((u32 *)row1)[3] = v;
+
+                    v = p[2];
+                    ((u32 *)row2)[0] = v;
+                    ((u32 *)row2)[1] = v;
+                    ((u32 *)row3)[0] = v;
+                    ((u32 *)row3)[1] = v;
+
+                    v = p[3];
+                    ((u32 *)row2)[2] = v;
+                    ((u32 *)row2)[3] = v;
+                    ((u32 *)row3)[2] = v;
+                    ((u32 *)row3)[3] = v;
+                }
             }
+
+            row0 += 16;
+            row1 += 16;
+            row2 += 16;
+            row3 += 16;
+
+            flags <<= 1;
+            bits_left--;
         }
 
-        /* commandByte >= 0: read palette index and replicate 4 words */
-        paletteIndex = (s32)(u8)*cmdPtr;
-        cmdPtr++;
-        paletteIndex <<= 2;
-        paletteEntry = (u32 *)((u8 *)paletteBase + paletteIndex);
-        paletteEntry = (u32 *)*paletteEntry;
-
-        replicatedValue = paletteEntry[0];
-        *outA++ = replicatedValue;
-        replicatedValue = paletteEntry[1];
-        *outB++ = replicatedValue;
-        replicatedValue = paletteEntry[2];
-        *outC++ = replicatedValue;
-        replicatedValue = paletteEntry[3];
-        *outD++ = replicatedValue;
-
-        paletteIndex = (s32)(u8)*cmdPtr;
-        cmdPtr++;
-        paletteIndex <<= 2;
-        paletteEntry = (u32 *)((u8 *)paletteBase + paletteIndex);
-        outB += 1;
-
-        replicatedValue = paletteEntry[0];
-        *outA++ = replicatedValue;
-        replicatedValue = paletteEntry[1];
-        *outB++ = replicatedValue;
-        replicatedValue = paletteEntry[2];
-        *outC++ = replicatedValue;
-        replicatedValue = paletteEntry[3];
-        *outD++ = replicatedValue;
-
-        paletteIndex = (s32)(u8)*cmdPtr;
-        cmdPtr++;
-        paletteIndex <<= 2;
-        paletteEntry = (u32 *)((u8 *)paletteBase + paletteIndex);
-        outC += 1;
-
-        replicatedValue = paletteEntry[0];
-        *outA++ = replicatedValue;
-        replicatedValue = paletteEntry[1];
-        *outB++ = replicatedValue;
-        replicatedValue = paletteEntry[2];
-        *outC++ = replicatedValue;
-        replicatedValue = paletteEntry[3];
-        *outD++ = replicatedValue;
-
-        outD += 1;
-        goto loop_back;
-
-    process_vertex:
-        /* commandByte >= 0: read palette index and replicate with stride */
-        paletteIndex = (s32)(u8)*cmdPtr;
-        cmdPtr++;
-        paletteIndex <<= 2;
-        paletteEntry = (u32 *)((u8 *)paletteBase + paletteIndex);
-
-        savedValue = *outB;
-        outB += 1;
-        *outB = savedValue;
-
-        replicatedValue = paletteEntry[0];
-        *outA++ = replicatedValue;
-        replicatedValue = replicatedValue;
-        outA += 1;
-        *outA = replicatedValue;
-
-        savedValue = *outB;
-        outB += 1;
-        *outB = savedValue;
-
-        replicatedValue = paletteEntry[1];
-        *outA++ = replicatedValue;
-        replicatedValue = replicatedValue;
-        *outA = replicatedValue;
-
-        savedValue = *outB;
-        outB += 1;
-        *outB = savedValue;
-
-        replicatedValue = paletteEntry[2];
-        *outC++ = replicatedValue;
-        replicatedValue = replicatedValue;
-        outC += 1;
-        *outC = replicatedValue;
-
-        savedValue = *outB;
-        outB += 1;
-        *outB = savedValue;
-
-        replicatedValue = paletteEntry[3];
-        *outC++ = replicatedValue;
-        replicatedValue = replicatedValue;
-        *outC = replicatedValue;
-
-        savedValue = *outB;
-        outB += 1;
-        *outB = savedValue;
-
-        replicatedValue = paletteEntry[3];
-        *outD++ = replicatedValue;
-        replicatedValue = replicatedValue;
-        *outD = replicatedValue;
-
-        savedValue = *outB;
-        outB += 1;
-        *outB = savedValue;
-
-        outD += 1;
-        goto loop_back;
-
-    advance_output:
-        outA += 16;
-        outB += 16;
-        outC += 16;
-        outD += 16;
-
-    loop_back:
-        commandByte <<= 1;
-        loopCount--;
-        i = remainingVertices - 1;
-        remainingVertices = i;
-        if (i < 0) {
-            goto advance_output;
-        }
-        goto inner_loop;
+        row0 += row_skip;
+        row1 += row_skip;
+        row2 += row_skip;
+        row3 += row_skip;
     }
-
-    goto function_return;
-
-outer_loop_entry:
-    for (;;) {
-        if (remainingVertices <= 0) {
-            goto function_return;
-        }
-
-        outA += (s32)loopCount;
-        outB += (s32)loopCount;
-        outC += (s32)loopCount;
-        outD += (s32)loopCount;
-        remainingVertices--;
-
-        goto inner_loop;
-    }
-
-inner_loop:
-    goto inner_loop;
-
-function_return:
-    return;
 }
 
 typedef void (*cb_dec_fn)(u8 *chunk, u8 *cb);
@@ -829,18 +654,20 @@ void FUN_060bf39a(u32 mask)
     for (i = 0; i < 32; i++) {
         u32 *slot = (u32 *)FUN_060b8bae(i);
         u8 *obj;
+        u8 *sub;
 
         if (slot == 0)
             continue;
 
         obj = (u8 *)*slot;
-        if (*(u32 *)(obj + 56) != 4)
+        sub = obj + 52;
+        if (*(u32 *)(sub + 4) != 4)
             continue;
 
         if (((*(u8 *)(*(u32 *)(obj + 28) + 0x060C56FC)) & (u8)mask) == 0)
             continue;
 
-        *(u32 *)(obj + 180) += 1;
-        FUN_060b99d4(slot, obj + 52);
+        *(u32 *)(sub + 128) += 1;
+        FUN_060b99d4(slot, sub);
     }
 }

@@ -1,12 +1,16 @@
 /* Translation unit tu_060bf4ac (0x060BF4AC..0x060BF980) */
 #include "sh2.h"
 
+#ifdef __HITACHI__
+#include <machine.h>
+#else
+extern int  get_imask(void);
+extern void set_imask(int mask);
+#endif
 extern u32 sh2_get_sr(void);
 extern void sh2_set_sr(u32 sr);
 extern u32 get_sr(void);
 extern void set_sr(u32 sr);
-extern int  get_imask(void);
-extern void set_imask(int mask);
 
 extern void FUN_060bf390(s32 count);
 extern void FUN_060bf410(u32 ch);
@@ -16,39 +20,23 @@ extern void FUN_060bfb68(s32, s32, s32, s32);
 /* @func 0x060BF4AC DECOMPILED */
 /* Compares bytes from src2 against src1 for count iterations,
    calling FUN_060bf390 with a key when a mismatch is found. */
-void FUN_060bf4ac(u8 *dst, u8 *src1, s32 count)
+void FUN_060bf4ac(volatile u8 *dst, u8 *src1, s32 count)
 {
-    u16 key;
-    u8 *p_src1;
-    u8 *p_dst;
-    s32 loop_counter;
+    dst += 2;
+    src1 += 2;
+    count -= 2;
 
-    key = *(u16 *)0x060BF54A;
-    p_dst = dst + 2;
-    p_src1 = src1 + 2;
-    loop_counter = count - 2;
-
-    if (loop_counter < 0) {
-        goto epilogue;
-    }
-
-    do {
-        do {
-            FUN_060bf390(key);
-            if (*(u8 *)(p_src1 + 1) != *(u8 *)(p_dst + 1)) {
-                p_dst += 1;
-                p_src1 += 1;
-                goto outer_loop;
+    while (--count >= 0) {
+        for (;;) {
+            *dst = *src1;
+            if (*dst == *src1) {
+                break;
             }
-            p_dst += 1;
-            p_src1 += 1;
-outer_loop:
-            loop_counter -= 1;
-        } while (loop_counter >= 0);
-    } while (0);
-
-epilogue:
-    ;
+            FUN_060bf390(256);
+        }
+        dst++;
+        src1++;
+    }
 }
 
 /* @func 0x060BF4F6 DECOMPILED */
@@ -57,54 +45,52 @@ void FUN_060bf4f6(u8 **handle, s32 level, s32 pan)
 {
     u8 *ctx;
     u8 *sub;
-    u32 saved_imask;
-    u32 cmd_addr;
+    int saved_imask;
+    volatile u8 *cmd;
     u32 freq;
     s8 oct;
-    s32 base_freq;
+    u32 base_freq;
     u32 fns;
     u8 buf[8];
 
     ctx = *handle;
     sub = ctx + 52;
-    if (*(volatile u32 *)(sub + 108) == 0u) {
+    if (*(u32 *)(sub + 108) == 0u) {
         return;
     }
 
-    saved_imask = (sh2_get_sr() >> 4) & 15u;
-    sh2_set_sr((sh2_get_sr() & 0xFFFFFF0Fu) | 0xF0u);
+    saved_imask = get_imask();
+    set_imask(15);
 
-    cmd_addr = (*(volatile u32 *)(ctx + 24) << 4)
-             + *(volatile u32 *)0x25A00404u
-             + 0x25A00000u;
+    cmd = (volatile u8 *)(0x25A00000u + *(volatile u32 *)0x25A00404u + (*(u32 *)(ctx + 24) << 4));
 
-    while (*(volatile u8 *)cmd_addr != 0u) {
-        sh2_set_sr((sh2_get_sr() & 0xFFFFFF0Fu) | ((saved_imask & 15u) << 4));
+    while (*cmd != 0u) {
+        set_imask(saved_imask);
         FUN_060bf390(100);
-        sh2_set_sr((sh2_get_sr() & 0xFFFFFF0Fu) | 0xF0u);
+        set_imask(15);
     }
 
-    freq = *(volatile u32 *)(sub + 124);
+    freq = *(u32 *)(sub + 124);
     oct = *(const s8 *)(0x060C557Cu + (44100u / (freq + 1u)));
-    base_freq = (s32)44100 >> oct;
-    fns = ((freq - (u32)base_freq) << 10) / (u32)base_freq;
+    base_freq = (u32)((s32)44100 >> oct);
+    fns = ((freq - base_freq) << 10) / base_freq;
 
-    buf[2] = (u8)(*(volatile u32 *)(ctx + 28) & 7u);
+    buf[2] = (u8)(*(u32 *)(ctx + 28) & 7u);
     if (level == -1) {
-        buf[3] = (u8)(((*(volatile u32 *)(ctx + 44) & 7u) << 5)
-                    | (*(volatile u32 *)(ctx + 40) & 31u));
+        buf[3] = (u8)(((*(u32 *)(ctx + 44) & 7u) << 5)
+                    | (*(u32 *)(ctx + 40) & 31u));
     } else {
         buf[3] = (u8)((((u32)level & 7u) << 5) | ((u32)pan & 31u));
     }
 
-    *(u16 *)(buf + 4) = (u16)((((u32)(-oct) & 15u) << 11) | (fns & 0x03FFu));
+    *(u16 *)(buf + 4) = (u16)((((u32)(-(s32)oct) & 15u) << 11) | (fns & 0x03FFu));
     buf[6] = 0u;
     buf[7] = 0u;
 
-    FUN_060bf4ac((u8 *)cmd_addr, buf, 8);
-    *(volatile u8 *)cmd_addr = 0x8Au;
+    FUN_060bf4ac(cmd, buf, 8);
+    *cmd = 0x8Au;
 
-    sh2_set_sr((sh2_get_sr() & 0xFFFFFF0Fu) | ((saved_imask & 15u) << 4));
+    set_imask(saved_imask);
 }
 
 /* @func 0x060BF65C DECOMPILED */
@@ -113,7 +99,7 @@ void FUN_060bf65c(u8 **handle_ptr)
     u8 *work;
     u8 *info;
     u8 *sub;
-    u32 imask;
+    int imask;
     volatile u8 *cmd;
     u32 freq;
     s8 oct;
@@ -130,14 +116,14 @@ void FUN_060bf65c(u8 **handle_ptr)
         return;
     }
 
-    imask = (get_sr() >> 4) & 0x0FU;
-    set_sr((get_sr() & 0xFFFFFF0FU) | 0x000000F0U);
+    imask = get_imask();
+    set_imask(15);
 
     cmd = (volatile u8 *)(0x25A00000U + *(volatile u32 *)0x25A00404U + (*(u32 *)(work + 24) << 4));
     while (*cmd != 0) {
-        set_sr(((imask & 0x0FU) << 4) | (get_sr() & 0xFFFFFF0FU));
+        set_imask(imask);
         FUN_060bf390(100);
-        set_sr((get_sr() & 0xFFFFFF0FU) | 0x000000F0U);
+        set_imask(15);
     }
 
     freq = *(u32 *)(sub + 124);
@@ -157,11 +143,11 @@ void FUN_060bf65c(u8 **handle_ptr)
     buf[10] = 0;
     buf[11] = 0;
 
-    FUN_060bf4ac((u8 *)cmd, buf, 12);
+    FUN_060bf4ac(cmd, buf, 12);
     *cmd = 0x85;
     FUN_060bf410(*(u32 *)(work + 28));
 
-    set_sr(((imask & 0x0FU) << 4) | (get_sr() & 0xFFFFFF0FU));
+    set_imask(imask);
 }
 
 /* @func 0x060BF7D8 DECOMPILED */
@@ -221,58 +207,52 @@ void FUN_060bf890(u8 *a, u8 *b, u8 *c, u8 *d, u32 e, u32 f)
     s32 count;
     u32 *src;
     u32 *dst;
-    u32 at;
+    u8 *at;
 
     count = (s32)f >> 2;
-    src = (u32 *)(e + (u32)count * 4);
-    dst = (u32 *)((u32)d + (u32)count * 4);
+    src = (u32 *)e + count;
+    dst = (u32 *)d + count;
 
     while (count > 0) {
         src--;
         count--;
-        dst--;
-        *dst = *src;
+        *--dst = *src;
     }
 
-    at = sh2_rd32((u32)a + 112) + (u32)d;
-    if ((u32)d == sh2_rd32((u32)b + 32) || (u32)d == sh2_rd32((u32)b + 116)) {
-        if (sh2_rd8((u32)c + 38) == 16)
-            sh2_wr16(at - 2, sh2_rd16((u32)d));
+    at = d + *(u32 *)(a + 112);
+    if (d == *(u8 **)(b + 32) || d == *(u8 **)(a + 116)) {
+        if (*(u8 *)(c + 38) == 16)
+            *(u16 *)(at - 2) = *(u16 *)d;
         else
-            sh2_wr8(at - 1, sh2_rd8((u32)d));
+            *(at - 1) = *d;
     }
 }
 
 /* @func 0x060BF8EC DECOMPILED */
-void FUN_060bf8ec(s32 src_start, s32 src_end, s32 dst_start, s32 dst_end, s32 count, s32 stride)
+void FUN_060bf8ec(s32 src_start, s32 src_end, s32 dst_start, s32 dst_end, s32 count)
 {
-    s32 src_aligned;
-    s32 dst_aligned;
-    s32 remaining;
+    s32 dst_words;
     s32 chunk;
 
-    src_aligned = src_start & 3;
-    if (src_aligned != 0) {
-        src_aligned = (src_start + 3) & -4;
-        src_end = src_end & -4;
+    if ((src_start & 3) != 0) {
+        src_start = (src_start + 3) & -4;
+        src_end -= 4;
     }
+    src_end &= -4;
+    dst_words = dst_end >> 2;
 
-    remaining = count;
-    dst_aligned = dst_end >> 2;
-    dst_aligned = dst_aligned >> 2;
-
-    while (remaining > 0) {
-        if (remaining >= src_aligned)
-            chunk = src_aligned;
+    while (count > 0) {
+        if (src_end < count)
+            chunk = src_end;
         else
-            chunk = remaining;
+            chunk = count;
 
         if ((chunk & 3) != 0) {
-            FUN_060bfb2a(src_aligned, dst_aligned, dst_end, stride);
+            FUN_060bfb2a(src_start, dst_start, dst_end, chunk);
         } else {
-            FUN_060bfb68(src_aligned >> 2, dst_aligned, dst_end, stride);
+            FUN_060bfb68(src_start, dst_start, dst_words, chunk >> 2);
         }
 
-        remaining -= chunk;
+        count -= chunk;
     }
 }
