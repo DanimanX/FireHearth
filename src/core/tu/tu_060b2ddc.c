@@ -18,7 +18,7 @@ extern int  get_imask(void);
 extern void set_imask(int mask);
 extern u8   FUN_060b391e(void);
 
-#define G_SND_CMD_PTR (*(volatile u8 * volatile *)0x060C46C0)
+#define G_SND_CMD_PTR (*(volatile u32 *)0x060C46C0)
 
 /* ROM 0x060B2DDC */
 // @func 0x060B2DDC DECOMPILED
@@ -66,10 +66,10 @@ s32 FUN_060b2ea2(u8 a0, u8 a1, u8 a2, u8 a3)
         set_imask(imask);
         return 1;
     }
-    G_SND_CMD_PTR[2] = a0;
-    G_SND_CMD_PTR[3] = a1;
-    G_SND_CMD_PTR[4] = a2;
-    G_SND_CMD_PTR[5] = a3;
+    *(volatile u8 *)(G_SND_CMD_PTR + 2) = a0;
+    *(volatile u8 *)(G_SND_CMD_PTR + 3) = a1;
+    *(volatile u8 *)(G_SND_CMD_PTR + 4) = a2;
+    *(volatile u8 *)(G_SND_CMD_PTR + 5) = a3;
     *(volatile u16 *)G_SND_CMD_PTR = 0x0100;
     set_imask(imask);
     return 0;

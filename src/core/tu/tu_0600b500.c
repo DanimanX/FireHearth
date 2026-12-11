@@ -18,10 +18,51 @@ typedef struct {
     u32 z;
 } vec3_t;
 
+typedef struct {
+    u8     pad00[0x08];
+    vec3_t pos;          /* 0x08 */
+    u8     pad14[0x30];
+    s16   *spr_list;     /* 0x44 (68) */
+    u8     pad48[0x04];
+    s8     f4c;          /* 0x4C (76) */
+    u8     pad4d[0x1F];
+    u16    flags6c;      /* 0x6C (108) */
+    u16    flags6e;      /* 0x6E (110) */
+    s16    base_id;      /* 0x70 (112) */
+    s8     f72;          /* 0x72 (114) */
+    u8     pad73[0x11];
+    s8     f84;          /* 0x84 (132) */
+    u8     pad85[0x07];
+    s8     f8c;          /* 0x8C (140) */
+    s8     f8d;          /* 0x8D (141) */
+    s8     f8e;          /* 0x8E (142) */
+    u8     f8f;          /* 0x8F (143) */
+    s8     f90;          /* 0x90 (144) */
+    u8     f91;          /* 0x91 (145) */
+    s16    angle;        /* 0x92 (146) */
+    s16    rot_x;        /* 0x94 (148) */
+    s16    rot_y;        /* 0x96 (150) */
+    s16    piv_x;        /* 0x98 (152) */
+    s16    piv_y;        /* 0x9A (154) */
+    s32    scale_x;      /* 0x9C (156) */
+    s32    scale_y;      /* 0xA0 (160) */
+    u8     padA4[0x08];
+    u8    *fAC;          /* 0xAC (172) */
+} obj_t;
+
+typedef struct {
+    s16 x;
+    s16 y;
+    s16 id;
+    s16 attr;
+} spr_t;
+
 /* Forward declarations for intra-TU calls */
-s32  FUN_0600b7c0(u8 *obj, s16 *ofs, s16 base_x, s16 base_y, s16 a4);
-void FUN_0600b8a6(u8 *obj, s16 *ofs, s16 base_x, s16 base_y, s16 a4);
-s32  FUN_0600bacc(u8 *obj, s16 *ofs, s32 base_x, s32 base_y, s16 a4);
+void FUN_0600b500(s16 *out, obj_t *obj, s16 *spr, s16 char_id);
+void FUN_0600b642(s16 *out, obj_t *rec, s16 *spr, s16 char_id);
+s32  FUN_0600b7c0(obj_t *obj, s16 *ofs, s16 base_x, s16 base_y, s16 a4);
+void FUN_0600b8a6(obj_t *obj, s16 *ofs, s16 base_x, s16 base_y, s16 a4);
+s32  FUN_0600bacc(obj_t *obj, s16 *ofs, s32 base_x, s32 base_y, s16 a4);
 void FUN_0600bd92(s16 *out_x, s16 *out_y, s32 x0, s32 y0,
                   s32 x1, s32 y1, s32 cx, s32 cy,
                   s32 tx, s32 ty, u16 angle);
@@ -34,10 +75,11 @@ void FUN_0600bfa2(s16 *a, s16 *b, vec3_t *p);
 void FUN_0600bfd6(s32 *p1, s32 *p2, s32 a3, s32 a4, u32 a5);
 
 /* @func 0x0600B500 DECOMPILED */
-void FUN_0600b500(s16 *out, u8 *obj, s16 *spr, s16 char_id)
+void FUN_0600b500(s16 *out, obj_t *obj, s16 *spr_p, s16 char_id)
 {
+    spr_t *spr = (spr_t *)spr_p;
     u16 ctrl;
-    s16 id;
+    s32 id;
     s32 mode;
     s32 col;
     u32 pmod;
@@ -48,23 +90,22 @@ void FUN_0600b500(s16 *out, u8 *obj, s16 *spr, s16 char_id)
     u8 b145;
     s8 b144;
     s8 b142;
-    s8 b141;
 
-    ctrl = (u16)(((spr[3] & 15) << 4) ^ ((s32)(*(s8 *)(obj + 140)) << 4));
+    ctrl = (u16)(((spr->attr & 15) << 4) ^ ((s32)obj->f8c << 4));
 
     if (char_id == -1) {
-        id = (s16)(*(s16 *)(obj + 112) + (spr[2] & 0x7FFF));
+        id = (s32)obj->base_id + (spr->id & 0x7FFF);
     } else {
-        id = char_id;
+        id = (s32)char_id;
     }
 
     mode = FUN_0600adb8(id);
 
-    if (*(u32 *)(obj + 172) != 0) {
-        pal_idx = ((s32)spr[3] & 0xFF00) >> 8;
-        flag114 = *(s8 *)(obj + 114);
+    if (obj->fAC != 0) {
+        pal_idx = ((s32)spr->attr & 0xFF00) >> 8;
+        flag114 = obj->f72;
         if (flag114 >= 0) {
-            pal_tbl = *(u8 **)(*(u8 **)(obj + 172) + 20);
+            pal_tbl = *(u8 **)(obj->fAC + 20);
             col = *(s16 *)(pal_tbl + (pal_idx << 3));
         } else {
             col = flag114 & 127;
@@ -74,72 +115,64 @@ void FUN_0600b500(s16 *out, u8 *obj, s16 *spr, s16 char_id)
         col = FUN_0600adca(id);
     }
 
-    b145 = *(u8 *)(obj + 145);
+    b145 = obj->f91;
     pmod = (((u32)b145 & 0xE0) << 8) | (u32)mode | 0x0080;
 
     if ((u16)mode == 8 || (u16)mode == 40) {
         pmod |= ((u32)b145 & 3);
         col_out = col;
     } else {
-        b144 = *(s8 *)(obj + 144);
-        b142 = *(s8 *)(obj + 142);
-        b141 = *(s8 *)(obj + 141);
-        if (b141 == 0) {
+        b144 = obj->f90;
+        b142 = obj->f8e;
+        switch (obj->f8d) {
+        case 0:
             col_out = (((s32)b142 | (s32)b144) << 8) | col;
-        } else if (b141 == 1) {
+            break;
+        case 1:
             col_out = (((s32)b142 | (s32)b144) << 8) | 0x02B0;
-        } else if (b141 == 2) {
+            break;
+        case 2:
             pmod |= 0x8000;
             col_out = ((s32)b142 | (s32)b144) << 8;
-        } else {
+            break;
+        default:
             col_out = (s32)b144;
+            break;
         }
     }
 
     out[0] = (s16)ctrl;
     out[1] = (s16)pmod;
     out[2] = (s16)col_out;
-    out[3] = id;
+    out[3] = (s16)id;
 }
 
-typedef struct {
-    u8 pad0[0x6C];
-    u16 flags;
-    u8 pad1[0x1E];
-    u8 f8c;
-    u8 f8d;
-    u8 f8e;
-    u8 f8f;
-    u8 f90;
-} rec_b642_t;
-
 /* @func 0x0600B642 DECOMPILED */
-void FUN_0600b642(s16 *out, u8 *rec, s16 *spr, s16 char_id)
+void FUN_0600b642(s16 *out, obj_t *r, s16 *spr, s16 char_id)
 {
-    rec_b642_t *r = (rec_b642_t *)rec;
-    u8 b8c = r->f8c;
+    u8 b8c = (u8)r->f8c;
     u8 b8d;
     u8 b8e;
     u8 b90;
 
-    if ((r->flags & 0x10) == 0) {
-        r->f8c ^= 2;
+    if ((r->flags6c & 0x10) == 0) {
+        r->f8c = (s8)((u8)r->f8c ^ 2);
     }
-    b8d = r->f8d;
+    b8d = (u8)r->f8d;
     r->f8d = 1;
-    b8e = r->f8e;
-    r->f8e = r->f8f;
-    b90 = r->f90;
+    b8e = (u8)r->f8e;
+    r->f8e = (s8)r->f8f;
+    b90 = (u8)r->f90;
     r->f90 = 0;
-    FUN_0600b500(out, rec, spr, char_id);
-    r->f8c = b8c;
-    r->f8d = b8d;
-    r->f8e = b8e;
-    r->f90 = b90;
+    FUN_0600b500(out, r, spr, char_id);
+    r->f8c = (s8)b8c;
+    r->f8d = (s8)b8d;
+    r->f8e = (s8)b8e;
+    r->f90 = (s8)b90;
 }
 
 /* @func 0x0600B6B4 DECOMPILED */
-void FUN_0600b6b4(u8 *ent)
+void FUN_0600b6b4(obj_t *ent)
 {
     s16 *item;
     u16  flags;
@@ -151,16 +184,16 @@ void FUN_0600b6b4(u8 *ent)
     s16  b1;
     u32  hit_mask;
 
-    item = *(s16 **)(ent + 68);
-    flags = *(u16 *)(ent + 108);
-    do_a = (u16)((flags & 1) == 0);
-    do_b = (u16)((flags & 4) == 0);
+    item = ent->spr_list;
+    flags = ent->flags6c;
+    do_a = (u16)(!((flags & 1) ? 1 : 0));
+    do_b = (u16)(!((flags & 4) ? 1 : 0));
 
     if (do_a != 0) {
-        FUN_0600bf50(&a0, &a1, (vec3_t *)(ent + 8));
+        FUN_0600bf50(&a0, &a1, &ent->pos);
     }
     if (do_b != 0) {
-        FUN_0600bfa2(&b0, &b1, (vec3_t *)(ent + 8));
+        FUN_0600bfa2(&b0, &b1, &ent->pos);
     }
 
     hit_mask = 0;
@@ -171,7 +204,7 @@ void FUN_0600b6b4(u8 *ent)
 
         if (do_b != 0
             && ((item[3] & 16) == 0)
-            && ((*(u16 *)(ent + 110) & 4) == 0)) {
+            && !((ent->flags6e & 4) ? 1 : 0)) {
             FUN_0600b8a6(ent, item, b0, b1, -1);
         }
 
@@ -182,14 +215,14 @@ void FUN_0600b6b4(u8 *ent)
     }
 
     if (hit_mask != 0) {
-        *(u16 *)(ent + 110) |= 2;
+        ent->flags6e |= 2;
     } else {
-        *(u16 *)(ent + 110) &= (u16)0xFFFD;
+        ent->flags6e &= (u16)0xFFFD;
     }
 }
 
 /* @func 0x0600B7C0 DECOMPILED */
-s32 FUN_0600b7c0(u8 *obj, s16 *ofs, s16 base_x, s16 base_y, s16 a4)
+s32 FUN_0600b7c0(obj_t *obj, s16 *ofs, s16 base_x, s16 base_y, s16 a4)
 {
     s16 info[4];
     s16 pos[2];
@@ -199,19 +232,19 @@ s32 FUN_0600b7c0(u8 *obj, s16 *ofs, s16 base_x, s16 base_y, s16 a4)
     s32 h;
     s32 vis;
 
-    cmd = FUN_0600c05c(obj);
+    cmd = FUN_0600c05c((u8 *)obj);
     FUN_0600b500(info, obj, ofs, a4);
     id = (s32)info[3];
     w = FUN_0600ad84(id);
     h = FUN_0600ada4(id);
 
-    if ((obj[0x8C] & 1) != 0) {
+    if ((obj->f8c & 1) != 0) {
         pos[0] = (s16)(base_x - ofs[0] - w);
     } else {
         pos[0] = (s16)(base_x + ofs[0]);
     }
 
-    if ((obj[0x8C] & 2) != 0) {
+    if ((obj->f8c & 2) != 0) {
         pos[1] = (s16)(base_y - ofs[1] - h);
     } else {
         pos[1] = (s16)(base_y + ofs[1]);
@@ -220,7 +253,7 @@ s32 FUN_0600b7c0(u8 *obj, s16 *ofs, s16 base_x, s16 base_y, s16 a4)
     base_y = pos[1];
     base_x = pos[0];
     vis = FUN_0600be9c(base_x, base_y, base_x + w, base_y + h);
-    if (vis != 0 && (*(u16 *)(obj + 110) & 4) == 0) {
+    if (vis != 0 && (obj->flags6e & 4) == 0) {
         FUN_060b0514(cmd, info[0], info[1], info[2], id, pos, 0x0000FFFF);
         *(s16 *)0x060A1444 = (s16)(*(s16 *)0x060A1444 + 1);
     }
@@ -233,7 +266,7 @@ typedef struct {
 } pt_s16_t;
 
 /* @func 0x0600B8A6 DECOMPILED */
-void FUN_0600b8a6(u8 *obj, s16 *ofs, s16 base_x, s16 base_y, s16 a4)
+void FUN_0600b8a6(obj_t *obj, s16 *ofs, s16 base_x, s16 base_y, s16 a4)
 {
     s16 info[4];
     pt_s16_t pts[4];
@@ -248,9 +281,9 @@ void FUN_0600b8a6(u8 *obj, s16 *ofs, s16 base_x, s16 base_y, s16 a4)
     height = (u16)FUN_0600ada4(id);
 
     x0 = (s32)base_x + (s32)ofs[0];
-    if ((*(u16 *)(obj + 108) & 16) == 0) {
+    if ((obj->flags6c & 16) == 0) {
         pts[0].x = (s16)x0;
-        pts[0].y = (s16)((s32)base_y - ((s32)height + (s32)ofs[1]) / 3 + (s32)*(s8 *)(obj + 132));
+        pts[0].y = (s16)((s32)base_y - ((s32)height + (s32)ofs[1]) / 3 + (s32)obj->f84);
         pts[1].x = (s16)(pts[0].x + width);
         pts[1].y = pts[0].y;
         pts[2].x = pts[1].x;
@@ -258,7 +291,7 @@ void FUN_0600b8a6(u8 *obj, s16 *ofs, s16 base_x, s16 base_y, s16 a4)
         pts[3].x = pts[0].x;
     } else {
         pts[0].x = (s16)x0;
-        pts[0].y = (s16)((s32)base_y + (s32)ofs[1] / 3 - (s32)*(s8 *)(obj + 132));
+        pts[0].y = (s16)((s32)base_y + (s32)ofs[1] / 3 - (s32)obj->f84);
         pts[1].x = (s16)(pts[0].x + width);
         pts[1].y = pts[0].y;
         pts[2].x = pts[1].x;
@@ -267,13 +300,13 @@ void FUN_0600b8a6(u8 *obj, s16 *ofs, s16 base_x, s16 base_y, s16 a4)
     }
     pts[3].y = pts[2].y;
 
-    FUN_060b0940((*(s8 *)(obj + 76) == 1) ? 479 : 1,
+    FUN_060b0940((obj->f4c == 1) ? 479 : 1,
                  info[0], info[1], info[2], id, (s16 *)pts, 0x0000FFFF);
     *(s16 *)0x060A1444 = (s16)(*(s16 *)0x060A1444 + 1);
 }
 
 /* @func 0x0600BA06 DECOMPILED */
-void FUN_0600ba06(u8 *obj)
+void FUN_0600ba06(obj_t *obj)
 {
     s16 *entry;
     u16 flags;
@@ -285,16 +318,16 @@ void FUN_0600ba06(u8 *obj)
     s32 b1;
     u32 acc;
 
-    entry = *(s16 **)(obj + 68);
-    flags = *(u16 *)(obj + 108);
-    do_a = (u16)(((flags & 1u) == 0) ? 1 : 0);
-    do_b = (u16)(((flags & 4u) == 0) ? 1 : 0);
+    entry = obj->spr_list;
+    flags = obj->flags6c;
+    do_a = (u16)(!((flags & 1u) ? 1 : 0));
+    do_b = (u16)(!((flags & 4u) ? 1 : 0));
 
     if (do_a != 0) {
-        FUN_0600bf1c(&a0, &a1, (vec3_t *)(obj + 8));
+        FUN_0600bf1c(&a0, &a1, &obj->pos);
     }
     if (do_b != 0) {
-        FUN_0600bf82(&b0, &b1, (vec3_t *)(obj + 8));
+        FUN_0600bf82(&b0, &b1, &obj->pos);
     }
 
     acc = 0;
@@ -309,14 +342,14 @@ void FUN_0600ba06(u8 *obj)
     }
 
     if (acc != 0) {
-        *(u16 *)(obj + 110) |= 2u;
+        obj->flags6e |= 2u;
     } else {
-        *(u16 *)(obj + 110) &= (u16)0xFFFDu;
+        obj->flags6e &= (u16)0xFFFDu;
     }
 }
 
 /* @func 0x0600BACC DECOMPILED */
-s32 FUN_0600bacc(u8 *obj, s16 *ofs, s32 base_x, s32 base_y, s16 a4)
+s32 FUN_0600bacc(obj_t *obj, s16 *ofs, s32 base_x, s32 base_y, s16 a4)
 {
     s16 info[4];
     s16 pts[8];
@@ -345,7 +378,7 @@ s32 FUN_0600bacc(u8 *obj, s16 *ofs, s32 base_x, s32 base_y, s16 a4)
     s16 angle;
     s32 vis;
 
-    draw_prio = FUN_0600c05c(obj);
+    draw_prio = FUN_0600c05c((u8 *)obj);
     FUN_0600b500(info, obj, ofs, a4);
 
     id = (s32)info[3];
@@ -377,7 +410,7 @@ s32 FUN_0600bacc(u8 *obj, s16 *ofs, s32 base_x, s32 base_y, s16 a4)
         base_y = cy + FUN_060b1b94(sy, base_y - cy);
     }
 
-    flip = *(s8 *)(obj + 140);
+    flip = obj->f8c;
     if ((flip & 1) == 0) {
         x0_fp = ox_fp + base_x;
     } else {
@@ -393,20 +426,20 @@ s32 FUN_0600bacc(u8 *obj, s16 *ofs, s32 base_x, s32 base_y, s16 a4)
         y1_fp = y0_fp + h_fp;
     }
 
-    piv_x = ((s32)*(s16 *)(obj + 152) << 16) + base_x;
-    piv_y = ((s32)*(s16 *)(obj + 154) << 16) + base_y;
-    rot_x = ((s32)*(s16 *)(obj + 148) << 16) + base_x;
-    rot_y = ((s32)*(s16 *)(obj + 150) << 16) + base_y;
+    piv_x = ((s32)obj->piv_x << 16) + base_x;
+    piv_y = ((s32)obj->piv_y << 16) + base_y;
+    rot_x = ((s32)obj->rot_x << 16) + base_x;
+    rot_y = ((s32)obj->rot_y << 16) + base_y;
 
-    scale_x = *(s32 *)(obj + 156);
+    scale_x = obj->scale_x;
     if (scale_x == 0) {
         scale_x = 0x00010000;
     }
-    scale_y = *(s32 *)(obj + 160);
+    scale_y = obj->scale_y;
     if (scale_y == 0) {
         scale_y = 0x00010000;
     }
-    angle = *(s16 *)(obj + 146);
+    angle = obj->angle;
 
     FUN_0600bd92(&pts[0], &pts[1], x0_fp, y0_fp, piv_x, piv_y, rot_x, rot_y, scale_x, scale_y, (u16)angle);
     FUN_0600bd92(&pts[2], &pts[3], x1_fp, y0_fp, piv_x, piv_y, rot_x, rot_y, scale_x, scale_y, (u16)angle);
@@ -419,7 +452,7 @@ s32 FUN_0600bacc(u8 *obj, s16 *ofs, s32 base_x, s32 base_y, s16 a4)
         vis = FUN_0600be9c(pts[0], pts[1], pts[4], pts[5]);
     }
 
-    if (vis != 0 && (*(u16 *)(obj + 110) & 4) == 0) {
+    if (vis != 0 && (obj->flags6e & 4) == 0) {
         FUN_060b0940(draw_prio, info[0], info[1], info[2], (s32)info[3], pts, 0x0000FFFF);
         *(s16 *)0x060A1444 = (s16)(*(s16 *)0x060A1444 + 1);
     }

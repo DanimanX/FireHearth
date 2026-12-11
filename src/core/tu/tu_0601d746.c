@@ -35,7 +35,6 @@ void FUN_0601d74e(void)
     s16  x0;
     s32  cx;
     s32  cy;
-    s16  cnt;
 
     for (i = 0; i < 63; i++) {
         G_TABLE_0609AC60[i] = (u8 *)0;
@@ -54,19 +53,13 @@ void FUN_0601d74e(void)
             cy = ((s32)*(s16 *)(entry + 12) + (s32)*(s16 *)(entry + 16)) / 2;
             cx = ((s32)x0 + (s32)*(s16 *)(entry + 14)) / 2;
             if (FUN_06009412(cx, cy) != (s32)G_AREA_060A1478) {
-                if (G_COUNT_0609AD60 >= 63) {
-                    break;
-                }
-                entry += 24;
-                continue;
+                goto next;
             }
         }
 
-        cnt = G_COUNT_0609AD60;
-        G_COUNT_0609AD60 = (s16)(cnt + 1);
-        G_TABLE_0609AC60[cnt] = entry;
+        G_TABLE_0609AC60[G_COUNT_0609AD60++] = entry;
         *(u8 *)(entry + 19) = 0;
-
+next:
         if (G_COUNT_0609AD60 >= 63) {
             break;
         }
@@ -81,7 +74,7 @@ u8 *FUN_0601d83c(s16 v)
     s8 *g = G_0605E1C4;
     s8 *t = G_060A7840;
 
-    g[2] = t[v / 0x100];
+    g[2] = t[(v < 0 ? v + 255 : v) >> 8];
     g[3] = t[(v / 16) % 16];
     g[4] = t[(v % 0x100) % 16];
     return (u8 *)g;
