@@ -6,10 +6,10 @@ extern s32  gfs_get_file_info();
 extern void FUN_060bc840(u8 *cd_stat);
 extern void FUN_060bd8f4(void);
 extern s32  FUN_060b4a18(s32 *obj);
-extern s32  FUN_060b5a1a(s32 *sub, ...);
+extern s32  FUN_060b5a1a(s32 *sub, u32 val);
 extern s32  FUN_060b55ac(s32 *obj);
-extern s32  FUN_060bab3a(s32 *obj);
-extern s32  FUN_060bb394(s32 *obj, s32 count, s32 zero);
+extern s32  FUN_060bab3a(s32 *obj, s32 count);
+extern s32  FUN_060bb394(s32 *obj, s32 buf, s32 bsize, s32 flag);
 extern s32  FUN_060bab5a(s32 *obj);
 extern u32  FUN_060baa6a(u8 *obj);
 extern u32  FUN_060b5872(u32 p);
@@ -103,99 +103,81 @@ s32 FUN_060b4c60(u8 *gfs, s32 nsct, void *buf, s32 bsize)
 /* @func 0x060B4D90 DECOMPILED */
 s32 FUN_060b4d90(s32 *obj, s32 param2, s32 param3, s32 param4)
 {
-    s32 result;
     s32 *sub_base;
     s32 *field12;
-    s32 *field20;
     s32 field20_value;
     s32 clamped_count;
     s32 success;
-    s32 type_field;
-    s32 stack_ptr;
     s32 flags;
-    s32 callback_result;
 
     success = 0;
-    result = 0;
 
     if (obj == 0) {
-        result = FUN_060b553a(-11);
-        goto done;
+        return FUN_060b553a(-11);
     }
 
-    sub_base = obj + 108;
-    field12 = obj + 12;
-    field20 = (s32 *)(field12 + 5);
-    field20_value = *field20;
+    sub_base = (s32 *)((u8 *)obj + 108);
+    field12 = (s32 *)((u8 *)obj + 12);
+    field20_value = field12[5];
 
-    FUN_060b4a18(field12);
-
-    clamped_count = field20_value - 0;
-    if (clamped_count < param2)
+    clamped_count = field20_value - FUN_060b4a18(obj);
+    if (clamped_count >= param2)
         clamped_count = param2;
 
     if (clamped_count < 0) {
-        result = FUN_060b553a(-17);
-        goto done;
+        return FUN_060b553a(-17);
     }
 
-    type_field = *(obj + 4);
-    if (type_field == 0) {
-        FUN_060b5a1a(field12);
+    if (obj[1] == 0) {
+        FUN_060b5a1a(field12, (u32)clamped_count);
         success = 1;
     }
 
-    stack_ptr = (s32)&flags;
-    flags = 0;
-    *(obj + 4) = 1;
-    callback_result = gfs_get_file_info(obj, clamped_count, 0, stack_ptr);
+    obj[1] = 1;
+    gfs_get_file_info(obj, 0, 0, 0, &flags);
 
-    if (callback_result & 64) {
-        FUN_060bab3a(sub_base);
-        FUN_060bb394(sub_base, 0, 0);
+    if (flags & 64) {
+        FUN_060bab3a(sub_base, 0);
+        FUN_060bb394(sub_base, 0, 0, 1);
     } else {
-        s32 type_at_52;
-        type_at_52 = *(s32 *)((char *)sub_base + 52);
+        s32 type_at_52 = sub_base[13];
         if (type_at_52 == 0 || type_at_52 == 6) {
-            FUN_060bab3a(sub_base);
-            FUN_060bb394(sub_base, param3, param4);
+            FUN_060bab3a(sub_base, clamped_count);
+            FUN_060bb394(sub_base, param3, param4, 1);
             FUN_060bab5a(sub_base);
             success = 1;
         }
     }
 
     if (success == 0) {
-        result = FUN_060b553a(-16);
-        goto done;
+        return FUN_060b553a(-16);
     }
 
     FUN_060b55ac(obj);
-    *(obj + 8) = 1;
-    result = FUN_060b553a(0);
-
-done:
-    return result;
+    obj[2] = 1;
+    return FUN_060b553a(0);
 }
 
 /* @func 0x060B4E82 DECOMPILED */
-s32 FUN_060b4e82(u32 *obj, s32 limit)
+s32 FUN_060b4e82(u8 *obj, s32 limit)
 {
+    u32 *base;
+    s32 total;
     s32 distance;
 
     if (obj == 0)
         return FUN_060b553a(-11);
-    if (obj[1] != 0)
+    base = (u32 *)(obj + 12);
+    if (*(u32 *)(obj + 4) != 0)
         return FUN_060b553a(-16);
 
-    distance = (s32)(*(u32 *)((u8 *)obj + 32) - FUN_060b4a18((s32 *)obj));
+    total = (s32)base[5];
+    distance = total - FUN_060b4a18((s32 *)obj);
 
-    if (distance < limit)
-        FUN_060b5a1a((s32 *)((u8 *)obj + 12), (u32)distance);
-    else
-        FUN_060b5a1a((s32 *)((u8 *)obj + 12), (u32)limit);
+    FUN_060b5a1a((s32 *)base, (u32)((distance < limit) ? distance : limit));
 
-    obj[1] = 2;
-    obj[2] = 1;
+    *(u32 *)(obj + 4) = 2;
+    *(u32 *)(obj + 8) = 1;
     FUN_060b55ac((s32 *)obj);
     return FUN_060b553a(0);
 }
@@ -203,6 +185,7 @@ s32 FUN_060b4e82(u32 *obj, s32 limit)
 /* @func 0x060B4F6C DECOMPILED */
 void FUN_060b4f6c(u8 *obj, u32 *out_a, u32 *out_b)
 {
+    u32 *sub;
     u32 flags;
 
     if (obj == 0) {
@@ -210,6 +193,7 @@ void FUN_060b4f6c(u8 *obj, u32 *out_a, u32 *out_b)
         goto done;
     }
 
+    sub = (u32 *)(obj + 108);
     *out_a = *(u32 *)(obj + 4);
 
     gfs_get_file_info(obj, 0, 0, 0, &flags);
@@ -222,7 +206,7 @@ void FUN_060b4f6c(u8 *obj, u32 *out_a, u32 *out_b)
     if (*(u32 *)(obj + 4) == 2)
         *out_b = FUN_060baa6a(obj);
     else
-        *out_b = *(u32 *)(obj + 116);   /* ((u8 *)obj + 108) + 8 */
+        *out_b = sub[2];
 
 done:
     FUN_060b553a(0);
@@ -232,8 +216,9 @@ done:
 u32 FUN_060b4fd4(u8 *obj)
 {
     u8 *inner = obj + 0x0c;
+    u32 *p = (u32 *)(inner + 28);
 
-    if (*(u32 *)(inner + 28) == 0) {
+    if (*p == 0) {
         u32 res = FUN_060bb784(inner);
         if (res == 2)
             *(u32 *)(obj + 0x08) = 1;
@@ -280,6 +265,8 @@ s32 FUN_060b5140(u8 *handle, u32 arg1)
     u32 status;
     s32 ret;
 
+    u8 *sub;
+
     if (handle == (u8 *)0) {
         return FUN_060b553a(-11);
     }
@@ -289,8 +276,9 @@ s32 FUN_060b5140(u8 *handle, u32 arg1)
         return -17;
     }
 
-    *(u32 *)(handle + 108 + 56) = arg1;
-    ret = FUN_060bab2a(handle + 108, arg1);
+    sub = handle + 108;
+    *(u32 *)(sub + 56) = arg1;
+    ret = FUN_060bab2a(sub, arg1);
     FUN_060b553a(0);
     return ret;
 }
@@ -300,35 +288,37 @@ u32 FUN_060b519e(u8 *obj, u32 value)
 {
     u32 out;
     u32 old;
+    u32 *base;
 
     if (obj == 0)
         return (u32)FUN_060b553a(-11);
 
-    gfs_get_file_info(obj, 0, 0, &out);
+    gfs_get_file_info(obj, 0, 0, 0, &out);
     if ((out & 64) != 0)
         return (u32)-17;
 
-    old = *(u32 *)(obj + 104);
-    *(u32 *)(obj + 104) = value;
+    base = (u32 *)(obj + 12);
+    old = base[23];
+    base[23] = value;
     FUN_060b553a(0);
     return old;
 }
 
 /* @func 0x060B51FA DECOMPILED */
-s32 FUN_060b51fa(u32 handle, u32 arg)
+s32 FUN_060b51fa(u8 *handle, u32 arg)
 {
-    u32 buf[2];
+    u32 status;
+    s32 ret;
 
     if (handle == 0)
         return FUN_060b553a(-11);
 
-    buf[1] = arg;
-    gfs_get_file_info(handle, 0, 0, 0, &buf[0]);
+    gfs_get_file_info(handle, 0, 0, 0, &status);
 
-    if ((buf[0] & 64) != 0)
+    if ((status & 64) != 0)
         return -17;
 
-    buf[1] = FUN_060bab54(handle + 108, buf[1]);
+    ret = FUN_060bab54((u32)(handle + 108), arg);
     FUN_060b553a(0);
-    return (s32)buf[1];
+    return ret;
 }

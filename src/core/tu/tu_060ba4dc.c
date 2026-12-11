@@ -1,11 +1,9 @@
 /* Translation unit tu_060ba4dc (0x060BA4DC..0x060BAACC, 1520 bytes) */
 #include "sh2.h"
 
-extern s32 FUN_06055fbc(s32, s32);
+extern s32 FUN_06055fbc(s32, s32, u32);
 extern s32 FUN_060b4c60(s32, s32, s32, s32);
-extern s32 FUN_06055f78(s32, s32);
-
-#define G_060BA57E (*(s16 *)0x060BA57E)
+extern s32 FUN_06055f78(s32, s32, u32);
 
 typedef struct {
     u32 f00;
@@ -19,9 +17,10 @@ typedef struct {
 } Rec060baa2e;
 
 struct handler_rec_060baa84 {
-    u32 pad;
+    void (*fn0)(u32 *, u32, u32);
     void (*fn)(u32 *);
-    u32 pad2[2];
+    void (*fn2)(u32, u32 *);
+    u32 pad2;
 };
 
 #define TBL_060C5930 ((const struct handler_rec_060baa84 *)0x060C5930)
@@ -32,92 +31,72 @@ typedef void (*Handler_060baaa4)(u32 a0, u32 *ctx);
 /* @func 0x060BA4DC DECOMPILED */
 s32 FUN_060ba4dc(s32 *pDescriptor, s32 param5, s32 param6)
 {
-    s16 chunkSize;
-    s32 *pField0;
-    s32 *pField1;
-    s32 *pField2;
-    s32 result;
-    s32 totalSize;
+    s32 r;
     s32 offset;
-    s32 remaining;
-    s32 clampedSize;
-    s32 srcAddr;
-    s32 dstAddr;
+    u32 chunk;
+    u32 totalSize = (u32)param6;
 
-    chunkSize = G_060BA57E;
-    pField0 = pDescriptor;
-    pField1 = &pDescriptor[1];
-    pField2 = &pDescriptor[2];
-    totalSize = param6;
-
-    if (*pField0 == 0) {
-        offset = 0;
-        result = FUN_06055fbc(param5, 0);
-        goto done;
+    if (pDescriptor[0] == 0) {
+        FUN_06055fbc(param5, 0, totalSize);
+        return 0;
     }
 
-    offset = *pField2;
-    if (offset != -1 && offset < chunkSize) {
-        offset = chunkSize;
+    offset = pDescriptor[2];
+    if (offset == -1 || offset >= 0x800) {
+        r = FUN_060b4c60(pDescriptor[0], 1, pDescriptor[1], 0x800);
+        if (r == 0x800) {
+            pDescriptor[2] = 0;
+        } else if (r < 0) {
+            return r;
+        } else {
+            return -1;
+        }
     }
 
-    result = FUN_060b4c60(*pField0, *pField1, chunkSize, 0);
-    if (result == chunkSize) {
-        *pField2 = 0;
-    } else if (result < 0) {
-        goto done;
+    offset = pDescriptor[2];
+    chunk = (u32)(0x800 - offset);
+    if (chunk >= totalSize) {
+        chunk = totalSize;
     }
 
-    remaining = *pField2;
-    clampedSize = chunkSize - remaining;
-    if ((s32)((u32)clampedSize) >= (u32)totalSize) {
-        clampedSize = totalSize;
+    FUN_06055f78(param5, pDescriptor[1] + offset, chunk);
+    pDescriptor[2] += (s32)chunk;
+    if (chunk >= totalSize) {
+        return 0;
     }
 
-    srcAddr = *pField1 + remaining;
-    dstAddr = srcAddr;
-    result = FUN_06055f78(dstAddr, param5);
-
-    dstAddr = dstAddr + clampedSize;
-    if ((s32)((u32)clampedSize) >= (u32)totalSize) {
-        goto done;
+    totalSize -= chunk;
+    r = FUN_060b4c60(pDescriptor[0], 1, pDescriptor[1], 0x800);
+    if (r == 0x800) {
+        FUN_06055f78(param5 + (s32)chunk, pDescriptor[1], totalSize);
+        pDescriptor[2] = (s32)totalSize;
+        return 0;
+    } else if (r < 0) {
+        return r;
+    } else {
+        return -1;
     }
-
-    remaining = totalSize - clampedSize;
-    result = FUN_060b4c60(*pField0, *pField1, chunkSize, 0);
-    if (result == chunkSize) {
-        dstAddr = totalSize;
-        result = FUN_06055f78(dstAddr, *pField1);
-        result = result + param5;
-        *pField2 = totalSize;
-    } else if (result < 0) {
-        result = -1;
-        goto done;
-    }
-
-done:
-    return result;
 }
 
 /* @func 0x060BA5B0 DECOMPILED */
 /* Reads one signed byte from handle `h` through FUN_060ba4dc(), stores the
  * returned byte count at *out and returns the sign-extended byte. */
-s32 FUN_060ba5b0(u32 h, u32 *out)
+s32 FUN_060ba5b0(s32 *h, u32 *out)
 {
     s8 val;
 
-    *out = (u32)FUN_060ba4dc((s32 *)h, (s32)&val, 1);
+    *out = (u32)FUN_060ba4dc(h, (s32)&val, 1);
     return val;
 }
 
 /* @func 0x060BA5CC DECOMPILED */
 /* Halfword variant of FUN_060ba5b0: width 2, result sign-extended with
  * `mov.w` from the stack local. */
-s32 FUN_060ba5cc(u32 h, u32 *out)
+s32 FUN_060ba5cc(s32 *h, u32 *out)
 {
     s16 val;
 
-    *out = (u32)FUN_060ba4dc((s32 *)h, (s32)&val, 2);
+    *out = (u32)FUN_060ba4dc(h, (s32)&val, 2);
     return val;
 }
 
@@ -132,23 +111,20 @@ s32 FUN_060ba5cc(u32 h, u32 *out)
  *                                          sign-extends, hence the signed
  *                                          return value)
  * The return code stores are `mov.l r0,@r14`, so `err` is a long pointer. */
-s32 FUN_060ba5ec(u32 a, u32 *err)
+s32 FUN_060ba5ec(s32 *a, u32 *err)
 {
-    u16 hi;
-    u16 lo;
-    s32 r;
+    s16 hi;
+    s16 lo;
 
-    r = FUN_060ba4dc((s32 *)a, (s32)&hi, 2);
-    *err = (u32)r;
-    if (r != 0)
+    *err = (u32)FUN_060ba4dc(a, (s32)&hi, 2);
+    if (*err != 0)
         return 0;
 
-    r = FUN_060ba4dc((s32 *)a, (s32)&lo, 2);
-    *err = (u32)r;
-    if (r != 0)
+    *err = (u32)FUN_060ba4dc(a, (s32)&lo, 2);
+    if (*err != 0)
         return 0;
 
-    return (s32)(s16)lo;
+    return lo;
 }
 
 /* @func 0x060BA630 DECOMPILED */
@@ -158,28 +134,30 @@ s32 FUN_060ba5ec(u32 a, u32 *err)
  * reloaded from sp+4 in the jsr delay slot).  Both calls use size 4
  * (`mov #4,r6`).  A non-null result of either call returns 0; only when the
  * second lookup also reports success is the word at sp+0 returned. */
-u32 FUN_060ba630(u32 a, u32 *out)
+u32 FUN_060ba630(s32 *a, u32 *out)
 {
-    u32 frame[3];
+    u32 hi;
+    u32 lo;
 
-    frame[1] = a;
-    *out = (u32)FUN_060ba4dc((s32 *)a, (s32)(frame + 2), 4);
+    *out = (u32)FUN_060ba4dc(a, (s32)&hi, 4);
     if (*out != 0)
         return 0;
-    *out = (u32)FUN_060ba4dc((s32 *)frame[1], (s32)frame, 4);
+
+    *out = (u32)FUN_060ba4dc(a, (s32)&lo, 4);
     if (*out != 0)
         return 0;
-    return frame[0];
+
+    return lo;
 }
 
 /* @func 0x060BA674 DECOMPILED */
 /* Word variant of FUN_060ba5b0: width 4, result reloaded with `mov.l` from
  * the stack local. */
-u32 FUN_060ba674(u32 h, u32 *out)
+u32 FUN_060ba674(s32 *h, u32 *out)
 {
     u32 val;
 
-    *out = (u32)FUN_060ba4dc((s32 *)h, (s32)&val, 4);
+    *out = (u32)FUN_060ba4dc(h, (s32)&val, 4);
     return val;
 }
 
@@ -208,31 +186,31 @@ u32 FUN_060ba674(u32 h, u32 *out)
  * The constants come from the inline half at 0x060BA742 (0x0800) and the
  * `mov #1,r5` before the call; ctx fields are word accesses at +0, +4, +8,
  * +12 and +16, hence the u32 array. */
-s32 FUN_060ba690(u32 *ctx, u32 *status)
+s32 FUN_060ba690(s32 *ctx, s32 *status)
 {
-    u32 c;
+    u8 c;
     s32 r;
 
-    c = (u32)FUN_060ba5b0((u32)ctx, status);
+    c = (u8)FUN_060ba5b0(ctx, (u32 *)status);
     if (*status != 0)
         return 0;
     if (c != 0)
-        return (s32)c;
+        return c;
     ctx[3] += 1;
     if (ctx[3] >= ctx[4])
-        return 0;
-    r = FUN_060b4c60((s32)ctx[0], (s32)ctx[1], 1, 0x800);
+        return c;
+    r = FUN_060b4c60(ctx[0], 1, ctx[1], 0x800);
     if (r == 0x800) {
         ctx[2] = 0;
-        c = (u32)FUN_060ba5b0((u32)ctx, status);
+        c = (u8)FUN_060ba5b0(ctx, (u32 *)status);
         if (*status != 0)
             return 0;
-        return (s32)c;
+        return c;
     }
-    if (r < 0)
-        *status = 0xFFFFFFFFu;
+    if (r > 0)
+        *status = -1;
     else
-        *status = (u32)r;
+        *status = r;
     return 0;
 }
 
@@ -247,7 +225,7 @@ s32 FUN_060ba690(u32 *ctx, u32 *status)
  *   +0x0B (u8) : interleave gap size
  *   +0x0C (u8[12]): normalized 8.3 filename
  *   +0x19 (u8) : XA file number (0 if no XA system-use area) */
-s32 FUN_060ba708(u32 *stream, u8 *rec)
+s32 FUN_060ba708(s32 *stream, u8 *rec)
 {
     s32 err;
     s32 pos;
@@ -266,7 +244,7 @@ s32 FUN_060ba708(u32 *stream, u8 *rec)
         return 0;
     }
 
-    rec[8] = (u8)FUN_060ba690(stream, (u32 *)&err);
+    rec[8] = (u8)FUN_060ba690(stream, &err);
     if (err != 0) {
         return err;
     }
@@ -275,57 +253,57 @@ s32 FUN_060ba708(u32 *stream, u8 *rec)
     }
 
     /* Skip extended attribute record length */
-    FUN_060ba5b0((u32)stream, (u32 *)&err);
+    FUN_060ba5b0(stream, (u32 *)&err);
     if (err != 0) {
         return err;
     }
 
     /* Location of extent (LBA + 150 = FAD) */
-    *(u32 *)(rec + 0) = FUN_060ba630((u32)stream, (u32 *)&err) + 150;
+    *(u32 *)(rec + 0) = FUN_060ba630(stream, (u32 *)&err) + 150;
     if (err != 0) {
         return err;
     }
 
     /* Data length */
-    *(u32 *)(rec + 4) = FUN_060ba630((u32)stream, (u32 *)&err);
+    *(u32 *)(rec + 4) = FUN_060ba630(stream, (u32 *)&err);
     if (err != 0) {
         return err;
     }
 
     /* Skip 7-byte recording date and time */
     for (i = 0; i < 7; i++) {
-        FUN_060ba5b0((u32)stream, (u32 *)&err);
+        FUN_060ba5b0(stream, (u32 *)&err);
         if (err != 0) {
             return err;
         }
     }
 
     /* File flags */
-    file_flags = (u8)FUN_060ba5b0((u32)stream, (u32 *)&err);
+    file_flags = (u8)FUN_060ba5b0(stream, (u32 *)&err);
     if (err != 0) {
         return err;
     }
 
     /* File unit size */
-    rec[10] = (u8)FUN_060ba5b0((u32)stream, (u32 *)&err);
+    rec[10] = (u8)FUN_060ba5b0(stream, (u32 *)&err);
     if (err != 0) {
         return err;
     }
 
     /* Interleave gap size */
-    rec[11] = (u8)FUN_060ba5b0((u32)stream, (u32 *)&err);
+    rec[11] = (u8)FUN_060ba5b0(stream, (u32 *)&err);
     if (err != 0) {
         return err;
     }
 
     /* Skip volume sequence number */
-    FUN_060ba5ec((u32)stream, (u32 *)&err);
+    FUN_060ba5ec(stream, (u32 *)&err);
     if (err != 0) {
         return err;
     }
 
     /* Length of file identifier */
-    ch = (s8)FUN_060ba5b0((u32)stream, (u32 *)&err);
+    ch = (s8)FUN_060ba5b0(stream, (u32 *)&err);
     if (err != 0) {
         return err;
     }
@@ -337,7 +315,7 @@ s32 FUN_060ba708(u32 *stream, u8 *rec)
     i = 0;
     limit = (flen > 8) ? 8 : flen;
     while (i < limit) {
-        ch = (s8)FUN_060ba5b0((u32)stream, (u32 *)&err);
+        ch = (s8)FUN_060ba5b0(stream, (u32 *)&err);
         if (err != 0) {
             return err;
         }
@@ -355,7 +333,7 @@ s32 FUN_060ba708(u32 *stream, u8 *rec)
     if (ch == ';') {
         /* Skip remaining version number bytes */
         while (i < flen) {
-            FUN_060ba5b0((u32)stream, (u32 *)&err);
+            FUN_060ba5b0(stream, (u32 *)&err);
             if (err != 0) {
                 return err;
             }
@@ -365,7 +343,7 @@ s32 FUN_060ba708(u32 *stream, u8 *rec)
         /* If '.' was not yet reached, scan forward until '.' */
         if (ch != '.') {
             while (i < flen) {
-                ch = (s8)FUN_060ba5b0((u32)stream, (u32 *)&err);
+                ch = (s8)FUN_060ba5b0(stream, (u32 *)&err);
                 if (err != 0) {
                     return err;
                 }
@@ -380,14 +358,14 @@ s32 FUN_060ba708(u32 *stream, u8 *rec)
 
         /* Copy extension characters up to ';' */
         while (i < flen) {
-            ch = (s8)FUN_060ba5b0((u32)stream, (u32 *)&err);
+            ch = (s8)FUN_060ba5b0(stream, (u32 *)&err);
             if (err != 0) {
                 return err;
             }
             i++;
             if (ch == ';') {
                 while (i < flen) {
-                    FUN_060ba5b0((u32)stream, (u32 *)&err);
+                    FUN_060ba5b0(stream, (u32 *)&err);
                     if (err != 0) {
                         return err;
                     }
@@ -407,7 +385,7 @@ s32 FUN_060ba708(u32 *stream, u8 *rec)
 
     /* Skip padding byte when file identifier length is even */
     if (((flen + 1) & 1) != 0) {
-        FUN_060ba5b0((u32)stream, (u32 *)&err);
+        FUN_060ba5b0(stream, (u32 *)&err);
         if (err != 0) {
             return err;
         }
@@ -426,28 +404,28 @@ s32 FUN_060ba708(u32 *stream, u8 *rec)
 
     /* Parse optional CD-ROM XA system use fields */
     if (pos < (s32)rec[8]) {
-        FUN_060ba674((u32)stream, (u32 *)&err);
+        FUN_060ba674(stream, (u32 *)&err);
         if (err != 0) {
             return err;
         }
-        rec[9] = (u8)((u8)FUN_060ba5b0((u32)stream, (u32 *)&err) & 0xF8);
+        rec[9] = (u8)((u8)FUN_060ba5b0(stream, (u32 *)&err) & 0xF8);
         if (err != 0) {
             return err;
         }
-        FUN_060ba5b0((u32)stream, (u32 *)&err);
+        FUN_060ba5b0(stream, (u32 *)&err);
         if (err != 0) {
             return err;
         }
-        FUN_060ba5cc((u32)stream, (u32 *)&err);
+        FUN_060ba5cc(stream, (u32 *)&err);
         if (err != 0) {
             return err;
         }
-        rec[25] = (u8)FUN_060ba5b0((u32)stream, (u32 *)&err);
+        rec[25] = (u8)FUN_060ba5b0(stream, (u32 *)&err);
         if (err != 0) {
             return err;
         }
         for (i = pos + 9; i < (s32)rec[8]; i++) {
-            FUN_060ba5b0((u32)stream, (u32 *)&err);
+            FUN_060ba5b0(stream, (u32 *)&err);
             if (err != 0) {
                 return err;
             }
@@ -480,13 +458,12 @@ void FUN_060baa2e(Rec060baa2e *dst, const Rec060baa2e *src)
  * index is the word at p+0x28 (loaded as *(p+0xC+0x1C)), stride 16 bytes.
  * The selected entry is called with (p+0xC, 0xFFFF, 0) and the jump is a tail
  * call - sp is restored in the `jmp @r0` delay slot. */
-void FUN_060baa6a(u32 p)
+void FUN_060baa6a(u8 *p)
 {
-    void (*handler)(u32, u32, u32);
+    u32 *inner = (u32 *)(p + 12);
+    u32 idx = inner[7];
 
-    handler = (void (*)(u32, u32, u32))
-        *(volatile u32 *)(0x060C5930 + (*(volatile u32 *)(p + 0x28) << 4));
-    handler(p + 0xC, 0x0000FFFF, 0);
+    TBL_060C5930[idx].fn0(inner, 0x0000FFFF, 0);
 }
 
 /* @func 0x060BAA84 DECOMPILED */
@@ -505,8 +482,6 @@ void FUN_060baa84(u32 obj)
 void FUN_060baaa4(u32 a0, u8 *a1)
 {
     u32 idx = *(u32 *)(a1 + 0x1C);
-    Handler_060baaa4 fn;
 
-    fn = (Handler_060baaa4)(*(void *const *)((const u8 *)TAB_060C5930 + idx * 16 + 8));
-    fn(a0, (u32 *)(a1 + 0x1C));
+    ((Handler_060baaa4)(*(void *const *)((const u8 *)TAB_060C5930 + idx * 16 + 8)))(a0, (u32 *)(a1 + 0x1C));
 }
