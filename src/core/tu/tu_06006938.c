@@ -93,6 +93,21 @@ s32 FUN_06006a02(StreamDesc *p)
     return p->avail;
 }
 
+/* Unlisted retail helper at ROM 0x06006A34 */
+void *FUN_06006a34(void)
+{
+    return (void *)0x0608F090;
+}
+
+/* Unlisted retail helper at ROM 0x06006A3A */
+s16 FUN_06006a3a(void)
+{
+    if (G_0608F090 == 0) {
+        return *(s16 *)0x0608F0A0;
+    }
+    return *(s16 *)0x0608F0A2;
+}
+
 /* ROM 0x06006A50 */
 // @func 0x06006A50 DECOMPILED
 void FUN_06006a50(void)
@@ -101,4 +116,40 @@ void FUN_06006a50(void)
         G_0608F090 = 0;
         CALL_060B47C2((void *)0x06085178);
     }
+}
+
+/* Unlisted retail helper at ROM 0x06006A90 */
+s32 FUN_06006a90(s8 *name, s32 flag)
+{
+    s8 *cur = (s8 *)0x0608F090;
+    s8 first = *cur;
+    s32 r;
+
+    if (first != 0 && first == *name) {
+        if (((s32 (*)(s8 *, s8 *))0x06056354)(cur, name) == 0) {
+            return 0;
+        }
+    }
+
+    FUN_06006a50();
+    *(s16 *)0x0608F0A2 = 0;
+    ((void (*)(s8 *, s8 *))0x06056368)(cur, name);
+
+    *(s32 *)0x06086984 = 1;
+    *(u32 *)0x0608698C = 0x06086990;
+    *(s32 *)0x06086988 = 0x5A0;
+
+    r = ((s32 (*)(s8 *))0x060B4814)(name);
+    if (flag == 0 && r < 0) {
+        return r;
+    }
+
+    r = ((s32 (*)(s32, void *))0x060B4724)(r, (void *)0x06086984);
+    if (flag == 0 && r < 0) {
+        return r;
+    }
+
+    *(s16 *)0x0608F0A2 = (s16)r;
+    ((void (*)(s32))0x06006C9C)(r);
+    return CALL_060B47C2((void *)0x06086984);
 }

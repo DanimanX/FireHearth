@@ -5,14 +5,14 @@
  */
 #include "sh2.h"
 
-extern void vdp2_enable_display(void);
-extern void vdp2_disable_display(void);
-extern void FUN_06005b24(void);
-extern void FUN_0600612c(void);
-extern void FUN_06006134(void);
-extern u32  FUN_0600613c(void);
-extern s32  FUN_06006144(void);
-extern u16  FUN_0600d17e(s32 arg);
+#define CALL_06004AF6 ((void (*)(void))0x06004AF6)
+#define CALL_06004B74 ((void (*)(void))0x06004B74)
+#define CALL_06005B24 ((void (*)(void))0x06005B24)
+#define CALL_0600612C ((void (*)(void))0x0600612C)
+#define CALL_06006134 ((void (*)(void))0x06006134)
+#define CALL_0600613C ((u32 (*)(void))0x0600613C)
+#define CALL_06006144 ((s32 (*)(void))0x06006144)
+#define CALL_0600D17E ((u16 (*)(s32))0x0600D17E)
 
 u32 FUN_0601dbae(u16 idx);
 
@@ -40,6 +40,8 @@ typedef struct {
     u8 pad[0xE8];
     s8 fE8;       /* +0xE8 */
 } ObjE8;
+
+s32 FUN_0601dc50(ObjE8 *p, s8 v);
 
 /* ROM 0x0601D930 */
 // @func 0x0601D930 DECOMPILED
@@ -71,7 +73,7 @@ s32 FUN_0601d930(TriggerObj *obj)
         return 0;
     }
 
-    bits = FUN_0600d17e((s32)idx);
+    bits = CALL_0600D17E((s32)idx);
     mode = G_060BFBCC;
 
     if (mode == 10 || mode == 29) {
@@ -184,6 +186,19 @@ s32 FUN_0601da8e(TriggerObj *obj)
     return 0;
 }
 
+/* Unlisted retail helper at ROM 0x0601DB4E */
+void FUN_0601db4e(void)
+{
+    CALL_06005B24();
+}
+
+/* Unlisted retail helper at ROM 0x0601DB54 */
+void FUN_0601db54(s16 a)
+{
+    ((void (*)(s16, void *))0x06041670)(a, *(void **)0x0609AC5C);
+    ((void (*)(void))0x060416C4)();
+}
+
 /* ROM 0x0601DB64 */
 // @func 0x0601DB64 DECOMPILED
 void FUN_0601db64(u16 idx)
@@ -205,6 +220,13 @@ u32 FUN_0601dbae(u16 idx)
     return (G_060BFC6A[idx >> 3] & (1 << (idx & 7))) != 0;
 }
 
+/* Unlisted retail helper at ROM 0x0601DBD6 */
+void FUN_0601dbd6(s32 a0, s32 a1, s32 a2, s32 a3, s8 a4, s8 a5)
+{
+    ((void (*)(s32, s32, s32, s32, s8, s8))0x0602DE40)(a0, a1, a2, a3, a4, a5);
+    ((void (*)(void))0x0602DE62)();
+}
+
 /* ROM 0x0601DBF4 */
 // @func 0x0601DBF4 MATCHING
 void FUN_0601dbf4(void)
@@ -215,10 +237,10 @@ void FUN_0601dbf4(void)
 // @func 0x0601DBF8 DECOMPILED
 void FUN_0601dbf8(void)
 {
-    vdp2_enable_display();
-    FUN_0600612c();
-    while (FUN_0600613c() != 1) {
-        FUN_06005b24();
+    CALL_06004AF6();
+    CALL_0600612C();
+    while (CALL_0600613C() != 1) {
+        CALL_06005B24();
     }
 }
 
@@ -226,11 +248,11 @@ void FUN_0601dbf8(void)
 // @func 0x0601DC26 DECOMPILED
 void FUN_0601dc26(void)
 {
-    FUN_06006134();
-    while (FUN_06006144() != 1) {
-        FUN_06005b24();
+    CALL_06006134();
+    while (CALL_06006144() != 1) {
+        CALL_06005B24();
     }
-    vdp2_disable_display();
+    CALL_06004B74();
 }
 
 /* ROM 0x0601DC50 */
@@ -248,4 +270,30 @@ s32 FUN_0601dc50(ObjE8 *p, s8 v)
 s32 FUN_0601dc5a(ObjE8 *base)
 {
     return (s32)base->fE8;
+}
+
+/* Unlisted retail helper at ROM 0x0601DC60 */
+s32 FUN_0601dc60(ObjE8 *p)
+{
+    return FUN_0601dc50(p, 0);
+}
+
+/* Unlisted retail helper at ROM 0x0601DCA0 */
+void FUN_0601dca0(s8 v)
+{
+    u8 **arr = (u8 **)0x060A4828;
+    u8 *p0 = arr[0];
+    u8 *p1 = arr[1];
+    u8 *p2 = arr[2];
+
+    p2[0x11D] = (u8)v;
+    p1[0x11D] = (u8)v;
+    p0[0x11D] = (u8)v;
+}
+
+/* Unlisted retail helper at ROM 0x0601DCB2 */
+void FUN_0601dcb2(void)
+{
+    ((void (*)(void))0x060164E8)();
+    ((void (*)(s32))0x0601B1F8)(0);
 }

@@ -192,10 +192,8 @@ void FUN_06030912(void)
 // @func 0x06030946 DECOMPILED
 void FUN_06030946(void)
 {
-    s16 v = G_060A48C4->f0;
-
-    if (v != G_060A48D2->f0) {
-        FUN_06030a0c(v);
+    if (G_060A48C4->f0 != G_060A48D2->f0) {
+        FUN_06030a0c(G_060A48C4->f0);
         G_060A48D2->f0 = G_060A48C4->f0;
     }
 

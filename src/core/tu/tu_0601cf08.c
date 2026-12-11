@@ -79,6 +79,13 @@ u32 FUN_0601cf8c(s16 delta)
     return G_060BFC68;
 }
 
+/* Unlisted retail helper at ROM 0x0601CFB6 */
+s32 FUN_0601cfb6(s8 a0, s32 a1)
+{
+    REC(a1)->f0 = a0;
+    return a0;
+}
+
 /* ROM 0x0601CFCC */
 // @func 0x0601CFCC DECOMPILED
 void FUN_0601cfcc(s32 a0)

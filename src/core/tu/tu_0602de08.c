@@ -48,6 +48,17 @@ void FUN_0602de0c(s32 index)
     FUN_0602e14c(G_0606C2A0[index]);
 }
 
+/* Unlisted TU-local function at 0x0602DE40 */
+void FUN_0602de40(s8 a, s8 b, s8 c, s8 d, s8 e, s8 f)
+{
+    G_060A1360 = a | -128;
+    G_060A1361 = b;
+    G_060A1362 = c;
+    G_060A1363 = d;
+    G_060A1364 = e;
+    G_060A1365 = f;
+}
+
 /* ROM 0x0602DE62 */
 // @func 0x0602DE62 DECOMPILED
 void FUN_0602de62(void)
