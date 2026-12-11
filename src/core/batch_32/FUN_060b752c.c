@@ -2,126 +2,57 @@
 // @func 0x060B752C DECOMPILED
 #include "sh2.h"
 
-#define G_060B75DE (*(u16 *)0x060B75DE)
-#define G_060B7692 (*(u16 *)0x060B7692)
-#define G_060B7694 (*(u32 *)0x060B7694)
-#define G_060B7698 (*(u32 *)0x060B7698)
-
-/* Applies bitwise set/clear/none operations from source_mask and dest_mask
-   onto individual bytes of a register struct pointed to by reg_ptr.
-   For each byte offset, if a bit is set in source_mask the corresponding
-   bit from value is OR'd in; if set in dest_mask the bit is AND'd with
-   the inverse (cleared); if neither, the byte is unchanged. */
-void FUN_060b752c(u32 source_mask, u32 dest_mask, u32 value, u8 *reg_ptr)
+/* Updates selected bytes of an 8-byte register array pointed to by reg_ptr.
+   For each bit/group in enable_mask (r5), if the corresponding bit in set_mask
+   (r4) is non-zero the byte is OR'd with or_val (r7); otherwise it is AND'd
+   with and_val (stack arg 5). */
+void FUN_060b752c(u32 set_mask, u32 enable_mask, u8 *reg_ptr, u8 or_val, u8 and_val)
 {
-    u8 value_low = (u8)(value & 0xFF);
-    u8 current_byte;
-    u8 result;
-
-    /* Byte offset 3: mask bits 0x0004 (source) / 0x0004 (dest) */
-    if ((source_mask & 0x0004) || (source_mask & 0x0002)) {
-        /* source_mask has bit 2 or bit 1 set -> OR path */
-        if ((dest_mask & 0x0004) || (dest_mask & 0x0002)) {
-            /* dest_mask also has bit 2 or bit 1 -> AND path */
-            current_byte = reg_ptr[3];
-            result = current_byte & value_low;
-        } else {
-            current_byte = reg_ptr[3];
-            result = current_byte | value_low;
-        }
-        reg_ptr[3] = result;
-    } else if ((dest_mask & 0x0004) || (dest_mask & 0x0002)) {
-        /* dest_mask has bit 2 or bit 1 -> AND path */
-        current_byte = reg_ptr[3];
-        result = current_byte & value_low;
-        reg_ptr[3] = result;
+    if ((enable_mask & 0x0004) || (enable_mask & 0x0002)) {
+        reg_ptr[1] = ((set_mask & 0x0004) || (set_mask & 0x0002))
+            ? (u8)(reg_ptr[1] | or_val)
+            : (u8)(reg_ptr[1] & and_val);
     }
 
-    /* Byte offset 0: mask bits 0x0008 (source) / 0x0008 (dest), with extended mask 0x8000 */
-    if ((source_mask & 0x0008) || ((source_mask & 0x8000) && (G_060B75DE & source_mask))) {
-        if ((dest_mask & 0x0008) || ((dest_mask & 0x8000) && (G_060B75DE & dest_mask))) {
-            current_byte = reg_ptr[0];
-            result = current_byte & value_low;
-        } else {
-            current_byte = reg_ptr[0];
-            result = current_byte | value_low;
-        }
-        reg_ptr[0] = result;
-    } else if ((dest_mask & 0x0008) || ((dest_mask & 0x8000) && (G_060B75DE & dest_mask))) {
-        current_byte = reg_ptr[0];
-        result = current_byte & value_low;
-        reg_ptr[0] = result;
+    if ((enable_mask & 0x0008) || (enable_mask & 0x0080)) {
+        reg_ptr[0] = ((set_mask & 0x0008) || (set_mask & 0x0080))
+            ? (u8)(reg_ptr[0] | or_val)
+            : (u8)(reg_ptr[0] & and_val);
     }
 
-    /* Byte offset 3: mask bits 0x0010 (source) / 0x0010 (dest) */
-    if ((source_mask & 0x0010) || (dest_mask & 0x0010)) {
-        if (dest_mask & 0x0010) {
-            current_byte = reg_ptr[3];
-            result = current_byte & value_low;
-        } else {
-            current_byte = reg_ptr[3];
-            result = current_byte | value_low;
-        }
-        reg_ptr[3] = result;
+    if (enable_mask & 0x0010) {
+        reg_ptr[3] = (set_mask & 0x0010)
+            ? (u8)(reg_ptr[3] | or_val)
+            : (u8)(reg_ptr[3] & and_val);
     }
 
-    /* Byte offset 2: mask bits 0x0020 (source) / 0x0020 (dest) */
-    if ((source_mask & 0x0020) || (dest_mask & 0x0020)) {
-        if (dest_mask & 0x0020) {
-            current_byte = reg_ptr[2];
-            result = current_byte & value_low;
-        } else {
-            current_byte = reg_ptr[2];
-            result = current_byte | value_low;
-        }
-        reg_ptr[2] = result;
+    if (enable_mask & 0x0020) {
+        reg_ptr[2] = (set_mask & 0x0020)
+            ? (u8)(reg_ptr[2] | or_val)
+            : (u8)(reg_ptr[2] & and_val);
     }
 
-    /* Byte offset 5: mask bits 0x0001 (source) / 0x0001 (dest) */
-    if ((source_mask & 0x0001) || (dest_mask & 0x0001)) {
-        if (dest_mask & 0x0001) {
-            current_byte = reg_ptr[5];
-            result = current_byte & value_low;
-        } else {
-            current_byte = reg_ptr[5];
-            result = current_byte | value_low;
-        }
-        reg_ptr[5] = result;
+    if (enable_mask & 0x0001) {
+        reg_ptr[5] = (set_mask & 0x0001)
+            ? (u8)(reg_ptr[5] | or_val)
+            : (u8)(reg_ptr[5] & and_val);
     }
 
-    /* Byte offset 4: mask bits from G_060B7692 (source) / G_060B7692 (dest) */
-    if ((source_mask & G_060B7692) || (dest_mask & G_060B7692)) {
-        if (dest_mask & G_060B7692) {
-            current_byte = reg_ptr[4];
-            result = current_byte & value_low;
-        } else {
-            current_byte = reg_ptr[4];
-            result = current_byte | value_low;
-        }
-        reg_ptr[4] = result;
+    if (enable_mask & 0x0100) {
+        reg_ptr[4] = (set_mask & 0x0100)
+            ? (u8)(reg_ptr[4] | or_val)
+            : (u8)(reg_ptr[4] & and_val);
     }
 
-    /* Byte offset 7: mask bits from G_060B7694 (0x00010000) (source) / G_060B7694 (dest) */
-    if ((source_mask & G_060B7694) || (dest_mask & G_060B7694)) {
-        if (dest_mask & G_060B7694) {
-            current_byte = reg_ptr[7];
-            result = current_byte & value_low;
-        } else {
-            current_byte = reg_ptr[7];
-            result = current_byte | value_low;
-        }
-        reg_ptr[7] = result;
+    if (enable_mask & 0x00010000) {
+        reg_ptr[7] = (set_mask & 0x00010000)
+            ? (u8)(reg_ptr[7] | or_val)
+            : (u8)(reg_ptr[7] & and_val);
     }
 
-    /* Byte offset 6: mask bits from G_060B7698 (0x00020000) (source) / G_060B7698 (dest) */
-    if ((source_mask & G_060B7698) || (dest_mask & G_060B7698)) {
-        if (dest_mask & G_060B7698) {
-            current_byte = reg_ptr[6];
-            result = current_byte & value_low;
-        } else {
-            current_byte = reg_ptr[6];
-            result = current_byte | value_low;
-        }
-        reg_ptr[6] = result;
+    if (enable_mask & 0x00020000) {
+        reg_ptr[6] = (set_mask & 0x00020000)
+            ? (u8)(reg_ptr[6] | or_val)
+            : (u8)(reg_ptr[6] & and_val);
     }
 }
