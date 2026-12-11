@@ -29,6 +29,6 @@ void FUN_06041a3c(u32 index)
         return;
 
     *(u8 *)handle = 2;
-    FUN_06040044(handle);
+    FUN_06040044(*(u32 *)(record + 20));
     FUN_06041572((u32)record);
 }

@@ -2,7 +2,7 @@
 // @func 0x06038114 DECOMPILED
 #include "sh2.h"
 
-#define G_060A4B34 (*(volatile u32 *)0x060A4B34) /* mode index */
+#define G_060A4B34 (*(u32 *)0x060A4B34) /* mode index */
 
 extern void FUN_060afb14(u32);
 extern void FUN_060afbd8(void);
@@ -14,6 +14,6 @@ extern void FUN_060afbd8(void);
 void FUN_06038114(void)
 {
     FUN_060afb14(0);
-    ((void (*)(void))*(volatile u32 *)(0x0607478C + (G_060A4B34 << 2)))();
+    ((void (**)(void))0x0607478C)[G_060A4B34]();
     FUN_060afbd8();
 }

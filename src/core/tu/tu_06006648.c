@@ -12,7 +12,7 @@
  *                                     extu.w instead of literal 0xFFFF mask)
  *   - mkr_realloc             (76B): DECOMPILED (87%; SHC 5.0r32 uses
  *                                     post-increment @r5+ in byte copy loop)
- *   - mkr_free            (128B): DECOMPILED (85%)
+ *   - mkr_free            (128B): DECOMPILED (91%)
  *   - FUN_06006786             (42B): DECOMPILED (CLOSE 100%; pool disp only)
  */
 #include "sh2.h"
@@ -121,11 +121,15 @@ void mkr_free(void *ap)
     arena = FUN_06006786((u32)ap);
     bp = (HeapHdr *)ap - 1;
 
-    for (p = G_06083F7C[arena]; !(bp > p && bp < p->next); p = p->next) {
+    p = G_06083F7C[arena];
+    goto check;
+    do {
         if (p >= p->next && (bp > p || bp < p->next)) {
             break;
         }
-    }
+        p = p->next;
+    check:;
+    } while (!(bp > p && bp < p->next));
 
     if (bp + bp->size == p->next) {
         bp->size += p->next->size;

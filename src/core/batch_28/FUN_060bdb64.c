@@ -17,12 +17,14 @@ extern void FUN_060b7c28(u32 a, u32 b);
 s32 FUN_060bdb64(void)
 {
     u32 state[2];
+    s32 res;
 
     FUN_060bdabc(state);
     if (state[0] == 4)
         return 1;
 
-    if (FUN_060bdace(0) == 0)
+    res = FUN_060bdace(0);
+    if (res == 0)
         return 2;
 
     FUN_060b7c28(G_060C47FC, G_060C4800);
