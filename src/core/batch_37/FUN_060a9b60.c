@@ -1,8 +1,8 @@
 /* ROM 0x060A9B60 */
 // @func 0x060A9B60 DECOMPILED
 #include "sh2.h"
-extern int  get_imask(void);
-extern void set_imask(int mask);
+extern int  _builtin_get_imask(void);
+extern void _builtin_set_imask(int mask);
 extern void FUN_06055f78(u32 dst, u32 src, u32 size);
 extern void FUN_060b5bc4(u32 *prm, u32 ch);
 extern void FUN_060b5c24(u32 ch);
@@ -16,8 +16,8 @@ void FUN_060a9b60(u32 dst, u32 src, u32 size)
     int saved_imask;
     u32 dma_prm[10];
 
-    saved_imask = get_imask();
-    set_imask(15);
+    saved_imask = _builtin_get_imask();
+    _builtin_set_imask(15);
 
     if ((dst >= 0x20200000UL && dst < 0x20300000UL) ||
         (dst >= 0x00200000UL && dst < 0x00300000UL) ||
@@ -35,8 +35,8 @@ void FUN_060a9b60(u32 dst, u32 src, u32 size)
         dma_prm[2] = size;
         dma_prm[3] = 256UL;
 
-        if ((dst >= 0x25A00000UL && dst < 0x25FE0000UL) ||
-            (dst >= 0x05A00000UL && dst < 0x05FE0000UL)) {
+        if (((dst >= 0x25A00000UL) & (dst < 0x25FE0000UL)) ||
+            ((dst >= 0x05A00000UL) & (dst < 0x05FE0000UL))) {
             dma_prm[4] = 1UL;
         } else {
             dma_prm[4] = 2UL;
@@ -54,5 +54,5 @@ void FUN_060a9b60(u32 dst, u32 src, u32 size)
 
     *(volatile u8 *)0x060C0C79 = 1;
 
-    set_imask(saved_imask);
+    _builtin_set_imask(saved_imask);
 }
