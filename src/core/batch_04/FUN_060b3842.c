@@ -7,7 +7,7 @@
  * into r6 -- FUN_06055fbc(dst, byte, count) stores r5 as a byte `count` times.
  * The `jmp @r3` is the return path; the `add #4,r15` delay slot only drops the
  * spill slot. */
-void FUN_060b3842(u32 dst, u32 count)
+void *FUN_060b3842(u32 dst, u32 count)
 {
-    ((void (*)(u32, u32, u32))0x06055fbc)(dst, 0, count);
+    return ((void *(*)(u32, u32, u32))0x06055fbc)(dst, 0, count);
 }
