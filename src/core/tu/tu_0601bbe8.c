@@ -58,6 +58,34 @@ void FUN_0601bbfe(u8 *o)
     }
 }
 
+typedef struct Obj_0601bf1c {
+    u8 pad00[4];                /* 0x00 .. 0x03 */
+    struct Obj_0601bf1c *next;  /* 0x04 */
+    u8 pad08[7];                /* 0x08 .. 0x0E */
+    s8 list_idx;                /* 0x0F */
+    u8 pad10[12];               /* 0x10 .. 0x1B */
+    s32 x;                      /* 0x1C */
+    s32 y;                      /* 0x20 */
+    u8 pad24[68];               /* 0x24 .. 0x5B */
+    s16 type;                   /* 0x5C */
+    u8 pad5e[2];                /* 0x5E .. 0x5F */
+    s8 layer;                   /* 0x60 */
+    u8 pad61;                   /* 0x61 */
+    s8 hit_id;                  /* 0x62 */
+    u8 pad63[5];                /* 0x63 .. 0x67 */
+    s16 *hit;                   /* 0x68 */
+    u8 pad6c[4];                /* 0x6C .. 0x6F */
+    u8 *other;                  /* 0x70 */
+    u8 pad74[12];               /* 0x74 .. 0x7F */
+    u16 flags_80;               /* 0x80 */
+    u16 flags_82;               /* 0x82 */
+    u8 pad84[40];               /* 0x84 .. 0xAB */
+    s16 off_x;                  /* 0xAC */
+    s16 off_y;                  /* 0xAE */
+    s32 scale_x;                /* 0xB0 */
+    s32 scale_y;                /* 0xB4 */
+} Obj_0601bf1c;
+
 static s32 check_box_overlap_0601bc68(u8 *obj, s16 *box, s8 dir);
 
 /* @func 0x0601BC18 DECOMPILED */
@@ -91,24 +119,20 @@ s32 FUN_0601bc18(u8 *obj)
 
 static s32 check_box_overlap_0601bc68(u8 *obj, s16 *box, s8 dir)
 {
-    s16 obj_x;
-    s16 obj_y;
-    s16 bx0;
-    s16 by0;
-    s16 bw;
-    s16 bh;
     s16 a_x1;
     s16 a_x2;
     s16 a_y1;
     s16 a_y2;
-    u8 *cur;
-
-    a_x1 = 0;
-    a_x2 = 0;
-    a_y1 = 0;
-    a_y2 = 0;
+    Obj_0601bf1c *cur;
 
     if (box != (s16 *)0) {
+        s16 obj_x;
+        s16 obj_y;
+        s16 bx0;
+        s16 by0;
+        s16 bw;
+        s16 bh;
+
         obj_x = (s16)((*(s32 *)(obj + 28) + 0x8000) >> 16);
         obj_y = (s16)((*(s32 *)(obj + 32) + 0x8000) >> 16);
 
@@ -131,7 +155,7 @@ static s32 check_box_overlap_0601bc68(u8 *obj, s16 *box, s8 dir)
     }
 
     *(u32 *)0x060A485C = 0;
-    cur = *(u8 **)(0x060A13A4 + 4);
+    cur = *(Obj_0601bf1c **)(0x060A13A4 + 4);
 
     for (;;) {
         s32 scale_x;
@@ -140,50 +164,50 @@ static s32 check_box_overlap_0601bc68(u8 *obj, s16 *box, s8 dir)
         s8 list_idx;
         s32 list_off;
 
-        cur = *(u8 **)(cur + 4);
-        list_idx = *(s8 *)(cur + 15);
+        cur = cur->next;
+        list_idx = cur->list_idx;
         list_off = (s32)(s8)(list_idx * 20);
-        if (cur == *(u8 **)(0x060A136C + list_off)) {
+        if (cur == *(Obj_0601bf1c **)(0x060A136C + list_off)) {
             break;
         }
 
-        if ((*(u16 *)(cur + 0x82) & 2) == 0) {
+        if ((cur->flags_82 & 2) == 0) {
             continue;
         }
-        if (*(s8 *)0x060A1450 != 0 && *(s8 *)(obj + 96) != *(s8 *)(cur + 96)) {
+        if (*(s8 *)0x060A1450 != 0 && *(s8 *)(obj + 96) != cur->layer) {
             continue;
         }
 
-        if ((*(u16 *)(cur + 0x80) & 0x40) != 0) {
-            scale_x = *(s32 *)(cur + 0xB0);
-            scale_y = *(s32 *)(cur + 0xB4);
+        if ((cur->flags_80 & 0x40) != 0) {
+            scale_x = cur->scale_x;
+            scale_y = cur->scale_y;
         } else {
             scale_x = 0;
             scale_y = 0;
         }
 
-        *(s8 *)(cur + 98) = -1;
+        cur->hit_id = -1;
 
         if (box == (s16 *)0) {
             continue;
         }
-        if (*(s16 *)(cur + 92) != 64) {
+        if (cur->type != 64) {
             continue;
         }
 
-        hit = *(s16 **)(cur + 104);
+        hit = cur->hit;
         while (hit != (s16 *)0 && hit[1] != 0) {
             s16 b_x1;
             s16 b_x2;
             s16 b_y1;
             s16 b_y2;
 
-            b_x1 = (s16)((*(s32 *)(cur + 28) + 0x8000) >> 16);
-            b_x1 = (s16)(b_x1 + FUN_0600b2ac(*(s16 *)(cur + 0xAC), hit[0], scale_x));
+            b_x1 = (s16)((cur->x + 0x8000) >> 16);
+            b_x1 = (s16)(b_x1 + FUN_0600b2ac(cur->off_x, hit[0], scale_x));
             b_x2 = (s16)(b_x1 + FUN_0600b302(hit[1], scale_x));
 
-            b_y1 = (s16)((*(s32 *)(cur + 32) + 0x8000) >> 16);
-            b_y1 = (s16)(b_y1 + FUN_0600b2ac(*(s16 *)(cur + 0xAE), hit[2], scale_y));
+            b_y1 = (s16)((cur->y + 0x8000) >> 16);
+            b_y1 = (s16)(b_y1 + FUN_0600b2ac(cur->off_y, hit[2], scale_y));
             b_y2 = (s16)(b_y1 + FUN_0600b302(hit[3], scale_y));
 
             if (b_x2 >= a_x1 && a_x2 >= b_x1 && b_y2 >= a_y1 && a_y2 >= b_y1) {
@@ -212,19 +236,32 @@ static s32 check_box_overlap_0601bc68(u8 *obj, s16 *box, s8 dir)
                 }
 
                 result = 0;
-                if (dir == 0 || dir == 1) {
+                switch (dir) {
+                case 0:
                     if (ov_x2 > 0 && ov_x1 > 0) {
                         result = 1;
                     }
-                } else if (dir == 2 || dir == 3) {
+                    break;
+                case 1:
+                    if (ov_x2 > 0 && ov_x1 > 0) {
+                        result = 1;
+                    }
+                    break;
+                case 2:
                     if (ov_y1 > 0 && ov_y2 > 0) {
                         result = 1;
                     }
+                    break;
+                case 3:
+                    if (ov_y1 > 0 && ov_y2 > 0) {
+                        result = 1;
+                    }
+                    break;
                 }
 
                 if (result != 0) {
-                    *(u8 **)0x060A485C = cur;
-                    *(s8 *)(cur + 98) = *(s8 *)(obj + 0xFB);
+                    *(Obj_0601bf1c **)0x060A485C = cur;
+                    cur->hit_id = *(s8 *)(obj + 0xFB);
                 }
                 return result;
             }
@@ -277,7 +314,7 @@ u32 FUN_0601bf1c(u8 *obj, s16 *box)
 
     flags = 0;
     {
-        u8 *cur = *(u8 **)(0x060A13A4u + 4);
+        Obj_0601bf1c *cur = *(Obj_0601bf1c **)(0x060A13A4u + 4);
 
         for (;;) {
             s32 scale_x;
@@ -286,46 +323,46 @@ u32 FUN_0601bf1c(u8 *obj, s16 *box)
             s8 list_idx;
             s32 list_off;
 
-            cur = *(u8 **)(cur + 4);
-            list_idx = *(s8 *)(cur + 15);
+            cur = cur->next;
+            list_idx = cur->list_idx;
             list_off = (s32)(s8)(list_idx * 20);
-            if (cur == *(u8 **)(0x060A136C + list_off)) {
+            if (cur == *(Obj_0601bf1c **)(0x060A136C + list_off)) {
                 break;
             }
 
-            if ((*(u16 *)(cur + 0x82) & 2) == 0) {
+            if ((cur->flags_82 & 2) == 0) {
                 continue;
             }
-            if (*(s8 *)0x060A1450 != 0 && *(s8 *)(obj + 96) != *(s8 *)(cur + 96)) {
+            if (*(s8 *)0x060A1450 != 0 && *(s8 *)(obj + 96) != cur->layer) {
                 continue;
             }
 
-            if ((*(u16 *)(cur + 0x80) & 0x40) != 0) {
-                scale_x = *(s32 *)(cur + 0xB0);
-                scale_y = *(s32 *)(cur + 0xB4);
+            if ((cur->flags_80 & 0x40) != 0) {
+                scale_x = cur->scale_x;
+                scale_y = cur->scale_y;
             } else {
                 scale_x = 0;
                 scale_y = 0;
             }
 
-            hit = *(s16 **)(cur + 104);
+            hit = cur->hit;
             while (hit != (s16 *)0 && hit[1] != 0) {
                 s16 b_x1;
                 s16 b_x2;
                 s16 b_y1;
                 s16 b_y2;
 
-                b_x1 = (s16)((*(s32 *)(cur + 28) + 0x8000) >> 16);
-                b_x1 = (s16)(b_x1 + FUN_0600b2ac(*(s16 *)(cur + 0xAC), hit[0], scale_x));
+                b_x1 = (s16)((cur->x + 0x8000) >> 16);
+                b_x1 = (s16)(b_x1 + FUN_0600b2ac(cur->off_x, hit[0], scale_x));
                 b_x2 = (s16)(b_x1 + FUN_0600b302(hit[1], scale_x));
 
-                b_y1 = (s16)((*(s32 *)(cur + 32) + 0x8000) >> 16);
-                b_y1 = (s16)(b_y1 + FUN_0600b2ac(*(s16 *)(cur + 0xAE), hit[2], scale_y));
+                b_y1 = (s16)((cur->y + 0x8000) >> 16);
+                b_y1 = (s16)(b_y1 + FUN_0600b2ac(cur->off_y, hit[2], scale_y));
                 b_y2 = (s16)(b_y1 + FUN_0600b302(hit[3], scale_y));
 
                 if (b_x2 >= a_x1 && a_x2 >= b_x1 && b_y2 >= a_y1 && a_y2 >= b_y1) {
-                    *(u8 **)(cur + 112) = obj;
-                    if (*(s16 *)(cur + 92) != 16) {
+                    cur->other = obj;
+                    if (cur->type != 16) {
                         flags |= (u32)FUN_0601c2b8(obj, obj_x, obj_y,
                                                    a_x1, a_y1, a_x2, a_y2,
                                                    b_x1, b_y1, b_x2, b_y2);
@@ -337,7 +374,7 @@ u32 FUN_0601bf1c(u8 *obj, s16 *box)
         }
     }
     {
-        u8 *cur = *(u8 **)(0x060A1390u + 4);
+        Obj_0601bf1c *cur = *(Obj_0601bf1c **)(0x060A1390u + 4);
 
         for (;;) {
             s32 scale_x;
@@ -346,46 +383,46 @@ u32 FUN_0601bf1c(u8 *obj, s16 *box)
             s8 list_idx;
             s32 list_off;
 
-            cur = *(u8 **)(cur + 4);
-            list_idx = *(s8 *)(cur + 15);
+            cur = cur->next;
+            list_idx = cur->list_idx;
             list_off = (s32)(s8)(list_idx * 20);
-            if (cur == *(u8 **)(0x060A136C + list_off)) {
+            if (cur == *(Obj_0601bf1c **)(0x060A136C + list_off)) {
                 break;
             }
 
-            if ((*(u16 *)(cur + 0x82) & 2) == 0) {
+            if ((cur->flags_82 & 2) == 0) {
                 continue;
             }
-            if (*(s8 *)0x060A1450 != 0 && *(s8 *)(obj + 96) != *(s8 *)(cur + 96)) {
+            if (*(s8 *)0x060A1450 != 0 && *(s8 *)(obj + 96) != cur->layer) {
                 continue;
             }
 
-            if ((*(u16 *)(cur + 0x80) & 0x40) != 0) {
-                scale_x = *(s32 *)(cur + 0xB0);
-                scale_y = *(s32 *)(cur + 0xB4);
+            if ((cur->flags_80 & 0x40) != 0) {
+                scale_x = cur->scale_x;
+                scale_y = cur->scale_y;
             } else {
                 scale_x = 0;
                 scale_y = 0;
             }
 
-            hit = *(s16 **)(cur + 104);
+            hit = cur->hit;
             while (hit != (s16 *)0 && hit[1] != 0) {
                 s16 b_x1;
                 s16 b_x2;
                 s16 b_y1;
                 s16 b_y2;
 
-                b_x1 = (s16)((*(s32 *)(cur + 28) + 0x8000) >> 16);
-                b_x1 = (s16)(b_x1 + FUN_0600b2ac(*(s16 *)(cur + 0xAC), hit[0], scale_x));
+                b_x1 = (s16)((cur->x + 0x8000) >> 16);
+                b_x1 = (s16)(b_x1 + FUN_0600b2ac(cur->off_x, hit[0], scale_x));
                 b_x2 = (s16)(b_x1 + FUN_0600b302(hit[1], scale_x));
 
-                b_y1 = (s16)((*(s32 *)(cur + 32) + 0x8000) >> 16);
-                b_y1 = (s16)(b_y1 + FUN_0600b2ac(*(s16 *)(cur + 0xAE), hit[2], scale_y));
+                b_y1 = (s16)((cur->y + 0x8000) >> 16);
+                b_y1 = (s16)(b_y1 + FUN_0600b2ac(cur->off_y, hit[2], scale_y));
                 b_y2 = (s16)(b_y1 + FUN_0600b302(hit[3], scale_y));
 
                 if (b_x2 >= a_x1 && a_x2 >= b_x1 && b_y2 >= a_y1 && a_y2 >= b_y1) {
-                    *(u8 **)(cur + 112) = obj;
-                    if (*(s16 *)(cur + 92) != 16) {
+                    cur->other = obj;
+                    if (cur->type != 16) {
                         flags |= (u32)FUN_0601c2b8(obj, obj_x, obj_y,
                                                    a_x1, a_y1, a_x2, a_y2,
                                                    b_x1, b_y1, b_x2, b_y2);
@@ -479,67 +516,67 @@ s32 FUN_0601c2b8(u8 *obj, s16 pos_x, s16 pos_y,
         return 0;
     case 1:
         if (dx_l <= dy_t) {
-            *(volatile s32 *)(obj + 28) = x_right;
+            *(s32 *)(obj + 28) = x_right;
         }
         if (dx_l >= dy_t) {
-            *(volatile s32 *)(obj + 32) = y_bottom;
+            *(s32 *)(obj + 32) = y_bottom;
         }
         break;
     case 2:
         if (dx_r <= dy_t) {
-            *(volatile s32 *)(obj + 28) = x_left;
+            *(s32 *)(obj + 28) = x_left;
         }
         if (dx_r >= dy_t) {
-            *(volatile s32 *)(obj + 32) = y_bottom;
+            *(s32 *)(obj + 32) = y_bottom;
         }
         break;
     case 3:
-        *(volatile s32 *)(obj + 32) = y_bottom;
+        *(s32 *)(obj + 32) = y_bottom;
         break;
     case 4:
         if (dx_l <= dy_b) {
-            *(volatile s32 *)(obj + 28) = x_right;
+            *(s32 *)(obj + 28) = x_right;
         }
         if (dx_l >= dy_b) {
-            *(volatile s32 *)(obj + 32) = y_top;
+            *(s32 *)(obj + 32) = y_top;
         }
         break;
     case 5:
-        *(volatile s32 *)(obj + 28) = x_right;
+        *(s32 *)(obj + 28) = x_right;
         break;
     case 6:
         break;
     case 7:
-        *(volatile s32 *)(obj + 28) = x_right;
-        *(volatile s32 *)(obj + 32) = y_bottom;
+        *(s32 *)(obj + 28) = x_right;
+        *(s32 *)(obj + 32) = y_bottom;
         break;
     case 8:
         if (dx_r <= dy_b) {
-            *(volatile s32 *)(obj + 28) = x_left;
+            *(s32 *)(obj + 28) = x_left;
         }
         if (dx_r >= dy_b) {
-            *(volatile s32 *)(obj + 32) = y_top;
+            *(s32 *)(obj + 32) = y_top;
         }
         break;
     case 9:
         break;
     case 10:
-        *(volatile s32 *)(obj + 28) = x_left;
+        *(s32 *)(obj + 28) = x_left;
         break;
     case 11:
-        *(volatile s32 *)(obj + 28) = x_left;
-        *(volatile s32 *)(obj + 32) = y_bottom;
+        *(s32 *)(obj + 28) = x_left;
+        *(s32 *)(obj + 32) = y_bottom;
         break;
     case 12:
-        *(volatile s32 *)(obj + 32) = y_top;
+        *(s32 *)(obj + 32) = y_top;
         break;
     case 13:
-        *(volatile s32 *)(obj + 28) = x_right;
-        *(volatile s32 *)(obj + 32) = y_top;
+        *(s32 *)(obj + 28) = x_right;
+        *(s32 *)(obj + 32) = y_top;
         break;
     case 14:
-        *(volatile s32 *)(obj + 28) = x_left;
-        *(volatile s32 *)(obj + 32) = y_top;
+        *(s32 *)(obj + 28) = x_left;
+        *(s32 *)(obj + 32) = y_top;
         break;
     default:
         break;
@@ -1016,14 +1053,24 @@ s32 FUN_0601c4ba(u32 obj, const s16 *box, s32 mode)
     }
 }
 
+typedef struct {
+    u8 f0 : 2;
+    u8 f1 : 5;
+    u8 pad0 : 1;
+    u8 f2 : 4;
+    u8 f3 : 3;
+    u8 pad1 : 1;
+    u8 f4 : 2;
+    u8 pad2 : 6;
+} StageEntry_0601cd1c;
+
 /* @func 0x0601CD1C DECOMPILED */
 void FUN_0601cd1c(void)
 {
     u8 *base;
-    u8 *dst;
     const u8 *src;
-    const u8 *stage_tbl;
-    const u8 *p;
+    const StageEntry_0601cd1c *stage_tbl;
+    const StageEntry_0601cd1c *p;
     u16 saved;
     s32 i;
 
@@ -1033,36 +1080,34 @@ void FUN_0601cd1c(void)
         base = (u8 *)0x060BFC4Au;
 
         for (i = 0; i < 3; i++) {
-            dst = base + (s32)(s8)(i * 10);
-            FUN_06055fbc((void *)dst, 0, 10);
+            FUN_06055fbc((void *)(base + (s8)(i * 10)), 0, 10);
 
             src = (const u8 *)(0x0605E066u + (s32)(s8)(i * 7));
-            dst[0] = src[0];
+            (base + (s8)(i * 10))[0] = src[0];
             FUN_0601d026((s8)src[1], i);
             FUN_0601d0b8((s8)src[2], i);
             FUN_0601d082((s8)src[3], i);
             FUN_0601d138((s8)src[4], i);
-            dst[6] = src[5];
-            dst[7] = src[6];
-            *(u8 *)(0x060A48FCu + i) = dst[0];
+            (base + (s8)(i * 10))[6] = src[5];
+            (base + (s8)(i * 10))[7] = src[6];
+            *(u8 *)(0x060A48FCu + i) = (base + (s8)(i * 10))[0];
         }
 
         if (G_060BFBB8 != 0u) {
-            stage_tbl = (const u8 *)(0x0605DD84u + (s16)(G_060BFBCC * 9));
+            stage_tbl = (const StageEntry_0601cd1c *)(0x0605DD84u + (s16)(G_060BFBCC * 9));
             for (i = 0; i < 3; i++) {
-                dst = base + (s32)(s8)(i * 10);
-                FUN_06055fbc((void *)dst, 0, 10);
+                FUN_06055fbc((void *)(base + (s8)(i * 10)), 0, 10);
 
-                p = stage_tbl + i * 3;
-                dst[0] = (u8)((p[0] >> 6) & 3u);
-                FUN_0601d026((s32)((p[0] >> 1) & 0x1Fu), i);
-                FUN_0601d0b8((s32)((p[0] >> 1) & 0x1Fu), i);
-                FUN_0601d082((s32)((p[1] >> 4) & 0x0Fu), i);
-                FUN_0601d138((s32)((p[1] >> 4) & 0x0Fu), i);
-                dst[5] = (u8)((p[1] >> 1) & 7u);
-                dst[6] = (u8)((p[2] >> 6) & 3u);
-                dst[7] = 0u;
-                *(u8 *)(0x060A48FCu + i) = dst[0];
+                p = stage_tbl + i;
+                (base + (s8)(i * 10))[0] = p->f0;
+                FUN_0601d026((s32)p->f1, i);
+                FUN_0601d0b8((s32)p->f1, i);
+                FUN_0601d082((s32)p->f2, i);
+                FUN_0601d138((s32)p->f2, i);
+                (base + (s8)(i * 10))[5] = p->f3;
+                (base + (s8)(i * 10))[6] = p->f4;
+                (base + (s8)(i * 10))[7] = 0u;
+                *(u8 *)(0x060A48FCu + i) = (base + (s8)(i * 10))[0];
             }
         }
 

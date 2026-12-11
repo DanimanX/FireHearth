@@ -48,7 +48,7 @@ s32 mkr_strncmp(const u8 *a, const u8 *b, u32 n)
 // @func 0x060563CC DECOMPILED
 /* Hand-written SHC runtime bit-field insert helper (custom ABI: r0=value,
  * r1=field desc, r2=dst pointer). */
-u32 FUN_060563cc(u32 value, u32 counts, volatile u32 *dst)
+u32 FUN_060563cc(u32 value, u32 counts, u32 *dst)
 {
     s32 a = (s32)(counts & 0xFFu);
     s32 b = (s32)((counts >> 8) & 0xFFu);
@@ -65,12 +65,24 @@ u32 FUN_060563cc(u32 value, u32 counts, volatile u32 *dst)
         field = (field << 1) + 1;
         mask <<= 1;
         cnt--;
+        if (cnt <= 0) {
+            break;
+        }
+        field = (field << 1) + 1;
+        mask <<= 1;
+        cnt--;
     } while (cnt > 0);
     r0 = value & field;
     field = r0;
     n = 32 - a - b;
     if (n != 0) {
         do {
+            mask = (mask << 1) + 1;
+            field <<= 1;
+            n--;
+            if (n <= 0) {
+                break;
+            }
             mask = (mask << 1) + 1;
             field <<= 1;
             n--;
@@ -90,28 +102,79 @@ s32 FUN_06056438(const u8 *a, const u8 *b)
     const u8 *pb = b;
     u32 wa;
     u32 wb;
+    s8 ca;
+    s8 cb;
 
     for (;;) {
         wa = *(const u32 *)pa;
         wb = *(const u32 *)pb;
+        pa += 4;
+        pb += 4;
         if (((wb - 0x01010101u) & ~wb & 0x80808080u) != 0) {
             break;
         }
         if (wa != wb) {
             return (s32)(wa - wb);
         }
+
+        wb = *(const u32 *)pb;
+        wa = *(const u32 *)pa;
         pa += 4;
         pb += 4;
-    }
+        if (((wb - 0x01010101u) & ~wb & 0x80808080u) != 0) {
+            break;
+        }
+        if (wa != wb) {
+            return (s32)(wa - wb);
+        }
 
-    for (;;) {
-        u8 ca = *pa++;
-        u8 cb = *pb++;
+        wb = *(const u32 *)pb;
+        wa = *(const u32 *)pa;
+        pa += 4;
+        pb += 4;
+        if (((wb - 0x01010101u) & ~wb & 0x80808080u) != 0) {
+            break;
+        }
+        if (wa != wb) {
+            return (s32)(wa - wb);
+        }
 
-        if (cb == 0 || ca != cb) {
-            return (s32)ca - (s32)cb;
+        wb = *(const u32 *)pb;
+        wa = *(const u32 *)pa;
+        pa += 4;
+        pb += 4;
+        if (((wb - 0x01010101u) & ~wb & 0x80808080u) != 0) {
+            break;
+        }
+        if (wa != wb) {
+            return (s32)(wa - wb);
         }
     }
+
+    pa -= 4;
+    pb -= 4;
+
+    cb = (s8)*pb++;
+    ca = (s8)*pa++;
+    if (cb == 0 || ca != cb) {
+        return (s32)ca - (s32)cb;
+    }
+
+    cb = (s8)*pb++;
+    ca = (s8)*pa++;
+    if (cb == 0 || ca != cb) {
+        return (s32)ca - (s32)cb;
+    }
+
+    cb = (s8)*pb++;
+    ca = (s8)*pa++;
+    if (cb == 0 || ca != cb) {
+        return (s32)ca - (s32)cb;
+    }
+
+    ca = (s8)*pa++;
+    cb = (s8)*pb++;
+    return (s32)ca - (s32)cb;
 }
 
 /* ROM 0x060564AC */
@@ -121,35 +184,37 @@ s32 FUN_06056438(const u8 *a, const u8 *b)
 u8 *mkr_strcpy(u8 *dst, u8 *src)
 {
     u8 *out;
-    u8 byte;
+    s8 byte;
 
     if ((((u32)dst | (u32)src) & 3u) != 0) {
         out = dst;
 
         for (;;) {
-            byte = *src++;
-            *out++ = byte;
+            byte = (s8)*src++;
+            out[0] = (u8)byte;
             if (byte == 0) {
                 break;
             }
 
-            byte = *src++;
-            *out++ = byte;
+            byte = (s8)*src++;
+            out[1] = (u8)byte;
             if (byte == 0) {
                 break;
             }
 
-            byte = *src++;
-            *out++ = byte;
+            byte = (s8)*src++;
+            out[2] = (u8)byte;
             if (byte == 0) {
                 break;
             }
 
-            byte = *src++;
-            *out++ = byte;
+            byte = (s8)*src++;
+            out[3] = (u8)byte;
             if (byte == 0) {
                 break;
             }
+
+            out += 4;
         }
 
         return dst;
