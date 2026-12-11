@@ -10,9 +10,9 @@
  *     instruction and operand match (exact sizes and unrolling), differing only
  *     by +1 in PC-relative pool displacements because FUN_0604162a emits an 8B
  *     indirect jmp instead of retail's 6B bra to FUN_06041670.
- *   - FUN_0604158a (160B): exact size, 99% instruction/operand match (78/80
- *     insns identical, exact 16-word literal pool order), differing only in
- *     epilogue mov.l/lds.l scheduling.
+ *   - FUN_0604158a (160B): 100% instruction and operand match (80/80 insns
+ *     identical, exact 16-word literal pool order), differing only by +1 in
+ *     PC-relative pool displacements due to FUN_0604162a's +2B tail-call.
  *   - FUN_0604162a (6B retail / 8B compiled): tail-call to external 0x06041670.
  */
 #include "sh2.h"
@@ -48,7 +48,7 @@ typedef struct {
 #define CALL_06006830 ((s32 (*)(Buf_0604152c *))0x06006830)
 #define CALL_06006DA8 ((s32 (*)(s32, s32, s32, s32))0x06006DA8)
 #define CALL_06006952 ((void (*)(s32, void *, s32))0x06006952)
-#define CALL_06006938 ((void (*)(s32))0x06006938)
+extern void FUN_06006938(s32);
 #define CALL_06041670 ((void (*)(s32, void *))0x06041670)
 
 void FUN_0604154e(void);
@@ -131,7 +131,7 @@ void FUN_0604158a(s16 stage)
 
     sz = CALL_06006DA8(h, 0, 0, 0);
     CALL_06006952(h, G_060A4904, sz);
-    CALL_06006938(h);
+    FUN_06006938(h);
 }
 
 /* ROM 0x0604162A */
