@@ -18,32 +18,34 @@ extern void vdp2_disable_display(void);
 /* Sound test menu loop: copies the 35-entry (70-byte) sound table from
  * 0x060A8B0E, logs entry/exit markers, writes "SOUND", and polls controller
  * input at 0x060A13D2 to play/stop tracks until exiting. */
+struct sound_entry {
+    s8 track;
+    s8 cmd;
+};
+
+struct sound_table {
+    struct sound_entry entries[35];
+};
+
 void FUN_06032dc4(void)
 {
-    s8 tbl[70];
-    s32 i;
-    u8 idx;
-    u16 pad;
-    s16 state;
-    s16 sel;
+    struct sound_table tbl;
+    s8 *str;
 
-    for (i = 0; i < 70; i++) {
-        tbl[i] = *(s8 *)(0x060A8B0E + (u32)i);
-    }
+    tbl = *(struct sound_table *)0x060A8B0E;
 
     *(s16 *)0x06074430 = 0x035A;
-    idx = *(u8 *)0x0607AF8C;
-    *(u8 *)0x0607AF8C = (u8)(idx + 1);
-    *(u32 *)(0x060A6CE8 + ((u32)idx << 2)) = 0x0002035A;
+    ((u32 *)0x060A6CE8)[(*(u8 *)0x0607AF8C)++] = 0x0002035A;
 
     FUN_060338a8();
 
-    *(s8 *)(0x060BFBCC + 10) = 83; /* 'S' */
-    *(s8 *)(0x060BFBCC + 11) = 79; /* 'O' */
-    *(s8 *)(0x060BFBCC + 12) = 85; /* 'U' */
-    *(s8 *)(0x060BFBCC + 13) = 78; /* 'N' */
-    *(s8 *)(0x060BFBCC + 14) = 68; /* 'D' */
-    *(s8 *)(0x060BFBCC + 15) = 0;
+    str = (s8 *)0x060BFBCC;
+    str[10] = 'S';
+    str[11] = 'O';
+    str[12] = 'U';
+    str[13] = 'N';
+    str[14] = 'D';
+    str[15] = 0;
 
     FUN_06006b20(0x060A8B08);
 
@@ -57,31 +59,30 @@ void FUN_06032dc4(void)
         FUN_060341b8();
         FUN_06034846();
 
-        pad = *(u16 *)0x060A13D2;
-        if ((pad & 64) != 0 || (pad & 32) != 0) {
-            state = *(s16 *)0x060A49EE;
-            if (state == 0) {
+        if ((*(u16 *)0x060A13D2 & 64) != 0 || (*(u16 *)0x060A13D2 & 32) != 0) {
+            switch (*(s16 *)0x060A49EE) {
+            case 0:
                 FUN_0602c818();
-                sel = *(s16 *)0x060A49EC;
-                FUN_0602bf8e((s32)tbl[(s32)sel * 2]);
-                sel = *(s16 *)0x060A49EC;
-                scsp_cmd_dispatch((s32)tbl[(s32)sel * 2 + 1], 0);
-            } else if (state == 1) {
-                sel = *(s16 *)0x060A49EC;
-                FUN_0602bf8e((s32)tbl[(s32)sel * 2]);
-                sel = *(s16 *)0x060A49EC;
-                scsp_cmd_dispatch((s32)tbl[(s32)sel * 2 + 1], 0);
+                FUN_0602bf8e((s32)tbl.entries[*(s16 *)0x060A49EC].track);
+                scsp_cmd_dispatch((s32)tbl.entries[*(s16 *)0x060A49EC].cmd, 0);
+                break;
+            case 1:
+                FUN_0602bf8e((s32)tbl.entries[*(s16 *)0x060A49EC].track);
+                scsp_cmd_dispatch((s32)tbl.entries[*(s16 *)0x060A49EC].cmd, 0);
                 *(s16 *)0x060A49EE = 0;
+                break;
             }
         }
 
         if ((*(u16 *)0x060A13D2 & 16) != 0) {
-            state = *(s16 *)0x060A49EE;
-            if (state == 0) {
+            switch (*(s16 *)0x060A49EE) {
+            case 0:
                 FUN_0602c818();
                 *(s16 *)0x060A49EE = 1;
-            } else if (state == 1) {
+                break;
+            case 1:
                 *(s16 *)0x060A49EE = 2;
+                break;
             }
         }
     } while (*(s16 *)0x060A49EE < 2);
@@ -89,7 +90,5 @@ void FUN_06032dc4(void)
     vdp2_disable_display();
 
     *(s16 *)0x06074430 = 0x0386;
-    idx = *(u8 *)0x0607AF8C;
-    *(u8 *)0x0607AF8C = (u8)(idx + 1);
-    *(u32 *)(0x060A6CE8 + ((u32)idx << 2)) = 0x00020386;
+    ((u32 *)0x060A6CE8)[(*(u8 *)0x0607AF8C)++] = 0x00020386;
 }
