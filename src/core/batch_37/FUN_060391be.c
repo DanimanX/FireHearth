@@ -7,19 +7,13 @@
  * 0x060A47DC. */
 void FUN_060391be(void)
 {
-    volatile s16 *out;
-    s16 param;
-    u32 state;
+    s16 *out;
+    s32 param;
 
-    out = (volatile s16 *)0x060A47DA;
-    param = *(volatile s16 *)0x060A173C;
-    state = (u32)(s32)(*(volatile s8 *)0x060A4931);
+    out = (s16 *)0x060A47DA;
+    param = *(s16 *)0x060A173C;
 
-    if (state >= 12) {
-        return;
-    }
-
-    switch (state) {
+    switch ((u32)(s32)(*(s8 *)0x060A4931)) {
     case 0:
         out[0] = 9;
         out[1] = 1;
