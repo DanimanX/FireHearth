@@ -21,19 +21,19 @@ extern void FUN_06004490(void);
 
 #define TRACE_LINE(n)                                                      \
     do {                                                                   \
-        *(u16 *)0x06074430 = (u16)(n);                                     \
-        ((u32 *)0x060A6CE8)[(*(u8 *)0x0607AF8C)++] = 0x00020000U | (u32)(n); \
+        *trace_tag = (u16)(n);                                             \
+        trace_buf[(*trace_idx)++] = 0x00020000U | (u32)(n);                \
     } while (0)
 
 void FUN_06032444(void)
 {
-    s16 *state;
-    s16 *scroll_a;
-    s16 *scroll_b;
-
-    state = (s16 *)0x060A49CE;
-    scroll_a = (s16 *)0x060A49D4;
-    scroll_b = (s16 *)0x060A49DA;
+    register u8 *trace_idx = (u8 *)0x0607AF8C;
+    register u32 *trace_buf = (u32 *)0x060A6CE8;
+    register u16 *trace_tag = (u16 *)0x06074430;
+    register s16 *state = (s16 *)0x060A49CE;
+    register s16 *scroll_a = (s16 *)0x060A49D4;
+    register s16 *scroll_b = (s16 *)0x060A49DA;
+    register s16 state_5 = 5;
 
     TRACE_LINE(621);
 
@@ -75,13 +75,13 @@ void FUN_06032444(void)
                 if (FUN_06031502((void *)0x060A8AF0) >= 1) {
                     *state = 2;
                 } else {
-                    *state = 5;
+                    *state = state_5;
                     FUN_060311ac(0);
                 }
                 TRACE_LINE(662);
             } else {
                 TRACE_LINE(664);
-                *state = 5;
+                *state = state_5;
                 FUN_060311ac(0);
                 TRACE_LINE(667);
             }
@@ -124,7 +124,7 @@ void FUN_06032444(void)
         case 4:
             TRACE_LINE(703);
             if (*scroll_a <= -192) {
-                *state = 5;
+                *state = state_5;
                 FUN_0602c84c(0, 1, 0);
             } else {
                 *scroll_a -= 16;

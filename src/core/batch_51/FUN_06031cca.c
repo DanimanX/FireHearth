@@ -21,22 +21,27 @@ extern void FUN_060aeb48(void);
 
 #define TRACE_06031CCA(line) \
     do { \
-        u8 _idx; \
-        *(volatile u16 *)0x06074430 = (u16)(line); \
-        _idx = *(volatile u8 *)0x0607AF8C; \
-        *(volatile u8 *)0x0607AF8C = (u8)(_idx + 1); \
-        ((volatile u32 *)0x060A6CE8)[_idx] = 0x00020000UL | (u32)(u16)(line); \
+        *trace_line = (u16)(line); \
+        trace_log[(*trace_idx)++] = 0x00020000UL | (u32)(u16)(line); \
     } while (0)
 
 void FUN_06031cca(void)
 {
+    register u8 *trace_idx = (u8 *)0x0607AF8C;
+    register u16 *trace_line = (u16 *)0x06074430;
+    register u32 *trace_log = (u32 *)0x060A6CE8;
+    register s16 *state = (s16 *)0x060A49CA;
+    register s32 zero;
+    register void (*fn_disable)(void) = vdp2_disable_display;
+    register void (*fn_aeb48)(void) = FUN_060aeb48;
     s32 counter;
 
-    counter = 0;
+    zero = 0;
+    counter = zero;
     TRACE_06031CCA(0x01F1);
 
     for (;;) {
-        switch (*(volatile s16 *)0x060A49CA) {
+        switch (*state) {
         case 0:
             TRACE_06031CCA(0x01F5);
             TRACE_06031CCA(0x01F6);
@@ -47,8 +52,8 @@ void FUN_06031cca(void)
             TRACE_06031CCA(0x01FB);
             TRACE_06031CCA(0x01FC);
             TRACE_06031CCA(0x01FD);
-            FUN_060aeb48();
-            *(volatile s16 *)0x060A49CA = 1;
+            fn_aeb48();
+            *state = 1;
             TRACE_06031CCA(0x0200);
             break;
 
@@ -58,43 +63,21 @@ void FUN_06031cca(void)
             TRACE_06031CCA(0x0205);
             TRACE_06031CCA(0x0206);
             TRACE_06031CCA(0x0207);
-            FUN_060aeb48();
+            fn_aeb48();
             TRACE_06031CCA(0x0209);
-            *(volatile s16 *)0x060A49CA = 2;
+            *state = 2;
             break;
 
         case 2:
             TRACE_06031CCA(0x020D);
             FUN_060348b4();
             TRACE_06031CCA(0x020F);
-            FUN_06034b80(*(volatile s16 *)0x060A49C4);
+            FUN_06034b80(*(s16 *)0x060A49C4);
             TRACE_06031CCA(0x0211);
             FUN_06033e14(counter);
             TRACE_06031CCA(0x0213);
             counter++;
             break;
-
-        case 3:
-            TRACE_06031CCA(0x0231);
-            TRACE_06031CCA(0x0232);
-            TRACE_06031CCA(0x0233);
-            TRACE_06031CCA(0x0234);
-            TRACE_06031CCA(0x0235);
-            FUN_06032f80();
-            TRACE_06031CCA(0x0237);
-            FUN_0602e14c((void *)0x060A8AFC);
-            TRACE_06031CCA(0x0239);
-            TRACE_06031CCA(0x023A);
-            TRACE_06031CCA(0x023B);
-            TRACE_06031CCA(0x023C);
-            TRACE_06031CCA(0x023D);
-            FUN_060332c0();
-            TRACE_06031CCA(0x023F);
-            TRACE_06031CCA(0x0240);
-            TRACE_06031CCA(0x0241);
-            TRACE_06031CCA(0x0242);
-            TRACE_06031CCA(0x0243);
-            return;
 
         case 4:
             TRACE_06031CCA(0x0217);
@@ -122,9 +105,31 @@ void FUN_06031cca(void)
             TRACE_06031CCA(0x022D);
             return;
 
+        case 3:
+            TRACE_06031CCA(0x0231);
+            TRACE_06031CCA(0x0232);
+            TRACE_06031CCA(0x0233);
+            TRACE_06031CCA(0x0234);
+            TRACE_06031CCA(0x0235);
+            FUN_06032f80();
+            TRACE_06031CCA(0x0237);
+            FUN_0602e14c((void *)0x060A8AFC);
+            TRACE_06031CCA(0x0239);
+            TRACE_06031CCA(0x023A);
+            TRACE_06031CCA(0x023B);
+            TRACE_06031CCA(0x023C);
+            TRACE_06031CCA(0x023D);
+            FUN_060332c0();
+            TRACE_06031CCA(0x023F);
+            TRACE_06031CCA(0x0240);
+            TRACE_06031CCA(0x0241);
+            TRACE_06031CCA(0x0242);
+            TRACE_06031CCA(0x0243);
+            return;
+
         case 5:
             TRACE_06031CCA(0x0247);
-            vdp2_disable_display();
+            fn_disable();
             TRACE_06031CCA(0x0249);
             FUN_06032dc4();
             TRACE_06031CCA(0x024B);
@@ -132,12 +137,12 @@ void FUN_06031cca(void)
             TRACE_06031CCA(0x024D);
             FUN_06006b20((void *)0x060A8AD0);
             TRACE_06031CCA(0x024F);
-            *(volatile s16 *)0x060A49CA = 0;
+            *state = (s16)zero;
             break;
 
         case 6:
             TRACE_06031CCA(0x0253);
-            vdp2_disable_display();
+            fn_disable();
             TRACE_06031CCA(0x0255);
             FUN_06032c74();
             TRACE_06031CCA(0x0257);
@@ -145,7 +150,7 @@ void FUN_06031cca(void)
             TRACE_06031CCA(0x0259);
             FUN_06006b20((void *)0x060A8AD0);
             TRACE_06031CCA(0x025B);
-            *(volatile s16 *)0x060A49CA = 0;
+            *state = (s16)zero;
             break;
 
         default:
