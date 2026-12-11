@@ -1,22 +1,44 @@
-/* ROM 0x060B34BE */
-// @func 0x060B34BE DECOMPILED
+/* Translation unit tu_060b3450 (0x060B3450..0x060B37A8) */
 #include "sh2.h"
+
+extern u32 get_sr(void);      /* SH-2: stc sr,r0 */
+extern void set_sr(u32 v);    /* SH-2: ldc r4,sr */
+extern u8 FUN_060b391e(void);
+extern u32 FUN_060b38d4(u32);
 
 #define G_060B3500 (*(u16 *)0x060B3500)
 #define G_060B35E6 (*(u16 *)0x060B35E6)
 #define G_060B35E8 (*(u32 *)0x060B35E8)
 #define G_060B35EC (*(u32 *)0x060B35EC)
 
-/* SH-2 status register helpers: get_sr() executes `stc sr,r0` and
- * set_sr(v) executes `ldc r4,sr`. */
-extern u32 get_sr(void);
-extern void set_sr(u32 v);
-extern u32 FUN_060b391e(void);
-extern u32 FUN_060b38d4(u32);
+/* @func 0x060B3450 DECOMPILED */
+u32 FUN_060b3450(u32 arg)
+{
+    u32 imask, sr;
 
-/* Reads a 10-byte source struct, packs fields into a 10-byte output buffer
-   at HIGH_WORK_RAM+2, and writes a BIOS constant word at offset 7.
-   Returns 0 on success, 1 if the allocation check fails. */
+    sr = get_sr();
+    imask = (sr >> 4) & 15;
+    sr = get_sr();
+    sr = (sr & 0xFF0F) | 0xF0;
+    set_sr(sr);
+
+    if ((u8)FUN_060b391e() == 0) {
+        sr = get_sr();
+        sr = (sr & 0xFF0F) | (imask << 4);
+        set_sr(sr);
+        return 1;
+    }
+
+    *(u8 *)(*(u32 *)0x060C46C0 + 2) = (u8)arg;
+    *(u16 *)(*(u32 *)0x060C46C0) = 0x8600;
+
+    sr = get_sr();
+    sr = (sr & 0xFF0F) | (imask << 4);
+    set_sr(sr);
+    return 0;
+}
+
+/* @func 0x060B34BE DECOMPILED */
 u32 FUN_060b34be(u8 *source)
 {
     u32 saved_sr;
@@ -33,7 +55,7 @@ u32 FUN_060b34be(u8 *source)
 
     set_sr(saved_sr);
 
-    alloc_result = FUN_060b391e();
+    alloc_result = (u32)FUN_060b391e();
 
     if ((alloc_result & 0xFF) != 0) {
         temp = (cache_index & 0xF) << 4;
