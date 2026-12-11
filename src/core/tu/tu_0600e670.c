@@ -2,9 +2,22 @@
 #include "sh2.h"
 
 extern void FUN_060af91c(u16 v);
-extern u32  FUN_060091a2(u32 id);
-extern u32  FUN_06009166(void);
-extern void FUN_06009198(u32 ent);
+typedef struct {
+    s16 id;         /* +0x00 */
+    u8  pad02[6];
+    u32 data_ptr;   /* +0x08 */
+    s16 start_char; /* +0x0C */
+    s16 spr_num;    /* +0x0E */
+    u8  pad10;
+    s8  pal_count;  /* +0x11 */
+    s8  pal_num;    /* +0x12 */
+    s8  f13;        /* +0x13 */
+    u32 pal_slots;  /* +0x14 */
+} Ent_0600e740;
+
+extern Ent_0600e740 *FUN_060091a2(u32 id);
+extern Ent_0600e740 *FUN_06009166(void);
+extern void          FUN_06009198(Ent_0600e740 *ent);
 extern void FUN_06055f78(void *dst, u32 src, u32 len);
 extern u32  FUN_06006648(u32 size);
 extern void FUN_06042e00(const char *fmt, ...);
@@ -16,7 +29,7 @@ extern void FUN_060af756(s16 char_no, s32 a1, s32 mode, s16 w, s16 h, u32 data);
 void FUN_0600e698(void);
 void FUN_0600e6c0(void);
 void FUN_0600e700(s32 idx);
-u32  FUN_0600e740(u32 *stream);
+Ent_0600e740 *FUN_0600e740(u32 *stream);
 
 #define G_TBL_AB80   ((u16 *)0x0609AB80)
 #define G_COUNTER_32 (*(u16 *)0x060A1432)
@@ -75,14 +88,14 @@ void FUN_0600e700(s32 idx)
 
 /* ROM 0x0600E740 */
 // @func 0x0600E740 DECOMPILED
-u32 FUN_0600e740(u32 *stream)
+Ent_0600e740 *FUN_0600e740(u32 *stream)
 {
-    u8 file_hdr[32];
+    u32 file_hdr[8];
     s16 pal_info[2];
     u16 pal_buf[256];
-    u8 spr_hdr[8];
+    s16 spr_hdr[4];
     u32 id;
-    u32 ent;
+    Ent_0600e740 *ent;
     s32 is_new;
     s32 pal_num;
     s32 spr_num;
@@ -106,26 +119,26 @@ u32 FUN_0600e740(u32 *stream)
     if (is_new != 0) {
         ent = FUN_06009166();
         FUN_06009198(ent);
-        *(s16 *)(ent + 0) = (s16)id;
+        ent->id = (s16)id;
     }
 
     FUN_06055f78(file_hdr, *stream, 32);
     *stream += 32;
     if (is_new != 0) {
-        *(u32 *)(ent + 8) = *stream;
+        ent->data_ptr = *stream;
     }
 
-    *stream += *(u32 *)(file_hdr + 4);
+    *stream += file_hdr[1];
     pal_num = *(s32 *)(*stream);
     *stream += 4 + ((u32)pal_num << 2);
     if (is_new != 0) {
         ptr = FUN_06006648((u32)pal_num << 3);
-        *(u32 *)(ent + 20) = ptr;
+        ent->pal_slots = ptr;
         if (ptr == 0) {
             FUN_06042e00((const char *)0x060A7750);
             FUN_06042e04();
         }
-        *(s8 *)(ent + 18) = (s8)pal_num;
+        ent->pal_num = (s8)pal_num;
     }
 
     pal_idx = 0;
@@ -140,22 +153,22 @@ u32 FUN_0600e740(u32 *stream)
         }
 
         if (is_new != 0) {
-            FUN_06009372(*(u32 *)(ent + 20) + ((u32)pal_idx << 3),
+            FUN_06009372(ent->pal_slots + ((u32)pal_idx << 3),
                          pal_info[0], pal_info[1], pal_buf);
-            *(s8 *)(ent + 19) = 0;
+            ent->f13 = 0;
         }
         pal_idx++;
     }
 
     if (is_new != 0) {
-        *(s8 *)(ent + 17) = (s8)pal_idx;
+        ent->pal_count = (s8)pal_idx;
     }
 
     spr_num = *(s32 *)(*stream);
     *stream += 4 + ((u32)spr_num << 2);
     if (is_new != 0) {
-        *(s16 *)(ent + 12) = *(s16 *)0x060A1432;
-        *(s16 *)(ent + 14) = (s16)spr_num;
+        ent->start_char = *(s16 *)0x060A1432;
+        ent->spr_num = (s16)spr_num;
     }
 
     if ((s32)*(u16 *)0x060A1432 >= 3584) {
@@ -173,17 +186,17 @@ u32 FUN_0600e740(u32 *stream)
         }
         char_no = *(s16 *)0x060A1432;
         *(s16 *)0x0609AB86 = char_no;
-        *(u32 *)0x0609AB88 = *(u32 *)0x060C3BE0 + (u32)(u16)char_no * 10;
+        *(u32 *)0x0609AB88 = *(u32 *)0x060C3BE0 + (u32)*(u16 *)0x0609AB86 * 10;
 
         vram_off = (u16)FUN_060afa2c(char_no);
         *(u32 *)0x0609AB8C = 0x25C00000 + ((u32)vram_off << 3);
         *(u32 *)0x0609AB90 = *(u32 *)(spr_hdr + 0);
-        *(u32 *)0x0609AB94 = *(u32 *)(spr_hdr + 4);
+        *(u32 *)0x0609AB94 = *(u32 *)(spr_hdr + 2);
 
         FUN_060af756(char_no, 0, ((s32)pal_info[0] << 4) & 0x03F0,
-                     *(s16 *)(spr_hdr + 4), *(s16 *)(spr_hdr + 6), *stream);
+                     spr_hdr[2], spr_hdr[3], *stream);
 
-        pix_bytes = ((s32)*(s16 *)(spr_hdr + 4) * (s32)*(s16 *)(spr_hdr + 6)) / 2;
+        pix_bytes = ((s32)spr_hdr[2] * (s32)spr_hdr[3]) / 2;
         *stream += (u32)pix_bytes;
         *(s16 *)0x060A1432 = (s16)(*(s16 *)0x060A1432 + 1);
     }

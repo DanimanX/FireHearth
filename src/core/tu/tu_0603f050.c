@@ -69,18 +69,18 @@ void FUN_0603f0ba(void)
 // @func 0x0603F0E2 DECOMPILED
 void FUN_0603f0e2(s16 a, s16 b)
 {
-    s16 rem;
     s32 n;
     s32 i;
-    u32 sum;
+    u32 sum = 0;
 
-    rem = a % 2;
-    if (rem != 0)
-        n = b + rem + 2;
-    else
-        n = b + rem;
+    {
+        volatile s16 rem = a % 2;
+        s16 r = rem;
+        n = b + r;
+        if (r != 0)
+            n += 2;
+    }
 
-    sum = 0;
     for (i = 0; i < n; i++)
         sum += G_002C3220[i];
 

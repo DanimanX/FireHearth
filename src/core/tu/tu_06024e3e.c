@@ -8,29 +8,39 @@ extern void FUN_0600b006(u8 *obj, u32 value);
 
 #define G_0609AC44 (*(u32 *)0x0609AC44)
 
+typedef struct {
+    u8 pad[108];
+    u16 flags;
+} Sub_06024e3e;
+
+typedef struct {
+    u8 pad[20];
+    Sub_06024e3e sub;
+} Obj_06024e3e;
+
 /* @func 0x06024E3E DECOMPILED */
-void FUN_06024e3e(u8 *obj)
+void FUN_06024e3e(Obj_06024e3e *obj)
 {
     G_0609AC44 = (u32)obj;
 
-    FUN_0601dc50(obj, 0);
-    FUN_0602345a(obj + 20);
+    FUN_0601dc50((u8 *)obj, 0);
+    FUN_0602345a((u8 *)&obj->sub);
 
-    *(vu16 *)(obj + 20 + 108) |= 1;
-    *(vu16 *)(obj + 20 + 108) |= 4;
+    obj->sub.flags |= 1;
+    obj->sub.flags |= 4;
 
-    FUN_0600affc(obj + 20, 0x0605EC44u);
-    FUN_0600b006(obj + 20, 0x060A78E0u);
+    FUN_0600affc((u8 *)&obj->sub, 0x0605EC44u);
+    FUN_0600b006((u8 *)&obj->sub, 0x060A78E0u);
 }
 
 /* @func 0x06024E86 DECOMPILED */
-void FUN_06024e86(u8 *obj)
+void FUN_06024e86(Obj_06024e3e *obj)
 {
-    FUN_0600b006(obj + 0x14, 0x060A78F0u);
+    FUN_0600b006((u8 *)&obj->sub, 0x060A78F0u);
 }
 
 /* @func 0x06024E94 DECOMPILED */
-void FUN_06024e94(u8 *obj)
+void FUN_06024e94(Obj_06024e3e *obj)
 {
-    FUN_0600b006(obj + 0x14, 0x060A78E0u);
+    FUN_0600b006((u8 *)&obj->sub, 0x060A78E0u);
 }

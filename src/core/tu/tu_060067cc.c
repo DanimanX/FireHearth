@@ -77,11 +77,13 @@ s32 FUN_06006810(const char *name, void *buf)
 FileSlot *FUN_06006830(const char *filename)
 {
     FileSlot *slot;
+    FileSlot *end;
     s32 idx;
 
     slot = (FileSlot *)0x06083F88;
+    end = slot + 4;
     idx = 0;
-    while (slot < (FileSlot *)0x06083F88 + 4) {
+    while (slot < end) {
         if (slot->handle == 0) {
             break;
         }
@@ -89,7 +91,7 @@ FileSlot *FUN_06006830(const char *filename)
         idx++;
     }
 
-    if (slot >= (FileSlot *)0x06083F88 + 4) {
+    if (slot >= end) {
         CALL_06042E00((const char *)0x060A7258, filename);
         CALL_06042E00((const char *)0x060A7268);
         CALL_06042E04();
