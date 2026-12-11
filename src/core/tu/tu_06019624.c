@@ -21,52 +21,100 @@ void FUN_06019624(u32 source_index)
     dst = (u16 *)CALL_06007BA2((u32)((s8 *)0x0605A6E6)[(s8)(source_index * 6)] << 4);
 
     for (i = 16; i != 0; i -= 4) {
-        u16 c, r, g, b, r_out, g_out, b_out;
+        u16 c, r, g, b;
+        u16 r1, g1, b1, r2, g2, b2, r3, g3, b3;
+        u16 r_out, g_out, b_out;
 
         c = *src++;
         r = c & 0x1F;
         g = (c >> 5) & 0x1F;
         b = (c >> 10) & 0x1F;
-        r_out = (r >> 1) + (r >> 2) + (r >> 3);
-        g_out = (g >> 1) + (g >> 2) + (g >> 3);
-        b_out = (b >> 1) + (b >> 2) + (b >> 3);
+        r1 = r >> 1; g1 = g >> 1; b1 = b >> 1;
+        r2 = r >> 2; g2 = g >> 2; b2 = b >> 2;
+        r3 = r >> 3; g3 = g >> 3; b3 = b >> 3;
+        r_out = r1 + r2 + r3;
+        g_out = g1 + g2 + g3;
+        b_out = b1 + b2 + b3;
         *dst++ = (u16)(((u16)b_out << 10) | ((u16)g_out << 5) | r_out);
 
         c = *src++;
         r = c & 0x1F;
         g = (c >> 5) & 0x1F;
         b = (c >> 10) & 0x1F;
-        r_out = (r >> 1) + (r >> 2) + (r >> 3);
-        g_out = (g >> 1) + (g >> 2) + (g >> 3);
-        b_out = (b >> 1) + (b >> 2) + (b >> 3);
+        r1 = r >> 1; g1 = g >> 1; b1 = b >> 1;
+        r2 = r >> 2; g2 = g >> 2; b2 = b >> 2;
+        r3 = r >> 3; g3 = g >> 3; b3 = b >> 3;
+        r_out = r1 + r2 + r3;
+        g_out = g1 + g2 + g3;
+        b_out = b1 + b2 + b3;
         *dst++ = (u16)(((u16)b_out << 10) | ((u16)g_out << 5) | r_out);
 
         c = *src++;
         r = c & 0x1F;
         g = (c >> 5) & 0x1F;
         b = (c >> 10) & 0x1F;
-        r_out = (r >> 1) + (r >> 2) + (r >> 3);
-        g_out = (g >> 1) + (g >> 2) + (g >> 3);
-        b_out = (b >> 1) + (b >> 2) + (b >> 3);
+        r1 = r >> 1; g1 = g >> 1; b1 = b >> 1;
+        r2 = r >> 2; g2 = g >> 2; b2 = b >> 2;
+        r3 = r >> 3; g3 = g >> 3; b3 = b >> 3;
+        r_out = r1 + r2 + r3;
+        g_out = g1 + g2 + g3;
+        b_out = b1 + b2 + b3;
         *dst++ = (u16)(((u16)b_out << 10) | ((u16)g_out << 5) | r_out);
 
         c = *src++;
         r = c & 0x1F;
         g = (c >> 5) & 0x1F;
         b = (c >> 10) & 0x1F;
-        r_out = (r >> 1) + (r >> 2) + (r >> 3);
-        g_out = (g >> 1) + (g >> 2) + (g >> 3);
-        b_out = (b >> 1) + (b >> 2) + (b >> 3);
+        r1 = r >> 1; g1 = g >> 1; b1 = b >> 1;
+        r2 = r >> 2; g2 = g >> 2; b2 = b >> 2;
+        r3 = r >> 3; g3 = g >> 3; b3 = b >> 3;
+        r_out = r1 + r2 + r3;
+        g_out = g1 + g2 + g3;
+        b_out = b1 + b2 + b3;
         *dst++ = (u16)(((u16)b_out << 10) | ((u16)g_out << 5) | r_out);
     }
 }
 
+typedef struct {
+    s32 f00;
+    s32 f04;
+    s32 f08;
+    s32 f0c;
+    s32 f10;
+    s32 f14;
+    s32 f18;
+    s32 f1c;
+    s32 f20;
+} RegionA_060198d4;
+
+typedef struct {
+    s32 f00;
+    s32 f04;
+    s32 f08;
+    s32 f0c;
+    s32 f10;
+    s32 f14;
+    s32 f18;
+    s32 f1c;
+} RegionB_060198d4;
+
+typedef struct {
+    s8  f00;
+    s8  f01;
+    u8  f02;
+    u8  f03;
+    s32 f04;
+    s32 f08;
+    s32 f0c;
+    s32 f10;
+} DevTable_060198d4;
+
 /* @func 0x060198D4 DECOMPILED */
 void FUN_060198d4(void)
 {
-    s32 *region_a_base;
-    s32 *region_b_base;
-    u8 *device_table;
+    RegionA_060198d4 *region_a_base;
+    RegionB_060198d4 *region_b_base;
+    DevTable_060198d4 *device_table;
     s32 a_start;
     s32 b_end;
     s32 a_diff;
@@ -80,20 +128,20 @@ void FUN_060198d4(void)
     s8 is_valid;
     s32 abs_val;
 
-    region_a_base = (s32 *)G_060A481C;
-    region_b_base = (s32 *)G_060A1458;
-    device_table = (u8 *)G_060A4840;
+    region_a_base = (RegionA_060198d4 *)G_060A481C;
+    region_b_base = (RegionB_060198d4 *)G_060A1458;
+    device_table = (DevTable_060198d4 *)G_060A4840;
 
-    is_valid = ((s8 *)device_table)[1];
+    is_valid = device_table->f01;
     if (is_valid != 0) {
-        a_start = *(s32 *)(device_table + 4);
-        b_end = *(s32 *)(device_table + 8);
+        a_start = device_table->f04;
+        b_end = device_table->f08;
     } else {
-        a_start = region_a_base[7];
-        b_end = region_a_base[8];
+        a_start = region_a_base->f1c;
+        b_end = region_a_base->f20;
     }
 
-    a_diff = a_start - region_b_base[0];
+    a_diff = a_start - region_b_base->f00;
     out_a = 0;
     clamped_a = (s32)0xFF600000 + a_diff;
 
@@ -103,95 +151,110 @@ void FUN_060198d4(void)
         } else {
             tmp = (s32)0x00A00000 - a_diff;
         }
-        if (tmp <= *(s32 *)(device_table + 12) || *(s32 *)(device_table + 12) == 0) {
-            device_table[2] = 1;
+        if (tmp <= device_table->f0c || device_table->f0c == 0) {
+            device_table->f02 = 1;
         }
     }
 
     screen_val = (s16)((u32)((s32)0x00008000 + a_diff) >> 16);
-    if (screen_val != 160) {
+    if (screen_val > 160) {
         out_a = clamped_a;
     }
-    if (((s8 *)device_table)[1] != 0 && out_a == 0) {
-        device_table[2] = 1;
+    if (screen_val < 160) {
+        out_a = clamped_a;
+    }
+    if (device_table->f01 != 0 && out_a == 0) {
+        device_table->f02 = 1;
     }
 
     out_b = 0;
-    b_diff = b_end - region_b_base[1];
+    b_diff = b_end - region_b_base->f04;
     clamped_b = (s32)0xFF880000 + b_diff;
 
-    if (((s8 *)device_table)[1] != 0) {
+    if (device_table->f01 != 0) {
         if (clamped_b >= 0) {
             tmp = clamped_b;
         } else {
             tmp = (s32)0x00780000 - b_diff;
         }
-        if (tmp <= *(s32 *)(device_table + 16) || *(s32 *)(device_table + 16) == 0) {
-            device_table[3] = 1;
+        if (tmp <= device_table->f10 || device_table->f10 == 0) {
+            device_table->f03 = 1;
         }
     }
 
     screen_val = (s16)((u32)((s32)0x00008000 + b_diff) >> 16);
-    if (screen_val != 120) {
+    if (screen_val > 120) {
         out_b = clamped_b;
     }
-    if (((s8 *)device_table)[1] != 0 && out_b == 0) {
-        device_table[3] = 1;
+    if (screen_val < 120) {
+        out_b = clamped_b;
+    }
+    if (device_table->f01 != 0 && out_b == 0) {
+        device_table->f03 = 1;
     }
 
-    if (((s8 *)device_table)[0] == 0) {
-        region_b_base[2] = out_a;
-        region_b_base[3] = out_b;
+    if (device_table->f00 == 0) {
+        region_b_base->f08 = out_a;
+        region_b_base->f0c = out_b;
     } else {
         abs_val = (out_a >= 0) ? out_a : -out_a;
-        if (abs_val < *(s32 *)(device_table + 12)) {
-            s32 val = (out_a > 0) ? *(s32 *)(device_table + 12) : -(*(s32 *)(device_table + 12));
+        if (abs_val < device_table->f0c) {
+            s32 val = (out_a > 0) ? device_table->f0c : -device_table->f0c;
             s32 sum;
-            region_b_base[2] = val;
-            sum = region_b_base[0] + val;
-            if (sum <= region_b_base[4] || sum >= region_b_base[6]) {
-                device_table[2] = 1;
+            region_b_base->f08 = val;
+            sum = region_b_base->f00 + val;
+            if (sum <= region_b_base->f10 || sum >= region_b_base->f18) {
+                device_table->f02 = 1;
             }
         } else {
-            region_b_base[2] = out_a;
+            region_b_base->f08 = out_a;
         }
 
         abs_val = (out_b >= 0) ? out_b : -out_b;
-        if (abs_val < *(s32 *)(device_table + 16)) {
-            s32 val = (out_b > 0) ? *(s32 *)(device_table + 16) : -(*(s32 *)(device_table + 16));
+        if (abs_val < device_table->f10) {
+            s32 val = (out_b > 0) ? device_table->f10 : -device_table->f10;
             s32 sum;
-            region_b_base[3] = val;
-            sum = region_b_base[1] + val;
-            if (sum <= region_b_base[5] || sum >= region_b_base[7]) {
-                device_table[3] = 1;
+            region_b_base->f0c = val;
+            sum = region_b_base->f04 + val;
+            if (sum <= region_b_base->f14 || sum >= region_b_base->f1c) {
+                device_table->f03 = 1;
             }
         } else {
-            region_b_base[3] = out_b;
+            region_b_base->f0c = out_b;
         }
     }
 }
+
+typedef struct {
+    u8  pad0[0x14];
+    u8  f14[8];
+    u32 f1c;
+    u32 f20;
+    u8  pad1[0x3C];
+    s8  f60;
+} Actor_06019a5a;
 
 /* @func 0x06019A5A DECOMPILED */
 s32 FUN_06019a5a(void)
 {
-    u32 rec = G_060A481C;
-    u32 r = CALL_0602BA1E(*(u32 *)(rec + 0x1C),
-                         *(u32 *)(rec + 0x20),
-                         (s32)*(s8 *)(rec + 0x60));
+    Actor_06019a5a *rec = *(Actor_06019a5a **)0x060A481C;
+    u32 r = CALL_0602BA1E(rec->f1c, rec->f20, (s32)rec->f60);
 
-    if ((r & 0x00010000u) == 0)
-        return -1;
-    return (s32)((r >> 16) >> 8) & 0x0F;
+    if (r & 0x00010000u)
+        return (s32)(r >> 24) & 0x0F;
+    return -1;
 }
 
 /* @func 0x06019A8C DECOMPILED */
-u32 FUN_06019a8c(void)
+void FUN_06019a8c(void)
 {
-    return CALL_0600B07C((u32)((*(u8 **)0x060A481C) + 0x14), 1, 0, 0, 0x0605A6F6);
+    ((void (*)(void *, s32, s32, s32, void *))0x0600B07C)(
+        (*(Actor_06019a5a **)0x060A481C)->f14, 1, 0, 0, (void *)0x0605A6F6);
 }
 
 /* @func 0x06019AAA DECOMPILED */
-u32 FUN_06019aaa(void)
+void FUN_06019aaa(void)
 {
-    return CALL_0600B07C((u32)((*(u8 **)0x060A481C) + 0x14), 1, 0, 0, 0);
+    ((void (*)(void *, s32, s32, s32, void *))0x0600B07C)(
+        (*(Actor_06019a5a **)0x060A481C)->f14, 1, 0, 0, (void *)0);
 }
