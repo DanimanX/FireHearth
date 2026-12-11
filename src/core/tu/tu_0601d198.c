@@ -64,34 +64,36 @@ void FUN_0601d198(s32 n)
 // @func 0x0601D1C6 DECOMPILED
 void FUN_0601d1c6(s32 i)
 {
-    G_060A4828[i]->f89 = ((s8 *)0x060BFC4C)[(s8)(i * 10)];
+    G_060A4828[i]->f89 = ((SlotRecord *)((s8 *)G_060BFC4A + (s8)(i * 10)))->f2;
 }
 
 /* ROM 0x0601D1E4 */
 // @func 0x0601D1E4 DECOMPILED
 s32 FUN_0601d1e4(s32 index, s32 dir)
 {
+    s32 i = index;
+
     if (FUN_0601d252() != 0)
         return -1;
 
     if (dir > 0) {
         for (;;) {
-            index++;
-            if (index >= 3)
-                index = 0;
-            if (((SlotRecord *)((s8 *)G_060BFC4A + (s8)(index * 10)))->f8 == 0)
+            i++;
+            if (i >= 3)
+                i = 0;
+            if (((SlotRecord *)((s8 *)G_060BFC4A + (s8)(i * 10)))->f8 == 0)
                 break;
         }
     } else {
         for (;;) {
-            index--;
-            if (index < 0)
-                index = 2;
-            if (((SlotRecord *)((s8 *)G_060BFC4A + (s8)(index * 10)))->f8 == 0)
+            i--;
+            if (i < 0)
+                i = 2;
+            if (((SlotRecord *)((s8 *)G_060BFC4A + (s8)(i * 10)))->f8 == 0)
                 break;
         }
     }
-    return index;
+    return i;
 }
 
 /* ROM 0x0601D252 */

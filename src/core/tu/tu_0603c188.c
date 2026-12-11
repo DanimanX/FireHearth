@@ -19,7 +19,7 @@
 
 #define G_060A4CF4 (*(s16 *)0x060A4CF4)
 #define G_060A4CF6 (*(s16 *)0x060A4CF6)
-#define G_060A4D08 (*(volatile s16 *)0x060A4D08)
+#define G_060A4D08 (*(s16 *)0x060A4D08)
 #define G_060A4D54 (*(s16 *)0x060A4D54)
 #define G_060A4D56 (*(volatile s16 *)0x060A4D56)
 #define G_060A4D5A (*(volatile s16 *)0x060A4D5A)
