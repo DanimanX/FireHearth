@@ -2,83 +2,71 @@
 // @func 0x0603D2EC DECOMPILED
 #include "sh2.h"
 
-#define G_060A4D5E (*(u16 *)0x060A4D5E)
-#define G_060A4D60 (*(u16 *)0x060A4D60)
-#define G_060BFC49 (*(u8 *)0x060BFC49)
+#define G_060A4D5E (*(volatile s16 *)0x060A4D5E)
+#define G_060A4D60 (*(volatile s16 *)0x060A4D60)
+#define G_060BFC49 (*(s8 *)0x060BFC49)
 #define G_060A4D0D (*(u8 *)0x060A4D0D)
-#define G_060A4D02 (*(u16 *)0x060A4D02)
+#define G_060A4D02 (*(s16 *)0x060A4D02)
 
-extern void FUN_0603bdbc(u16 dest_x, u16 dest_y, u16 src_x, u16 src_y, u16 width, u16 height);
-extern void FUN_0603bdf4(u16 dest_x, u16 dest_y, u16 src_x, u16 src_y, u16 width, u16 height);
+extern void FUN_0603bdbc(s16 x, s16 y, s16 id);
+extern void FUN_0603bdf4(s16 x1, s16 x2, s16 y1, s16 y2, s16 id);
 
 void FUN_0603d2ec(void)
 {
-    u16 base_y = G_060A4D60;
-    u16 base_x = G_060A4D5E;
-    u16 const_0x8000 = 0x8000;
-    u16 const_0x1801 = 0x1801;
-    u16 const_0x1800 = 0x1800;
-    u16 const_0x1001 = 0x1001;
-    u16 const_0xC000 = 0xC000;
-    u16 const_0xFFFF = 0xFFFF;
-    u16 val_15 = 15;
-    u16 val_14 = 14;
-    u16 val_11;
-    u16 val_12;
-    u16 val_9;
-    u8 flag_byte;
+    s16 base_id = 14;
 
-    FUN_0603bdbc(base_x, base_y, 0, 0, 13, 0);
-    FUN_0603bdbc(base_x + 56, base_y, 0, 0, 27, 0);
-    FUN_0603bdf4(base_x + const_0x8000, base_y + const_0x1801, base_x + val_15, base_y + val_15, 16, 0);
-    FUN_0603bdbc(base_x + const_0x1800, base_y, 0, 0, 16, 0);
-    FUN_0603bdbc(base_x + 16, base_y + 16, 0, 0, 17, 0);
-    FUN_0603bdf4(base_x + 18, base_y + 32, base_x + val_15, base_y + 79, 0, 0);
-    FUN_0603bdbc(base_x + 80, base_y, 0, 0, 19, 0);
-    FUN_0603bdbc(base_x + 96, base_y + 16, 0, 0, 20, 0);
-    FUN_0603bdf4(base_x + 32, base_y + 96, base_x + const_0x8000, base_y + 103, 21, 0);
-    FUN_0603bdf4(base_x + 32, base_y + 32, base_x + const_0x1800, base_y + 87, 22, 0);
-    FUN_0603bdbc(base_x + 88, base_y, 0, 0, 23, 0);
-    FUN_0603bdbc(base_x + 96, base_y, 0, 0, 24, 0);
-    FUN_0603bdf4(base_x + 16, base_y + 16, base_x + const_0x1800, base_y + 95, 25, 0);
-    FUN_0603bdbc(base_x + 24, base_y + 24, 0, 0, 59, 0);
+    FUN_0603bdbc(G_060A4D5E, G_060A4D60, 13);
+    FUN_0603bdbc(G_060A4D5E + 56, G_060A4D60, 27);
+    FUN_0603bdf4(G_060A4D5E + 128, G_060A4D5E + 279, G_060A4D60, G_060A4D60 + 15, 15);
+    FUN_0603bdbc(G_060A4D5E + 280, G_060A4D60, 16);
+    FUN_0603bdbc(G_060A4D5E, G_060A4D60 + 16, 17);
+    FUN_0603bdf4(G_060A4D5E, G_060A4D5E + 15, G_060A4D60 + 32, G_060A4D60 + 79, 18);
+    FUN_0603bdbc(G_060A4D5E, G_060A4D60 + 80, 19);
+    FUN_0603bdbc(G_060A4D5E + 16, G_060A4D60 + 96, 20);
+    FUN_0603bdf4(G_060A4D5E + 32, G_060A4D5E + 271, G_060A4D60 + 96, G_060A4D60 + 103, 21);
+    FUN_0603bdf4(G_060A4D5E + 280, G_060A4D5E + 287, G_060A4D60 + 32, G_060A4D60 + 87, 22);
+    FUN_0603bdbc(G_060A4D5E + 280, G_060A4D60 + 88, 23);
+    FUN_0603bdbc(G_060A4D5E + 272, G_060A4D60 + 96, 24);
+    FUN_0603bdf4(G_060A4D5E + 16, G_060A4D5E + 279, G_060A4D60 + 16, G_060A4D60 + 95, 25);
+    FUN_0603bdbc(G_060A4D5E + 24, G_060A4D60 + 24, base_id + 45);
 
-    val_11 = const_0x1001;
-    val_12 = const_0xC000;
-    val_9 = const_0xFFFF;
-
-    flag_byte = G_060BFC49;
-    if (flag_byte == 0) {
-        FUN_0603bdbc(base_x + 24, base_y, 0, 0, 33, 0);
-        FUN_0603bdbc(base_x + val_9, base_y + 24, 0, 0, 29, 0);
-        FUN_0603bdbc(base_x + 24, base_y, 0, 0, 30, 0);
-    } else if (flag_byte == 10) {
-        FUN_0603bdbc(base_x + 24, base_y, 0, 0, 28, 0);
-        FUN_0603bdbc(base_x + val_9, base_y + 24, 0, 0, 29, 0);
-        FUN_0603bdbc(base_x + 24, base_y, 0, 0, 35, 0);
-    } else {
-        FUN_0603bdbc(base_x + 24, base_y, 0, 0, 28, 0);
-        FUN_0603bdbc(base_x + val_9, base_y + 24, 0, 0, 34, 0);
-        FUN_0603bdbc(base_x + 24, base_y, 0, 0, 30, 0);
+    switch (G_060BFC49) {
+    case 0:
+        FUN_0603bdbc(G_060A4D5E + 144, G_060A4D60 + 24, 33);
+        FUN_0603bdbc(G_060A4D5E + 192, G_060A4D60 + 24, 29);
+        FUN_0603bdbc(G_060A4D5E + 240, G_060A4D60 + 24, 30);
+        break;
+    case 10:
+        FUN_0603bdbc(G_060A4D5E + 144, G_060A4D60 + 24, 28);
+        FUN_0603bdbc(G_060A4D5E + 192, G_060A4D60 + 24, 29);
+        FUN_0603bdbc(G_060A4D5E + 240, G_060A4D60 + 24, 35);
+        break;
+    default:
+        FUN_0603bdbc(G_060A4D5E + 144, G_060A4D60 + 24, 28);
+        FUN_0603bdbc(G_060A4D5E + 192, G_060A4D60 + 24, 34);
+        FUN_0603bdbc(G_060A4D5E + 240, G_060A4D60 + 24, 30);
+        break;
     }
 
-    FUN_0603bdbc(base_x + 48, base_y + 46, 0, 0, val_14 + 45, 0);
-    FUN_0603bdbc(base_x + 48, base_y + 48, 0, 0, val_14 + 47, 0);
+    FUN_0603bdbc(G_060A4D5E + 24, G_060A4D60 + 48, base_id + 46);
+    FUN_0603bdbc(G_060A4D5E + 120, G_060A4D60 + 48, base_id + 47);
 
-    flag_byte = G_060A4D0D;
-    if (flag_byte == 0) {
-        FUN_0603bdbc(base_x + val_12, base_y + 48, 0, 0, 36, 0);
-        FUN_0603bdbc(base_x + val_11, base_y + 48, 0, 0, 30, 0);
-    } else if (flag_byte == 1) {
-        FUN_0603bdbc(base_x + val_12, base_y + 48, 0, 0, 31, 0);
-        FUN_0603bdbc(base_x + val_11, base_y + 48, 0, 0, 37, 0);
-    } else {
-        FUN_0603bdbc(base_x + val_11, base_y + 48, 0, 0, 30, 0);
+    switch (G_060A4D0D) {
+    case 0:
+        FUN_0603bdbc(G_060A4D5E + 144, G_060A4D60 + 48, 36);
+        FUN_0603bdbc(G_060A4D5E + 240, G_060A4D60 + 48, 32);
+        break;
+    case 1:
+        FUN_0603bdbc(G_060A4D5E + 144, G_060A4D60 + 48, 31);
+        FUN_0603bdbc(G_060A4D5E + 240, G_060A4D60 + 48, 37);
+        break;
     }
 
-    FUN_0603bdbc(base_x + 24, base_y + 72, 0, 0, val_14 + 48, 0);
+    FUN_0603bdbc(G_060A4D5E + 24, G_060A4D60 + 72, base_id + 48);
 
-    if (G_060A4D02 != 5) {
-        FUN_0603bdbc(base_x + val_12, base_y + 72, 0, 0, 39, 0);
+    if (G_060A4D02 == 5) {
+        FUN_0603bdbc(G_060A4D5E + 144, G_060A4D60 + 72, 39);
+    } else {
+        FUN_0603bdbc(G_060A4D5E + 144, G_060A4D60 + 72, 38);
     }
 }
