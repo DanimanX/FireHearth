@@ -2,193 +2,85 @@
 // @func 0x060AEEB0 DECOMPILED
 #include "sh2.h"
 
-extern s32 FUN_060563cc(s32, s32, s32);
+typedef struct {
+    u32 pad0  : 5;
+    u32 bit26 : 1;
+    u32 pad1  : 26;
+} Reg060C3568;
 
-#define G_060AEEF2 (*(u16 *)0x060AEEF2)
-#define G_060AEEF4 (*(u32 *)0x060AEEF4)
-#define G_060AEEF8 (*(u32 *)0x060AEEF8)
-#define G_060AEEFC (*(u32 *)0x060AEEFC)
-#define G_060AF028 (*(u16 *)0x060AF028)
-#define G_060AF02A (*(u16 *)0x060AF02A)
-#define G_060AF02C (*(u32 *)0x060AF02C)
-#define G_060AF030 (*(u32 *)0x060AF030)
-#define G_060AF034 (*(u32 *)0x060AF034)
-#define G_060AF038 (*(u32 *)0x060AF038)
-#define G_060AF03C (*(u32 *)0x060AF03C)
-#define G_060AF0BC (*(u16 *)0x060AF0BC)
-#define G_060AF0C0 (*(u32 *)0x060AF0C0)
-#define G_060AF0C4 (*(u32 *)0x060AF0C4)
-#define G_060AF0C8 (*(u32 *)0x060AF0C8)
+#define G_060C3568 ((volatile Reg060C3568 *)0x060C3568)
+#define G_060C3556 ((volatile u16 *)0x060C3556)
 
-void FUN_060aeeb0(s32 channel, s32 flags, s32 val6, s32 val7, s32 val8)
+void FUN_060aeeb0(s32 channel, u32 flags, s16 r, s16 g, s16 b)
 {
-    u32 *timer_base;
-    u32 *timer_base2;
-    s32 timer_id;
-    u16 timer_reg;
-    u32 mask;
-    u16 *reg_ptr;
-    u16 val;
+    volatile Reg060C3568 *reg = G_060C3568;
+    volatile u16 *work = G_060C3556;
 
-    timer_base = (u32 *)G_060AEEF4;
-    timer_base2 = (u32 *)G_060AEEF8;
+    if (channel == 0) {
+        reg->bit26 = 1;
+        work[2] = (u16)r;
 
-    if (channel < 0) {
-        timer_id = 1;
-        timer_reg = G_060AEEF2;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        reg_ptr = (u16 *)(timer_base2 + 1);
-        *reg_ptr = (u16)val6;
+        reg->bit26 = 1;
+        work[3] = (u16)g;
 
-        timer_id = 1;
-        timer_reg = G_060AEEF2;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        reg_ptr = (u16 *)(timer_base2 + 1);
-        reg_ptr += 1;
-        *reg_ptr = (u16)val7;
-
-        timer_id = 1;
-        timer_reg = G_060AEEF2;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        reg_ptr = (u16 *)(timer_base2 + 2);
-        *reg_ptr = (u16)val8;
+        reg->bit26 = 1;
+        work[4] = (u16)b;
     } else {
-        timer_id = 1;
-        timer_reg = G_060AF028;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        reg_ptr = (u16 *)(timer_base2 + 2);
-        *reg_ptr = (u16)val6;
+        reg->bit26 = 1;
+        work[5] = (u16)r;
 
-        timer_id = 1;
-        timer_reg = G_060AF028;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        reg_ptr = (u16 *)(timer_base2 + 3);
-        *reg_ptr = (u16)val7;
+        reg->bit26 = 1;
+        work[6] = (u16)g;
 
-        timer_id = 1;
-        timer_reg = G_060AF028;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        reg_ptr = (u16 *)(timer_base2 + 4);
-        *reg_ptr = (u16)val8;
+        reg->bit26 = 1;
+        work[7] = (u16)b;
     }
 
-    mask = G_060AF02A & flags;
-    if (mask & 1) {
-        mask = G_060AF030;
+    if (flags & 0x0100) {
+        reg->bit26 = 1;
+        work[0] = (u16)((work[0] & 0xFFBF) | 0x0040);
 
-        timer_id = 1;
-        timer_reg = G_060AF028;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        val = *(u16 *)timer_base2;
-        val = (val & mask) | 64;
-        *(u16 *)timer_base2 = val;
-
-        timer_id = 1;
-        timer_reg = G_060AF028;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        reg_ptr = (u16 *)(timer_base2 + 1);
-        val = *reg_ptr;
-        val = (val & mask) | (channel << 6);
-        *reg_ptr = val;
+        reg->bit26 = 1;
+        work[1] = (u16)((work[1] & 0xFFBF) | (channel << 6));
     }
 
-    mask = 4 & flags;
-    if (mask) {
-        mask = G_060AF034;
+    if (flags & 4) {
+        reg->bit26 = 1;
+        work[0] = (u16)((work[0] & 0xFFFE) | 0x0001);
 
-        timer_id = 1;
-        timer_reg = G_060AF028;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        val = *(u16 *)timer_base2;
-        val = (val & mask) | 1;
-        *(u16 *)timer_base2 = val;
-
-        timer_id = 1;
-        timer_reg = G_060AF028;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        reg_ptr = (u16 *)(timer_base2 + 1);
-        val = *reg_ptr;
-        val = (val & mask) | channel;
-        *reg_ptr = val;
+        reg->bit26 = 1;
+        work[1] = (u16)((work[1] & 0xFFFE) | channel);
     }
 
-    mask = 8 & flags;
-    if (mask) {
-        mask = G_060AF038;
+    if (flags & 8) {
+        reg->bit26 = 1;
+        work[0] = (u16)((work[0] & 0xFFFD) | 0x0002);
 
-        timer_id = 1;
-        timer_reg = G_060AF028;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        val = *(u16 *)timer_base2;
-        val = (val & mask) | 2;
-        *(u16 *)timer_base2 = val;
-
-        timer_id = 1;
-        timer_reg = G_060AF028;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        reg_ptr = (u16 *)(timer_base2 + 1);
-        val = *reg_ptr;
-        val = (val & mask) | (channel << 1);
-        *reg_ptr = val;
+        reg->bit26 = 1;
+        work[1] = (u16)((work[1] & 0xFFFD) | (channel << 1));
     }
 
-    mask = 16 & flags;
-    if (mask) {
-        mask = G_060AF03C;
+    if (flags & 16) {
+        reg->bit26 = 1;
+        work[0] = (u16)((work[0] & 0xFFFB) | 0x0004);
 
-        timer_id = 1;
-        timer_reg = G_060AF028;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        val = *(u16 *)timer_base2;
-        val = (val & mask) | 4;
-        *(u16 *)timer_base2 = val;
-
-        timer_id = 1;
-        timer_reg = G_060AF028;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        reg_ptr = (u16 *)(timer_base2 + 1);
-        val = *reg_ptr;
-        val = (val & mask) | (channel << 2);
-        *reg_ptr = val;
+        reg->bit26 = 1;
+        work[1] = (u16)((work[1] & 0xFFFB) | (channel << 2));
     }
 
-    mask = 32 & flags;
-    if (mask) {
-        mask = G_060AF0C0;
+    if (flags & 32) {
+        reg->bit26 = 1;
+        work[0] = (u16)((work[0] & 0xFFF7) | 0x0008);
 
-        timer_id = 1;
-        timer_reg = G_060AF0BC;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        val = *(u16 *)timer_base2;
-        val = (val & mask) | 8;
-        *(u16 *)timer_base2 = val;
-
-        timer_id = 1;
-        timer_reg = G_060AF0BC;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        reg_ptr = (u16 *)(timer_base2 + 1);
-        val = *reg_ptr;
-        val = (val & mask) | (channel << 3);
-        *reg_ptr = val;
+        reg->bit26 = 1;
+        work[1] = (u16)((work[1] & 0xFFF7) | (channel << 3));
     }
 
-    mask = 1 & flags;
-    if (mask) {
-        mask = G_060AF0C8;
+    if (flags & 1) {
+        reg->bit26 = 1;
+        work[0] = (u16)((work[0] & 0xFFEF) | 0x0010);
 
-        timer_id = 1;
-        timer_reg = G_060AF0BC;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        val = *(u16 *)timer_base2;
-        val = (val & mask) | 16;
-        *(u16 *)timer_base2 = val;
-
-        timer_id = 1;
-        timer_reg = G_060AF0BC;
-        FUN_060563cc(timer_id, timer_reg, (s32)timer_base);
-        reg_ptr = (u16 *)(timer_base2 + 1);
-        val = *reg_ptr;
-        val = (val & mask) | (channel << 4);
-        *reg_ptr = val;
+        reg->bit26 = 1;
+        work[1] = (u16)((work[1] & 0xFFEF) | (channel << 4));
     }
 }
