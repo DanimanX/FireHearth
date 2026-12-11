@@ -18,13 +18,15 @@ void FUN_060b43d8(u32 a0)
     u32 rec;
 
     if (a0 == 0) {
-        for (i = 0; i < 32; i++) {
+        i = 0;
+        do {
             h = FUN_060b8bae((u32)i);
             if (h != 0) {
                 rec = FUN_060b817c(h);
                 *(u32 *)(rec + 8) = 0;
             }
-        }
+            i++;
+        } while (i < 32);
     } else {
         rec = FUN_060b817c(a0);
         *(u32 *)(rec + 8) = 0;
