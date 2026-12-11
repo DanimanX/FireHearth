@@ -18,11 +18,11 @@
  * `neg` is r14: it is set to 1 in the `bf/s` delay slot, so both the
  * "x >= 180" and the "x > 90" branches keep it, and only the remaining case
  * clears it. */
-extern s32 FUN_060b1c90(s32 angle);
+#define FN_060B1C90 ((s32 (*)(s32))0x060B1C90)
 
 s32 FUN_060b1c4c(s32 x)
 {
-    s32 neg = 0;
+    s32 neg;
     s32 r;
 
     if (x < 0)
@@ -33,8 +33,10 @@ s32 FUN_060b1c4c(s32 x)
     } else if (x > 0x005A0000) {
         neg = 1;
         x = 0x00B40000 - x;
+    } else {
+        neg = 0;
     }
-    r = FUN_060b1c90(x);
+    r = FN_060B1C90(x);
     if (neg)
         r = -r;
     return r;

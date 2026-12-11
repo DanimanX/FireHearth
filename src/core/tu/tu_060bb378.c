@@ -21,7 +21,7 @@ extern s32 FUN_060bc0fc(void *ctx, void *arg);
 
 /* ROM 0x060BB378 */
 // @func 0x060BB378 DECOMPILED
-void FUN_060bb378(u32 *dst, u32 *src)
+void FUN_060bb378(u32 *dst, volatile u32 *src)
 {
     dst[2] += src[2];
     src[4] = 0;

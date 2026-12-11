@@ -13,22 +13,22 @@
  *   FUN_060b7a5e(64, buf + 8);        -- `mov #64,r4`, r5 = r15+8
  * (buf == frame + 8, so buf[1] is frame offset 9 and buf[4] is offset 12.)
  * frame[0] and frame[1] are never read again.  Nothing is returned. */
-extern void FUN_060b7a48(void *dst);
-extern u32 FUN_060b7a5e(u32 a, u32 b);
+typedef struct {
+    u16 w[4];
+} CmdBuf_060be4b8;
+
+#define FN_060B7A48 ((void (*)(CmdBuf_060be4b8 *))0x060B7A48)
+#define FN_060B7A5E ((u32 (*)(u32, CmdBuf_060be4b8 *))0x060B7A5E)
 
 void FUN_060be4b8(u32 a, u32 b)
 {
-    u8 frame[16];
-    u8 *buf = frame + 8;
+    CmdBuf_060be4b8 buf;
 
-    *(u32 *)(frame + 4) = a;
-    *(u32 *)frame = b;
+    FN_060B7A48(&buf);
 
-    FUN_060b7a48(buf);
+    ((u8 *)&buf)[0] = 72;
+    ((u8 *)&buf)[1] = (u8)a;
+    ((u8 *)&buf)[4] = (u8)b;
 
-    buf[0] = 72;
-    buf[1] = (u8)a;
-    buf[4] = (u8)b;
-
-    FUN_060b7a5e(64, (u32)buf);
+    FN_060B7A5E(64, &buf);
 }

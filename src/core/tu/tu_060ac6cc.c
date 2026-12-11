@@ -26,7 +26,7 @@
 
 #define CALL_060AC8CC ((void (*)(void))0x060AC8CC)
 
-void FUN_060ac84c(u16 *dst, const u16 *src, u32 n);
+void FUN_060ac84c(volatile u16 *dst, const volatile u16 *src, u32 n);
 
 /* ROM 0x060AC6CC */
 // @func 0x060AC6CC DECOMPILED
@@ -78,14 +78,17 @@ void FUN_060ac7b2(void)
 }
 
 /* ROM 0x060AC84C */
-// @func 0x060AC84C DECOMPILED
-void FUN_060ac84c(u16 *dst, const u16 *src, u32 n)
+// @func 0x060AC84C MATCHING
+void FUN_060ac84c(volatile u16 *dst, const volatile u16 *src, u32 n)
 {
     u32 i;
 
     n >>= 1;
-    for (i = 0; i < n; i++) {
-        *dst++ = *src++;
+    for (i = 0; i < n; ) {
+        i++;
+        *dst = *src;
+        dst++;
+        src++;
     }
 }
 

@@ -15,10 +15,13 @@
 #define G_060C3568 (*(volatile u8 *)0x060C3568)
 #define G_060C3528 (*(volatile u16 *)0x060C3528)
 
-void FUN_060ad0d8(u32 field, u32 value)
+void FUN_060ad0d8(u32 field, u8 value)
 {
-    G_060C3568 = (G_060C3568 & 127) | 128;
-    G_060C3528 = (u16)((G_060C3528 & 0x0FFF) | ((value & 0xFF) << 12));
-    G_060C3568 = (G_060C3568 & 127) | 128;
-    G_060C3528 = (u16)((G_060C3528 & 0xF0FF) | (field << 8));
+    u32 v = (u32)value << 12;
+    u32 f = field << 8;
+
+    G_060C3568 = (u8)((G_060C3568 & 127) | 128);
+    G_060C3528 = (u16)((G_060C3528 & 0x0FFF) | v);
+    G_060C3568 = (u8)((G_060C3568 & 127) | 128);
+    G_060C3528 = (u16)((G_060C3528 & 0xF0FF) | f);
 }

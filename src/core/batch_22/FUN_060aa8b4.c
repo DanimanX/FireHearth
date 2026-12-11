@@ -18,8 +18,8 @@
  *   epilogue; pool 0x060AA90C = 0x060C0C9A is read with `mov.w @r2,r2` +
  *   `extu.w`, compared against 0x060C0CA4 with `cmp/ge` and `bf 0x60AA8C6`
  *   jumps back to the body. */
-extern void FUN_060aa910(u32 value);
-extern void FUN_060aa92e(u32 value);
+#define FN_060AA910 ((void (*)(u8))0x060AA910)
+#define FN_060AA92E ((void (*)(u32))0x060AA92E)
 
 #define G_060C0C9A (*(volatile u16 *)0x060C0C9A)
 #define G_060C0CA4 (*(volatile u32 *)0x060C0CA4)
@@ -27,10 +27,13 @@ extern void FUN_060aa92e(u32 value);
 
 void FUN_060aa8b4(void)
 {
-    while ((s32)G_060C0D04 > 0 && (s32)G_060C0CA4 < (s32)G_060C0C9A) {
-        FUN_060aa910(0x00F0);
-        FUN_060aa92e(15);
+    goto check;
+    do {
+        FN_060AA910(0xF0);
+        FN_060AA92E(15);
         G_060C0D04 = G_060C0D04 - 1;
         G_060C0CA4 = G_060C0CA4 + 1;
-    }
+check:
+        ;
+    } while ((s32)G_060C0D04 > 0 && (s32)G_060C0CA4 < (s32)G_060C0C9A);
 }
