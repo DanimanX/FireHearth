@@ -1,18 +1,26 @@
-/* ROM 0x06026914 */
-// @func 0x06026914 DECOMPILED
+/* Translation unit tu_0602685a (0x0602685A..0x06026E00, 8 functions) */
 #include "sh2.h"
 
 typedef struct {
     u32 words[9];
 } struct_36_t;
 
+typedef struct {
+    u32 v[4];
+} layer4_t;
+
+typedef struct {
+    u32 a;
+    u32 b;
+} pair_t;
+
+extern void        FUN_060287a0(s32 mode);
 extern s16         FUN_06028244(s32 x, s32 y);
 extern struct_36_t FUN_06027e9a(s16 id);
 extern void        FUN_06026688(void);
 extern void        FUN_06029ac0(s32 mode, ...);
 extern void        FUN_0602650c(void);
 extern void        FUN_06006b20(void *ptr);
-extern void        FUN_0602689a(void);
 extern void        mkr_strcat(char *dst, const char *src);
 extern void       *FUN_06006830(const char *path);
 extern void        FUN_06029700(void);
@@ -33,12 +41,73 @@ extern s16         FUN_06027f50(s16 stage_id);
 extern void        FUN_06007be6(s32 flag);
 extern void        FUN_060ab330(s16 id, void *dst);
 extern void        FUN_0601db64(s32 id);
+extern s32         FUN_06055d2c(const char *a, const char *b);
+extern void        FUN_06006952(u32 a0, u32 a1, u32 a2);
 
+/* @func 0x0602685A DECOMPILED */
+void FUN_0602685a(void)
+{
+    s32 *pos = (s32 *)0x060A47D0;
+    u8 *tbl = (u8 *)0x060BFBDE;
+    s16 i;
+
+    *(u32 *)0x060A47A4 = 0;
+    pos[0] = -1;
+    pos[1] = -1;
+    for (i = 0; i < 82; i++) {
+        tbl[i] = 0;
+    }
+}
+
+/* @func 0x06026884 DECOMPILED */
+void FUN_06026884(void)
+{
+    s16 *idx = (s16 *)0x060BFBCC;
+    s8 *tbl = (s8 *)0x060BFBDE;
+    s8 v = tbl[*idx];
+
+    if (v != 0) {
+        *idx = v;
+    }
+}
+
+/* @func 0x0602689A DECOMPILED */
+void FUN_0602689a(void)
+{
+    s16 v;
+
+    v = *(s16 *)0x060BFBCC;
+    if (v == 16) {
+        if (*(s16 *)0x06069BB6 == 1) {
+            u8 **spr = (u8 **)0x060A481C;
+
+            FUN_060287a0(4);
+            *(s16 *)0x06069BB4 = 2;
+            *(s16 *)0x060A47AA = 1;
+            *(s16 *)0x06069BB6 = 0;
+
+            spr[0][0x60] = 1;
+            spr[1][0x60] = spr[0][0x60];
+            spr[2][0x60] = spr[0][0x60];
+        } else {
+            FUN_060287a0(3);
+        }
+    } else if (v == 33 || v == 35) {
+        FUN_060287a0(3);
+    } else if (v == 70) {
+        FUN_060287a0(1);
+    }
+}
+
+/* @func 0x06026914 DECOMPILED */
 void FUN_06026914(void)
 {
-    u32 layers[4];
+    layer4_t layers;
     char path[16];
-    u32 *pos_buf;
+    pair_t *pos_buf;
+    u16 *wbuf;
+    u32 *lbuf;
+    u32 *lbuf2;
     s32 *spawn_pos;
     u8 *stage_ctx;
     s16 *stage_info;
@@ -51,55 +120,54 @@ void FUN_06026914(void)
     void (*init_cb)(void *);
 
     /* Copy default layer identifiers */
-    layers[0] = *(u32 *)0x060A7D30;
-    layers[1] = *(u32 *)0x060A7D34;
-    layers[2] = *(u32 *)0x060A7D38;
-    layers[3] = *(u32 *)0x060A7D3C;
+    layers = *(layer4_t *)0x060A7D30;
 
     /* Reset stage/camera globals */
     *(u8 *)0x0609C1EE = 0;
 
-    pos_buf = (u32 *)0x060A47B0;
-    pos_buf[0] = 0;
-    pos_buf[1] = 0;
+    pos_buf = (pair_t *)0x060A47B0;
+    pos_buf[0].a = 0;
+    pos_buf[0].b = 0;
+    pos_buf[1] = pos_buf[0];
     pos_buf[2] = pos_buf[0];
-    pos_buf[3] = pos_buf[1];
-    pos_buf[4] = pos_buf[0];
-    pos_buf[5] = pos_buf[1];
-    pos_buf[6] = pos_buf[0];
-    pos_buf[7] = pos_buf[1];
+    pos_buf[3] = pos_buf[0];
 
     *(u16 *)0x060A47F0 = 0;
     *(u32 *)0x060A16A8 = 0x060C2654;
     *(u16 *)0x0609C1E2 = 0;
     *(u8 *)0x060A16B4 = 0;
 
-    *(u16 *)0x060A16B8 = 0;
-    *(u16 *)0x060A16BA = 0;
-    *(u16 *)0x060A16BC = 0;
-    *(u16 *)0x060A16BE = 0;
-    *(u16 *)0x060A16C0 = 0;
+    wbuf = (u16 *)0x060A16B8;
+    wbuf[0] = 0;
+    wbuf[1] = 0;
+    wbuf[2] = 0;
+    wbuf[3] = 0;
+    wbuf[4] = 0;
 
-    *(u32 *)0x060A16F4 = 0;
-    *(u32 *)0x060A16F8 = 0;
-    *(u32 *)0x060A16FC = 0;
-    *(u32 *)0x060A1700 = 0;
+    lbuf = (u32 *)0x060A16F4;
+    lbuf[0] = 0;
+    lbuf[1] = 0;
+    lbuf[2] = 0;
+    lbuf[3] = 0;
 
     *(u16 *)0x060A1704 = 0;
 
-    *(u32 *)0x060A171C = 0;
-    *(u32 *)0x060A1710 = 0;
-    *(u32 *)0x060A1720 = 0;
-    *(u32 *)0x060A1714 = 0;
-    *(u32 *)0x060A1724 = 0;
-    *(u32 *)0x060A1718 = 0;
+    lbuf = (u32 *)0x060A171C;
+    lbuf2 = (u32 *)0x060A1710;
+    lbuf[0] = 0;
+    lbuf2[0] = 0;
+    lbuf[1] = 0;
+    lbuf2[1] = 0;
+    lbuf[2] = 0;
+    lbuf2[2] = 0;
 
     *(u32 *)0x0609C1E8 = 0;
     *(u32 *)0x060A172C = 0;
     *(u32 *)0x060A1728 = 0;
 
-    *(u32 *)0x060A1730 = 0x00008000;
-    *(u32 *)0x060A1734 = 0x00008000;
+    lbuf = (u32 *)0x060A1730;
+    lbuf[0] = 0x00008000;
+    lbuf[1] = 0x00008000;
 
     *(s8 *)0x060A16E0 = -1;
     *(u8 *)0x060A47F4 = 0;
@@ -133,10 +201,9 @@ void FUN_06026914(void)
     FUN_0602650c();
 
     /* Load stage metadata from stage table (52 bytes per entry) */
-    stage_entry = (u8 *)0x06068B0C + (s16)(stage_info[0] * 52);
-    stage_info[2] = (s16)*(s8 *)(stage_entry + 4);
-    *(u32 *)0x060A16E4 = *(u32 *)(stage_entry + 36);
-    *(u32 *)0x060A16E8 = *(u32 *)(stage_entry + 40);
+    stage_info[2] = (s16)*(s8 *)((u8 *)0x06068B0C + (s16)(stage_info[0] * 52) + 4);
+    *(u32 *)0x060A16E4 = *(u32 *)((u8 *)0x06068B0C + (s16)(stage_info[0] * 52) + 36);
+    *(u32 *)0x060A16E8 = *(u32 *)((u8 *)0x06068B0C + (s16)(stage_info[0] * 52) + 40);
     *(u32 *)0x060A16EC = 0;
     *(u32 *)0x060A16F0 = 0;
 
@@ -163,22 +230,22 @@ void FUN_06026914(void)
         if (*(u32 *)(0x0609BF1C + (i << 2)) != 0) {
             *(u32 *)0x0609BF74 = *(u32 *)(0x0609BF30 + (i << 2));
             FUN_06026eca(file_handle, 0);
-            FUN_06026ffc(layers[i], file_handle);
-            FUN_06027210(layers[i]);
+            FUN_06026ffc(layers.v[i], file_handle);
+            FUN_06027210(layers.v[i]);
             if (i == 0) {
-                FUN_0602798a(layers[i]);
+                FUN_0602798a(layers.v[i]);
             }
             if (*(u32 *)(hdr + 36) != 0) {
                 FUN_06026eca(file_handle, *(u32 *)(hdr + 32) + 16);
-                FUN_06027354(layers[i], file_handle);
+                FUN_06027354(layers.v[i], file_handle);
             }
             if (*(u32 *)(hdr + 52) != 0) {
                 FUN_06026eca(file_handle, *(u32 *)(hdr + 48) + 16);
-                FUN_06027754(layers[i], file_handle);
+                FUN_06027754(layers.v[i], file_handle);
             }
             if (*(u32 *)(hdr + 68) != 0) {
                 FUN_06026eca(file_handle, *(u32 *)(hdr + 64) + 16);
-                FUN_0602781a(layers[i], file_handle);
+                FUN_0602781a(layers.v[i], file_handle);
             }
         }
     }
@@ -215,4 +282,59 @@ void FUN_06026914(void)
     FUN_060ab330(tbl[3], dst + 228);
 
     FUN_0601db64((s32)stage_info[0] + 7100);
+}
+
+/* @func 0x06026D16 DECOMPILED */
+void *FUN_06026d16(const char *name)
+{
+    u8 *base = (u8 *)0x25E00000;
+    u8 *entry;
+    u32 count;
+
+    if (*(u32 *)0x060A47A4 == 0) {
+        return (void *)0;
+    }
+
+    count = *(u32 *)(base + 16);
+    entry = base + 24;
+    while (count-- != 0) {
+        if (FUN_06055d2c((const char *)entry, name) == 0) {
+            u32 *out = (u32 *)0x0609C1F0;
+            out[0] = 0x25E00000 + *(u32 *)(entry + 16);
+            out[1] = *(u32 *)(entry + 20);
+            return (void *)0x0609C1F0;
+        }
+        entry += 24;
+    }
+
+    return (void *)0;
+}
+
+/* @func 0x06026D64 DECOMPILED */
+u32 FUN_06026d64(u32 *p)
+{
+    if (*p >= 0x25E00000u && *p < 0x25E80000u) {
+        return 1;
+    }
+    return 0;
+}
+
+/* @func 0x06026D8A DECOMPILED */
+void *FUN_06026d8a(const char *name)
+{
+    void *r = FUN_06026d16(name);
+
+    if (r == (void *)0) {
+        r = FUN_06006830(name);
+    }
+    return r;
+}
+
+/* @func 0x06026DAC DECOMPILED */
+void FUN_06026dac(u32 a0, u32 a1, u32 a2)
+{
+    if (a2 != 0) {
+        *(u32 *)0x0609BF70 += a2;
+        FUN_06006952(a0, a1, a2);
+    }
 }
