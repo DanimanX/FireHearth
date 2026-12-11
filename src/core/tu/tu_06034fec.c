@@ -1,20 +1,18 @@
-/* ROM 0x06034FEC */
-// @func 0x06034FEC DECOMPILED
+/* Translation unit tu_06034fec (0x06034FEC..0x06035490) */
 #include "sh2.h"
-
-/* Scans Saturn backup RAM directory entries matching the 12-byte prefix at
- * 0x060A8E4B, builds the 99-slot presence/attribute table at 0x060A4A5F, and
- * populates the compact list of valid slot indices at 0x060A49FC (padded with
- * 0xFF).  Also records debug line markers at 0x06074430 and in the 256-entry
- * trace ring buffer at 0x060A6CE8 (indexed by the u8 at 0x0607AF8C). */
 
 typedef s32 (*bup_dir_fn)(u32 device, u8 *filename, u16 tbsize, u8 *dir);
 
 extern u8  *mkr_malloc(u32 size, u32 flags);
-extern u32  FUN_060311c6(void);
+extern s32  FUN_060311c6(void);
 extern void thunk_thunk_FUN_06006706(void *ptr);
 extern void FUN_060304a2(void);
 extern void FUN_0603049c(void);
+extern void FUN_060311ac(u32 arg0);
+extern u32 *FUN_06031462(u32 arg0);
+extern void FUN_06031220(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4);
+extern u32  FUN_0601dbae(u32 arg0);
+extern s32  FUN_060311a0(s32 arg0);
 
 #define BUP_LIB_TABLE_PTR  (*(volatile u32 *)0x06000354)
 #define DEBUG_LINE_REG     (*(volatile u16 *)0x06074430)
@@ -26,9 +24,14 @@ extern void FUN_0603049c(void);
 #define VALID_SLOT_LIST    ((volatile u8   *)0x060A49FC)
 #define SLOT_TABLE         ((volatile u8   *)0x060A4A5F)
 
+struct prefix12 {
+    u8 b[12];
+};
+
+/* @func 0x06034FEC DECOMPILED */
 void FUN_06034fec(void)
 {
-    u8 prefix[12];
+    struct prefix12 prefix;
     u8 *dir_buf;
     u8 *entry;
     bup_dir_fn bup_dir;
@@ -41,9 +44,7 @@ void FUN_06034fec(void)
     u8 sep;
     u8 idx;
 
-    for (i = 0; i < 12; i++) {
-        prefix[i] = PREFIX_SRC[i];
-    }
+    prefix = *(const struct prefix12 *)0x060A8E4B;
 
     DEBUG_LINE_REG = 0x07EC;
     idx = TRACE_IDX;
@@ -73,8 +74,8 @@ void FUN_06034fec(void)
     TRACE_BUF[idx] = 0x000207FAUL;
 
     bup_dir = (bup_dir_fn)(*(volatile u32 *)(BUP_LIB_TABLE_PTR + 28));
-    dev = FUN_060311c6();
-    count = bup_dir(dev, prefix, 100, dir_buf);
+    dev = (u32)FUN_060311c6();
+    count = bup_dir(dev, prefix.b, 100, dir_buf);
 
     idx = TRACE_IDX;
     TRACE_IDX = (u8)(idx + 1);
@@ -140,4 +141,50 @@ void FUN_06034fec(void)
     idx = TRACE_IDX;
     TRACE_IDX = (u8)(idx + 1);
     TRACE_BUF[idx] = 0x0002081BUL;
+}
+
+/* @func 0x06035358 DECOMPILED */
+void FUN_06035358(void)
+{
+    u32 *p;
+    u32 *q;
+    u32 *r;
+    u8 idx;
+
+    DEBUG_LINE_REG = 0x08C0;
+    idx = TRACE_IDX;
+    TRACE_IDX = (u8)(idx + 1);
+    TRACE_BUF[idx] = 0x000208C0UL;
+
+    if (FUN_060311c6() > 0) {
+        FUN_060311ac(0);
+    }
+
+    q = (u32 *)0x0607443C;
+    r = (u32 *)0x06074444;
+
+    p = FUN_06031462(q[0]);
+    FUN_06031220(p[0], r[0], p[0], 10, 0);
+
+    if (FUN_0601dbae(0x045E) != 0) {
+        p = FUN_06031462(q[1]);
+        FUN_06031220(p[0], r[1], p[0], 10, 0);
+    }
+
+    if (FUN_060311a0(1) > 0) {
+        FUN_060311ac(1);
+
+        p = FUN_06031462(q[0]);
+        FUN_06031220(p[0], r[0], p[0], 10, 0);
+
+        if (FUN_0601dbae(0x045E) != 0) {
+            p = FUN_06031462(q[1]);
+            FUN_06031220(p[0], r[1], p[0], 10, 0);
+        }
+    }
+
+    DEBUG_LINE_REG = 0x08D3;
+    idx = TRACE_IDX;
+    TRACE_IDX = (u8)(idx + 1);
+    TRACE_BUF[idx] = 0x000208D3UL;
 }

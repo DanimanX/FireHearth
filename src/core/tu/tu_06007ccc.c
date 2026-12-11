@@ -67,23 +67,18 @@ u32 FUN_06007ccc(u32 a, u32 b)
 // @func 0x06007CF4 DECOMPILED
 u32 FUN_06007cf4(u32 a, u32 b, u32 mode, u32 d)
 {
-    u32 r;
-
     switch (mode) {
     case 0:
-        r = FUN_06005308(a, d);
+        a = FUN_06005308(a, d);
         break;
     case 1:
-        r = FUN_06005324(b, a);
+        a = FUN_06005324(b, a);
         break;
     case 2:
-        r = FUN_0600539a(b, a);
-        break;
-    default:
-        r = a;
+        a = FUN_0600539a(b, a);
         break;
     }
-    return r;
+    return a;
 }
 
 /* ROM 0x06007D3E */
