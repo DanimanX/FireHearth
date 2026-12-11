@@ -28,7 +28,7 @@ void FUN_0602c920(void)
 
     for (i = 1; i < 7; i++) {
         CALL_060B2F44(i);
-        ((u16 *)0x25A00780)[i] = 0;
+        ((volatile u16 *)0x25A00780)[i] = 0;
     }
 }
 
@@ -49,8 +49,8 @@ s8 FUN_0602c976(void)
 // @func 0x0602C97C DECOMPILED
 void FUN_0602c97c(u8 arg)
 {
-    u32 *dst = *(u32 **)0x060A4910;
     u32 *src = (u32 *)(0x06069EA0 + (u32)arg * 96);
+    u32 *dst = *(u32 **)0x060A4910;
     s32 n;
     s32 i;
 
@@ -96,8 +96,7 @@ void *FUN_0602ca08(s8 *name)
     s32 sctsize;
     s32 lastsize;
 
-    fid = CALL_GFS_NAME_TO_ID(name);
-    if (fid < 0) {
+    if ((fid = CALL_GFS_NAME_TO_ID(name)) < 0) {
         CALL_06006E04(0x060A7DF0, name);
         fid = 0;
     }
@@ -108,8 +107,7 @@ void *FUN_0602ca08(s8 *name)
     CALL_060B4AE8(gfs, &sctsize, &nsct, &lastsize);
 
     size = (nsct - 1) * sctsize + lastsize;
-    buf = CALL_06006648(size);
-    if (buf == 0) {
+    if ((buf = CALL_06006648(size)) == 0) {
         for (;;) {
         }
     }

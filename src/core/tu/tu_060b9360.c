@@ -1,9 +1,6 @@
 /* Translation unit tu_060b9360 (0x060B9360..0x060B99D4) */
 #include "sh2.h"
 
-#define G_060B9410 (*(u16 *)0x060B9410)
-#define G_060B9412 (*(u16 *)0x060B9412)
-
 /* The pool word loaded by `mov.w 0x060B99C4,r0` is 0xFE16; `mov.w` sign
  * extends it, so the byte address really is 0xFFFFFE16 — the SH7604 on-chip
  * FRT timer control register (TCR, internal I/O at 0xFFFFFE00..). */
@@ -12,9 +9,8 @@
 #define G_060C47E4 (*(volatile u32 *)0x060C47E4)
 #define G_060C47E8 (*(volatile u16 *)0x060C47E8)
 
-extern u32 FUN_060bfa78(u32 a, u32 b, u32 c, u32 d);
-extern u32 FUN_06055a0c(u32 a, u32 b, u32 c, u32 d);
-extern u32 FUN_060bf980(u32 a, u32 b, u32 c, u32 d);
+extern void FUN_060bfa78(u32 a, u32 b, s32 c);
+extern void FUN_060bf980(u32 *a, u32 *b, u32 *c, u32 *d, u32 *e);
 extern void FUN_060b9b12(u8 **handle, s32 *cur_time, s32 *time_scale);
 extern void FUN_060b8152(u8 **handle, u32 size);
 extern void FUN_060b80c8(u8 **handle, void *addr, u32 size);
@@ -27,79 +23,57 @@ extern void FUN_060b8198(u8 **handle);
 // @func 0x060B9360 DECOMPILED
 void FUN_060b9360(u32 *param_1)
 {
-    u32 *struct_base;
-    u32 field_38;
-    u32 field_54;
-    u32 field_6C;
-    u32 field_7C;
-    u32 field_70;
-    u32 result;
+    u8 *ctx;
+    u8 *sub;
+    u8 *hdr;
+    s32 result;
     u32 local_0;
     u32 local_4;
     u32 local_8;
     u32 local_c;
     u32 multiplier;
-    u32 shifted;
 
-    struct_base = (u32 *)(*param_1);
-    field_38 = *(u32 *)((u8 *)struct_base + G_060B9410);
-    field_54 = *(u32 *)((u8 *)struct_base + 52);
-    field_6C = *(u32 *)((u8 *)struct_base + 108);
-    if ((s32)field_6C < 0)
+    ctx = (u8 *)(*param_1);
+    hdr = *(u8 **)(ctx + 320);
+    sub = ctx + 52;
+    if (*(s32 *)(sub + 108) == 0)
         return;
-    field_7C = *(u32 *)((u8 *)struct_base + G_060B9412);
-    if (field_7C == 0)
+    if (*(s32 *)(sub + 132) != 0)
         return;
 
-    if (*(u8 *)((u8 *)field_38 + 38) == 8)
+    if (*(u8 *)(hdr + 38) != 8)
         multiplier = 1;
     else
         multiplier = 2;
 
-    field_70 = *(u32 *)((u8 *)struct_base + 124);
-    result = FUN_06055a0c(field_70, multiplier, 15, 0);
+    result = (s32)(((*(u32 *)(sub + 124) * multiplier) / 15u) & ~3u);
 
-    local_0 = result;
-    local_4 = 0;
-    local_8 = 0;
-    local_c = 0;
-    FUN_060bf980(local_0, local_4, local_8, local_c);
+    FUN_060bf980(param_1, &local_0, &local_8, &local_4, &local_c);
 
-    if (local_c < result)
+    if (local_c < (u32)result)
         return;
 
-    *(u32 *)((u8 *)struct_base + G_060B9412) = 1;
+    *(s32 *)(sub + 132) = 1;
 
-    if (result <= local_4) {
-        if (*(u8 *)((u8 *)field_38 + 37) == 1) {
-            shifted = result >> 1;
-            FUN_060bfa78(shifted, 0, local_8, shifted);
-        } else {
-            shifted = result >> 1;
-            FUN_060bfa78(shifted, 0, local_0, shifted);
+    if ((u32)result <= local_4) {
+        if (*(u8 *)(hdr + 37) != 1) {
+            FUN_060bfa78(local_8, 0, result >> 1);
         }
-        FUN_060bfa78(result, 0, local_0, result);
+        FUN_060bfa78(local_0, 0, result >> 1);
     } else {
-        if (*(u8 *)((u8 *)field_38 + 37) == 1) {
-            shifted = result >> 1;
-            FUN_060bfa78(shifted, 0, local_8, shifted);
+        if (*(u8 *)(hdr + 37) != 1) {
+            FUN_060bfa78(local_8, 0, local_4 >> 1);
         }
-        shifted = local_4 >> 1;
-        FUN_060bfa78(shifted, 0, local_0, shifted);
+        FUN_060bfa78(local_0, 0, local_4 >> 1);
 
-        local_0 = *(u32 *)((u8 *)struct_base + 32);
-        result = result - local_4;
-        shifted = *(u32 *)((u8 *)struct_base + 112) >> 1;
-        shifted = shifted << 1;
-        shifted = shifted + *(u32 *)((u8 *)struct_base + 32);
-        local_8 = shifted;
+        local_0 = *(u32 *)(ctx + 32);
+        result -= local_4;
+        local_8 = ((*(u32 *)(sub + 112) >> 1) << 1) + *(u32 *)(ctx + 32);
 
-        if (*(u8 *)((u8 *)field_38 + 37) == 1) {
-            FUN_060bfa78(result, 0, local_8, result);
+        if (*(u8 *)(hdr + 37) != 1) {
+            FUN_060bfa78(local_8, 0, result >> 1);
         }
-        shifted = result >> 1;
-        FUN_060bfa78(shifted, 0, local_0, shifted);
-        FUN_060bfa78(result, 0, local_0, result);
+        FUN_060bfa78(local_0, 0, result >> 1);
     }
 }
 
@@ -123,41 +97,36 @@ void FUN_060b9360(u32 *param_1)
  * r0 is set on all four exits, so the result is a 32-bit int. */
 u32 FUN_060b948e(u32 obj)
 {
-    u32 p;
-    u32 base;
-    u32 limit;
+    u8 *p;
+    u8 *sub;
+    u8 *base;
     u32 n;
     u32 a;
-    u32 b;
     u32 c;
     u32 sum;
     u32 *e;
 
-    p = *(u32 *)obj;
-    base = sh2_rd32(p + sh2_rd16(0x060B94B2));
-    obj = p + 52;
+    p = *(u8 **)obj;
+    base = *(u8 **)(p + 320);
+    sub = p + 52;
 
-    if (sh2_rd32(obj + 64) != 0)
+    if (*(s32 *)(sub + 64) != 0)
         return 0;
 
-    n = sh2_rd32(obj + 12) + 1;
-    if (n >= sh2_rd32(base + 60))
+    n = *(u32 *)(sub + 12) + 1;
+    if (n >= *(u32 *)(base + 60))
         return 0;
 
     e = (u32 *)(base + 64 + n * 16);
     a = e[0];
-    b = e[1];
     c = e[2];
 
-    sum = sh2_rd32(obj + 20) + a;
-    if ((c & 0x80000000u) != 0)
-        return 0;
-    if (c == 0xFFFFFFFFu)
+    sum = *(u32 *)(sub + 20) + a;
+    if ((s32)c == -1 || (c & 0x80000000u) != 0u)
         return 0;
 
-    sum += b;
-    limit = sh2_rd32(obj + 72);
-    if (sum > limit)
+    sum += e[1];
+    if (sum > *(u32 *)(sub + 72))
         return 0;
 
     return 1;

@@ -9,11 +9,10 @@ extern u32 FUN_060bb278(u32 *ctx);
 extern s32 FUN_06055958(s32 divisor, s32 dividend);
 extern u32 FUN_060bb338(u32 p);
 extern u32 FUN_060baa84(u32 p, u32 t);
-extern void FUN_060bb34a(s32 *obj);
+extern u32 FUN_060bb34a(s32 *obj, s32 val);
 extern void FUN_060b5cf4(u32 *out, u32 idx);
 
 #define P_060C46C8 (*(u32 *)0x060C46C8)
-#define POOL_060BADEC (*(u32 *)0x060BADEC)
 
 typedef struct {
     u32 pad00[6];   /* 0x00 .. 0x14 */
@@ -35,8 +34,8 @@ typedef struct {
 u32 FUN_060bab2a(u32 p, u32 v);
 void FUN_060bab36(void *obj, u32 value);
 s32 FUN_060bacf2(u32 *ctx, u32 *result_out);
-u32 FUN_060badf0(u32 p);
-u32 FUN_060bae68(s32 *obj);
+void FUN_060badf0(u32 p);
+void FUN_060bae68(s32 *obj);
 
 /* @func 0x060baaf4 DECOMPILED */
 /* Constructor: clears the words 0..4 of the object, stores 1 at word 5, zeroes
@@ -187,22 +186,25 @@ void FUN_060bab66(u32 handle, u32 arg2)
  * is returned in r0. */
 s32 FUN_060babfc(u32 object, u32 arg)
 {
-    u8 *p = (u8 *)(object + 108);
+    u32 p = object + 108;
     s32 tries;
     s32 i;
-    s32 result = 0;
+    s32 result;
 
-    switch (*(const volatile u32 *)(p + 56)) {
+    switch (*(u32 *)(p + 56)) {
     case 0:
     case 1:
     case 2:
-        tries = (*(const volatile u32 *)(p + 52) != 0) ? 2 : 1;
+        tries = (*(u32 *)(p + 52) != 0) ? 2 : 1;
         break;
+    case 3:
+    case 4:
     default:
         tries = 1;
         break;
     }
 
+    result = 0;
     for (i = 0; i < tries; i++) {
         result = FUN_060bacf2((u32 *)object, (u32 *)arg);
         if (result == 7)
@@ -235,212 +237,113 @@ s32 FUN_060babfc(u32 object, u32 arg)
  *   and the state word becomes 6 when +136 has reached +132, else 0. */
 u32 FUN_060bac7e(u8 *obj)
 {
-    u32 *st = (u32 *)(obj + 108);   /* st[3]=+120 st[6]=+132 st[7]=+136
-                                       st[12]=+156 st[13]=+160 */
+    u32 st = (u32)obj + 108;
+    u32 state;
 
-    if ((s32)st[6] <= 0)
+    if (*(s32 *)(st + 24) <= 0)
         return 6;
 
-    if (st[12] == 0)
-        return st[13];
+    if (*(u32 *)(st + 48) == 0)
+        return *(u32 *)(st + 52);
 
-    if (st[13] != 0 && st[13] != 5)
-        return st[13];
-
-    if (st[13] == 0) {
+    state = *(u32 *)(st + 52);
+    if (state == 0) {
         FUN_060badf0((u32)obj);
-        if (st[3] == 0)
-            return st[13];
-        st[13] = 5;
+        if (*(u32 *)(st + 12) == 0)
+            goto done;
+        *(u32 *)(st + 52) = 5;
+        goto case_5;
     }
+    if (state == 5)
+        goto case_5;
+    goto done;
 
-    FUN_060baacc((u32)obj, st[3], (u32)-1);
-    st[7] += *(u32 *)st[3];
-    st[3] = 0;
-    st[13] = (st[7] >= st[6]) ? 6 : 0;
+case_5:
+    FUN_060baacc((u32)obj, *(u32 *)(st + 12), (u32)-1);
+    *(u32 *)(st + 28) += *(u32 *)(*(u32 *)(st + 12) + 12);
+    *(u32 *)(st + 12) = 0;
+    *(u32 *)(st + 52) = (*(s32 *)(st + 28) >= *(s32 *)(st + 24)) ? 6 : 0;
 
-    return st[13];
+done:
+    return *(u32 *)(st + 52);
 }
 
 /* @func 0x060BACF2 DECOMPILED */
 s32 FUN_060bacf2(u32 *ctx, u32 *result_out)
 {
-    u32 *ctx_base;
-    u32 zero;
-    u32 result;
+    u32 st = (u32)ctx + 108;
+    u32 result = 0;
     u32 state;
-    u32 field48;
-    u32 field52;
-    u32 field12;
-    u32 field16;
-    u32 field28;
-    u32 field32;
-    u32 field8;
-    u32 temp;
 
-    ctx_base = ctx + 27;
-    zero = 0;
-    result = zero;
-    field48 = *(u32 *)((u8 *)ctx_base + 108);
-    if ((s32)field48 > (s32)zero) {
-        result = zero;
-        goto store_result;
+    if (*(s32 *)(st + 24) <= 0) {
+        *result_out = 0;
+        return 6;
     }
-    field52 = *(u32 *)((u8 *)ctx_base + 120);
-    if (field52 != 0) {
-        field52 = *(u32 *)((u8 *)ctx_base + 124);
-        goto dispatch;
-    }
-    field52 = *(u32 *)((u8 *)ctx_base + 124);
 
-dispatch:
-    if (field52 == 0) {
-        result = FUN_060badf0((u32)ctx);
-        field12 = *(u32 *)((u8 *)ctx_base + 24);
-        if (field12 == 0) {
-            goto store_result;
-        }
-        state = 1;
-        *(u32 *)((u8 *)ctx_base + 124) = state;
-        result = FUN_060bae68((s32 *)ctx_base);
-        field16 = *(u32 *)((u8 *)ctx_base + 28);
-        if (field16 == 0) {
-            goto store_result;
-        }
-        state = 2;
-        *(u32 *)((u8 *)ctx_base + 124) = state;
-        result = FUN_060bb144(ctx_base);
-        if (result == 0) {
-            goto store_result;
-        }
-        state = 3;
-        *(u32 *)((u8 *)ctx_base + 124) = state;
-        result = FUN_060bb196(ctx);
-        if (result == 0) {
-            goto store_result;
-        }
-        state = 4;
-        *(u32 *)((u8 *)ctx_base + 124) = state;
-        result = FUN_060bb278(ctx_base);
-        if ((s32)result < 0) {
-            goto store_result;
-        }
-        result = 1;
-        state = 5;
-        *(u32 *)((u8 *)ctx_base + 124) = state;
-        field12 = *(u32 *)((u8 *)ctx_base + 24);
-        field32 = *(u32 *)((u8 *)ctx_base + 44);
-        field8 = *(u32 *)((u8 *)field12 + 8);
-        if (field8 != field32) {
-            field12 = *(u32 *)((u8 *)ctx_base + 24);
-            temp = POOL_060BADEC;
-            ((u32 (*)(u32 *, u32, u32))temp)(ctx, field12, (u32)-1);
-            field12 = *(u32 *)((u8 *)ctx_base + 24);
-            field12 = *(u32 *)field12;
-            field28 = *(u32 *)((u8 *)ctx_base + 40);
-            field28 = field28 + field12;
-            *(u32 *)((u8 *)ctx_base + 40) = field28;
-            *(u32 *)((u8 *)ctx_base + 24) = zero;
-        }
-        field16 = *(u32 *)((u8 *)ctx_base + 28);
-        FUN_060bb378((u32)ctx_base, field16);
-        *(u32 *)((u8 *)ctx_base + 28) = zero;
-        field28 = *(u32 *)((u8 *)ctx_base + 40);
-        temp = *(u32 *)((u8 *)ctx_base + 96);
-        if ((s32)field28 >= (s32)temp) {
-            state = 6;
-            *(u32 *)((u8 *)ctx_base + 124) = state;
-        } else {
-            *(u32 *)((u8 *)ctx_base + 124) = zero;
-        }
-        goto store_result;
+    if (*(u32 *)(st + 48) == 0) {
+        *result_out = 0;
+        return *(s32 *)(st + 52);
     }
-    if (field52 == 1) {
+
+    state = *(u32 *)(st + 52);
+    if (state == 0) {
+        FUN_060badf0((u32)ctx);
+        if (*(u32 *)(st + 12) == 0)
+            goto done;
+        *(u32 *)(st + 52) = 1;
         goto case_1;
     }
-    if (field52 == 2) {
+    if (state == 1)
+        goto case_1;
+    if (state == 2)
         goto case_2;
-    }
-    if (field52 == 3) {
+    if (state == 3)
         goto case_3;
-    }
-    if (field52 == 4) {
+    if (state == 4)
         goto case_4;
-    }
-    if (field52 == 5) {
+    if (state == 5)
         goto case_5;
-    }
+    goto done;
 
 case_1:
-    state = 1;
-    *(u32 *)((u8 *)ctx_base + 124) = state;
-    result = FUN_060bae68((s32 *)ctx_base);
-    field16 = *(u32 *)((u8 *)ctx_base + 28);
-    if (field16 == 0) {
-        goto store_result;
-    }
-    goto case_2;
+    FUN_060bae68((s32 *)st);
+    if (*(u32 *)(st + 16) == 0)
+        goto done;
+    *(u32 *)(st + 52) = 2;
 
 case_2:
-    state = 2;
-    *(u32 *)((u8 *)ctx_base + 124) = state;
-    result = FUN_060bb144(ctx_base);
-    if (result == 0) {
-        goto store_result;
-    }
-    goto case_3;
+    if (FUN_060bb144((u32 *)st) == 0)
+        goto done;
+    *(u32 *)(st + 52) = 3;
 
 case_3:
-    state = 3;
-    *(u32 *)((u8 *)ctx_base + 124) = state;
-    result = FUN_060bb196(ctx);
-    if (result == 0) {
-        goto store_result;
-    }
-    goto case_4;
+    if (FUN_060bb196(ctx) == 0)
+        goto done;
+    *(u32 *)(st + 52) = 4;
 
 case_4:
-    state = 4;
-    *(u32 *)((u8 *)ctx_base + 124) = state;
-    result = FUN_060bb278(ctx_base);
-    if ((s32)result < 0) {
-        goto store_result;
-    }
-    goto case_5;
+    if ((s32)FUN_060bb278((u32 *)st) > 0)
+        goto done;
+    result = 1;
+    *(u32 *)(st + 52) = 5;
 
 case_5:
-    result = 1;
-    state = 5;
-    *(u32 *)((u8 *)ctx_base + 124) = state;
-    field12 = *(u32 *)((u8 *)ctx_base + 24);
-    field32 = *(u32 *)((u8 *)ctx_base + 44);
-    field8 = *(u32 *)((u8 *)field12 + 8);
-    if (field8 != field32) {
-        field12 = *(u32 *)((u8 *)ctx_base + 24);
-        temp = POOL_060BADEC;
-        ((u32 (*)(u32 *, u32, u32))temp)(ctx, field12, (u32)-1);
-        field12 = *(u32 *)((u8 *)ctx_base + 24);
-        field12 = *(u32 *)field12;
-        field28 = *(u32 *)((u8 *)ctx_base + 40);
-        field28 = field28 + field12;
-        *(u32 *)((u8 *)ctx_base + 40) = field28;
-        *(u32 *)((u8 *)ctx_base + 24) = zero;
+    if (*(u32 *)(*(u32 *)(st + 12) + 8) == *(u32 *)(st + 32)) {
+        FUN_060baacc((u32)ctx, *(u32 *)(st + 12), (u32)-1);
+        *(u32 *)(st + 28) += *(u32 *)(*(u32 *)(st + 12) + 12);
+        *(u32 *)(st + 12) = 0;
     }
-    field16 = *(u32 *)((u8 *)ctx_base + 28);
-    FUN_060bb378((u32)ctx_base, field16);
-    *(u32 *)((u8 *)ctx_base + 28) = zero;
-    field28 = *(u32 *)((u8 *)ctx_base + 40);
-    temp = *(u32 *)((u8 *)ctx_base + 96);
-    if ((s32)field28 >= (s32)temp) {
-        state = 6;
-        *(u32 *)((u8 *)ctx_base + 124) = state;
+    FUN_060bb378(st, *(u32 *)(st + 16));
+    *(u32 *)(st + 16) = 0;
+    if (*(s32 *)(st + 28) >= *(s32 *)(st + 24)) {
+        *(u32 *)(st + 52) = 6;
     } else {
-        *(u32 *)((u8 *)ctx_base + 124) = zero;
+        *(u32 *)(st + 52) = 0;
     }
 
-store_result:
+done:
     *result_out = result;
-    return (s32)result;
+    return *(s32 *)(st + 52);
 }
 
 /* @func 0x060BADF0 DECOMPILED */
@@ -467,70 +370,51 @@ store_result:
  *   }
  * The frame slot at sp holds arg1 for that call; the routine returns
  * nothing. */
-u32 FUN_060badf0(u32 p)
+void FUN_060badf0(u32 p)
 {
     u32 f = p + 108;
-    u32 t, q, div;
+    s32 t, q;
 
-    t = *(u32 *)(f + 24) - *(u32 *)(f + 28);
-    if ((s32)t >= (s32)*(u32 *)(f + 20))
-        t = *(u32 *)(f + 20);
+    t = *(s32 *)(f + 24) - *(s32 *)(f + 28);
+    if (t >= *(s32 *)(f + 20))
+        t = *(s32 *)(f + 20);
 
-    if ((s32)*(u32 *)(f + 44) > 1) {
+    if (*(s32 *)(f + 44) > 1) {
         if (*(u32 *)(f + 12) != 0) {
-            div = *(u32 *)(f + 44);
-            t = (u32)FUN_06055958((s32)div,
-                                  (s32)(*(u32 *)(*(u32 *)(f + 12) + 8)
-                                        - *(u32 *)(f + 32)));
+            t = (s32)(*(u32 *)(*(u32 *)(f + 12) + 8) - *(u32 *)(f + 32)) / *(s32 *)(f + 44);
         }
-        div = *(u32 *)(f + 44);
-        q = (u32)FUN_06055958((s32)div, (s32)FUN_060bb338(f));
-        if ((s32)t >= (s32)q)
+        q = (s32)FUN_060bb338(f) / *(s32 *)(f + 44);
+        if (t >= q)
             t = q;
     }
 
     if (*(u32 *)(f + 12) == 0) {
-        q = FUN_060baa84(p, t);
-        *(u32 *)(f + 12) = q;
+        q = (s32)FUN_060baa84(p, (u32)t);
+        *(s32 *)(f + 12) = q;
         if (q != 0)
             *(u32 *)(f + 32) = 0;
     }
-
-    return 0;
 }
 
 /* @func 0x060BAE68 DECOMPILED */
 /* Allocates or resizes a buffer within the object, then finalizes. */
-u32 FUN_060bae68(s32 *obj)
+void FUN_060bae68(s32 *obj)
 {
-    s32 field_44;
-    s32 field_12;
-    s32 field_32;
-    s32 *linked;
-    s32 alloc_size;
-    s32 result;
+    s32 diff;
+    s32 val;
 
-    field_44 = obj[0x11];
-    field_12 = obj[0x03];
-
-    if (field_44 > 1) {
-        linked = (s32 *)field_12;
-        field_12 = linked[2];
-        alloc_size = obj[0x08];
-        result = alloc_size;
+    if (obj[11] > 1) {
+        val = ((s32 *)obj[3])[2];
     } else {
-        field_12 = obj[0x03];
-        field_32 = obj[0x08];
-        linked = (s32 *)field_12;
-        alloc_size = linked[2] - field_32;
-        result = (s32)FUN_060bb338((u32)obj);
-        if (alloc_size >= 0) {
-            result = (s32)FUN_060bb338((u32)obj);
+        diff = ((s32 *)obj[3])[2] - obj[8];
+        if (diff >= (s32)FUN_060bb338((u32)obj)) {
+            val = (s32)FUN_060bb338((u32)obj);
+        } else {
+            val = diff;
         }
     }
 
-    FUN_060bb34a(obj);
-    return (u32)result;
+    FUN_060bb34a(obj, val);
 }
 
 /* @func 0x060BAF2C DECOMPILED */
@@ -544,5 +428,7 @@ u32 caseD_0(void)
     u32 local;
 
     FUN_060b5cf4(&local, 0);
-    return local == 1;
+    if (local == 1)
+        return 1;
+    return 0;
 }
