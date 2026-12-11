@@ -1,8 +1,10 @@
 /* Translation unit tu_060144c4 (0x060144C4..0x060152A4, 3552 bytes) */
 #include "sh2.h"
 
+extern void FUN_060b1b94(void);
+
 extern u32 mkr_rand_next(void);
-#define CALL_060B1B94(a, b, c, d, e) ((s32 (*)(u32, u32, u32, u32, u32))0x060B1B94u)(a, b, c, d, e)
+#define CALL_060B1B94(a, b, c, d, e) ((s32 (*)(u32, u32, u32, u32, u32))(void *)FUN_060b1b94)(a, b, c, d, e)
 
 #define G_060A1458 (*(s32 *)0x060A1458)
 #define G_060A145C (*(s32 *)0x060A145C)

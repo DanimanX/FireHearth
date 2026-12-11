@@ -30,7 +30,7 @@ binary, with a dynamic oracle where it helps.
 | Original Sega compilers | **Both available** | Cygnus `2.7-96q3` (`tools/cc1/`) **and** Hitachi SHC `5.0r32` (`tools/shc/`, run via `tools/shc/cc.py`) — §6 decision now settled: **SHC** |
 | `objdiff` / `asm-differ` | Not installed | `make verify` uses its own comparator and says so |
 
-**Gate 0:** `make test` green with no game data. ✅ (64 tests, 2026-12-10; includes SHC compile through wine, TU pool-literal verifier tests, `TestTraceMame`, `TestSaturnOracle`, and `TestGoldenVectors` for pure `MATCHING` functions)
+**Gate 0:** `make test` green with no game data. ✅ (67 tests, 2026-12-11; includes SHC compile through wine, TU pool-literal verifier tests, `TestTraceMame`, `TestSaturnOracle`, `TestBootableRelocationAndDiscPatch`, and `TestGoldenVectors` for pure `MATCHING` functions)
 and `make test-ghidra` (SH-2 import + Saturn map + symbol export). ✅
 
 ---
@@ -271,6 +271,32 @@ README coverage block is generated directly from `work/verify_shc.json`.
    `0x18000` B each) plus `SDDRVS.BIN` (`20 482` B, SCSP 68000 sound driver),
    which would require capturing their runtime load addresses in Phase 5 if
    brought into scope later.
+6. **End-to-end bootable milestone (2026-12-11):** `build/1ST_READ_BOOTABLE.BIN`
+   now boots cleanly end-to-end on Sega Saturn (verified via `make patch-disc`
+   + `tools/saturn_oracle.py` past 1800+ frames, `in_ram=True`, zero BIOS
+   reboots or exceptions). Key enablers:
+   - Replaced 449 hardcoded retail function-pointer casts across 103 files in
+     `src/core/` with ELF-verified linked C symbols, plus wired all IRQ/VBR
+     handlers (V-Blank IN/OUT, SMPC INTBACK, SCSP, SCU DMA ch0-2, Slave SH-2,
+     and VBR exception vectors).
+   - Implemented unlisted GFS CD-transfer (`0x060BB5CA..0x060BB7E2`), GFCD/GFTR
+     (`0x060BBEF0..0x060BC018`, `0x060BAEB0..0x060BB0F4`), and Cinepak GFS
+     stream (`0x060B3B86..0x060B3E0C`, `0x060B9760`) vtable helpers, and fixed
+     runtime bugs in `CDC_CmdExec` (`FUN_060b78de`), `GFS_CdInit` (`FUN_060bc0fc`),
+     `GFS_GetRootDirInfo` (`FUN_060b5770`), `GFCD` task/command wrappers
+     (`FUN_060bd1b0`, `FUN_060be100`, `FUN_060be1c0`, `FUN_060be280`,
+     `FUN_060bdf14`, `FUN_060be05c`), `GFTR` dispatchers (`FUN_060baa6a..baacc`,
+     `FUN_060bae68`), `FUN_0602bc70` (`SDDRVS.BIN` load + `SND_Init`),
+     `FUN_060b3904` (SCU DMA copy), and `FUN_0602c84c` (`SndSeqStat` stack
+     buffer size).
+   - Added `tools/relocate_bootable.py` (splices retail `.rodata` + `.data` and
+     relocates 26 big-endian function pointers to `build/1ST_READ.elf`),
+     `tools/patch_disc.py`, and `Makefile` targets `make patch-disc` and
+     `make run-ymir`.
+   - Verified boot progression: `_start` -> `sys_init_hardware` (`0x1028E`) ->
+     `GFS_Init` (returns `115` root ISO9660 entries) -> `SDDRVS.BIN` + `SND_Init`
+     -> `smpc_bup_init` -> `FUN_06004f08` (`0x102CB`) -> `mkr_main` loop ->
+     opening FMV -> live Title Screen (`FUN_060355a8`, sustained past 1800+ frames).
 
 ---
 

@@ -9,12 +9,22 @@
  */
 #include "sh2.h"
 
+extern void gfs_close(void);
+extern void FUN_06055f78(void);
+extern void FUN_060b4c60(void);
+extern void FUN_060b47c2(void);
+extern void FUN_06056354(void);
+extern void FUN_06056368(void);
+extern void gfs_name_to_id(void);
+extern void FUN_060b4724(void);
+extern void FUN_06006c9c(void);
+
 #define G_0608F090 (*(u8 *)0x0608F090)
 
-#define CALL_GFS_CLOSE ((void (*)(u32))0x060B4954)
-#define CALL_06055F78  ((void (*)(void *, void *, s32))0x06055F78)
-#define CALL_060B4C60  ((s32 (*)(u32, s32, void *, s32))0x060B4C60)
-#define CALL_060B47C2  ((s32 (*)(void *))0x060B47C2)
+#define CALL_GFS_CLOSE ((void (*)(u32))(void *)gfs_close)
+#define CALL_06055F78  ((void (*)(void *, void *, s32))(void *)FUN_06055f78)
+#define CALL_060B4C60  ((s32 (*)(u32, s32, void *, s32))(void *)FUN_060b4c60)
+#define CALL_060B47C2  ((s32 (*)(void *))(void *)FUN_060b47c2)
 
 typedef struct {
     u8 *ptr;      /* +0x00 */
@@ -126,30 +136,30 @@ s32 FUN_06006a90(s8 *name, s32 flag)
     s32 r;
 
     if (first != 0 && first == *name) {
-        if (((s32 (*)(s8 *, s8 *))0x06056354)(cur, name) == 0) {
+        if (((s32 (*)(s8 *, s8 *))(void *)FUN_06056354)(cur, name) == 0) {
             return 0;
         }
     }
 
     FUN_06006a50();
     *(s16 *)0x0608F0A2 = 0;
-    ((void (*)(s8 *, s8 *))0x06056368)(cur, name);
+    ((void (*)(s8 *, s8 *))(void *)FUN_06056368)(cur, name);
 
     *(s32 *)0x06086984 = 1;
     *(u32 *)0x0608698C = 0x06086990;
     *(s32 *)0x06086988 = 0x5A0;
 
-    r = ((s32 (*)(s8 *))0x060B4814)(name);
+    r = ((s32 (*)(s8 *))(void *)gfs_name_to_id)(name);
     if (flag == 0 && r < 0) {
         return r;
     }
 
-    r = ((s32 (*)(s32, void *))0x060B4724)(r, (void *)0x06086984);
+    r = ((s32 (*)(s32, void *))(void *)FUN_060b4724)(r, (void *)0x06086984);
     if (flag == 0 && r < 0) {
         return r;
     }
 
     *(s16 *)0x0608F0A2 = (s16)r;
-    ((void (*)(s32))0x06006C9C)(r);
+    ((void (*)(s32))(void *)FUN_06006c9c)(r);
     return CALL_060B47C2((void *)0x06086984);
 }

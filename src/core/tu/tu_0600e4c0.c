@@ -100,7 +100,7 @@ typedef struct {
 void FUN_0600e61a(void)
 {
     Pair_0605a6dc *p = (Pair_0605a6dc *)0x0605A6DC;
-    if (((s32 (*)(u32, u32, s32))0x0605638C)(p->a, p->b, 4) != 0) {
-        ((void (*)(const char *, u32))0x060067F0)((const char *)0x0605C77E, p->b);
+    if (((s32 (*)(u32, u32, s32))(void *)mkr_strncmp)(p->a, p->b, 4) != 0) {
+        ((void (*)(const char *, u32))(void *)FUN_060067f0)((const char *)0x0605C77E, p->b);
     }
 }

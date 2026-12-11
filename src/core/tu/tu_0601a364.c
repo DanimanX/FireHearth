@@ -1,6 +1,8 @@
 /* Translation unit tu_0601a364 (0x0601A364..0x0601A750, 1004 bytes) */
 #include "sh2.h"
 
+extern void FUN_060b03a4(void);
+
 typedef struct {
     s32 x;
     s32 y;
@@ -26,7 +28,7 @@ extern void FUN_0600c024(s16 *out_x, s16 *out_y, s32 dx, s32 dy, s32 dz);
 extern s32  FUN_060b1b94(s32 a, s32 b);
 extern void FUN_060b022c(u16 a, u16 b, u16 c, Point16 *pts, u32 d);
 extern void FUN_060af756(u16 idx, s32 unk, u16 vram_off, s32 w, s32 h, u8 *data);
-#define CALL_060b03a4 ((void (*)(u16, u16, u16, Point16 *, u32))0x060b03a4)
+#define CALL_060b03a4 ((void (*)(u16, u16, u16, Point16 *, u32))(void *)FUN_060b03a4)
 extern void FUN_0601a750(void);
 extern void FUN_0601aad2(void);
 

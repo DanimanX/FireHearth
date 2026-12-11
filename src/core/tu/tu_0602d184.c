@@ -1,6 +1,20 @@
 /* Translation unit tu_0602d184 (0x0602D184..0x0602D428) */
 #include "sh2.h"
 
+extern void gfs_close(void);
+extern void FUN_060b34be(void);
+extern void FUN_06006b28(void);
+extern void gfs_open(void);
+extern void FUN_06006e04(void);
+extern void FUN_060b4ae8(void);
+extern void FUN_060b4e82(void);
+extern void FUN_060b51fa(void);
+extern void FUN_0602d148(void);
+extern void FUN_0602cf94(void);
+extern void FUN_0602ce70(void);
+extern void FUN_060b4ffe(void);
+extern void FUN_060b4f6c(void);
+
 #define G_060A4920 (*(volatile u32 *)0x060A4920)
 #define G_060A4924 (*(volatile u8 *)0x060A4924)
 #define G_0609E1BC (*(volatile s32 *)0x0609E1BC)
@@ -22,7 +36,7 @@ void FUN_0602d184(u16 arg0, u8 arg1, u8 arg2)
     s32 total;
 
     if (G_060A4920 != 0) {
-        ((void (*)(u32))0x060B4954)(G_060A4920);
+        ((void (*)(u32))(void *)gfs_close)(G_060A4920);
         G_060A4920 = 0;
     }
 
@@ -41,7 +55,7 @@ void FUN_0602d184(u16 arg0, u8 arg1, u8 arg2)
     cmd[9] = 0;
 
     for (i = 0; i < 100; i++) {
-        if (((u8 (*)(u8 *))0x060B34BE)(cmd) == 0) {
+        if (((u8 (*)(u8 *))(void *)FUN_060b34be)(cmd) == 0) {
             break;
         }
     }
@@ -52,28 +66,28 @@ void FUN_0602d184(u16 arg0, u8 arg1, u8 arg2)
     G_060A7E48[6] = (u8)(((num % 100) / 10) + '0');
     G_060A7E48[7] = (u8)((num % 10) + '0');
 
-    fid = ((s32 (*)(void *, u8 *))0x06006B28)(dir_info, G_060A7E48);
+    fid = ((s32 (*)(void *, u8 *))(void *)FUN_06006b28)(dir_info, G_060A7E48);
     if (fid < 0) {
         G_060A4924 = 1;
         return;
     }
 
-    handle = ((u32 (*)(s32))0x060B48C4)(fid);
+    handle = ((u32 (*)(s32))(void *)gfs_open)(fid);
     G_060A4920 = handle;
     if (handle == 0) {
-        ((void (*)(void *, u8 *))0x06006E04)((void *)0x060A7E20, G_060A7E48);
+        ((void (*)(void *, u8 *))(void *)FUN_06006e04)((void *)0x060A7E20, G_060A7E48);
     }
 
-    ((void (*)(u32, s32 *, s32 *, s32 *))0x060B4AE8)(G_060A4920, &sect_size, &num_sects, &rem_bytes);
-    ((void (*)(u32, s32))0x060B4E82)(G_060A4920, sect_size);
-    ((void (*)(u32, s32))0x060B51FA)(G_060A4920, 1);
+    ((void (*)(u32, s32 *, s32 *, s32 *))(void *)FUN_060b4ae8)(G_060A4920, &sect_size, &num_sects, &rem_bytes);
+    ((void (*)(u32, s32))(void *)FUN_060b4e82)(G_060A4920, sect_size);
+    ((void (*)(u32, s32))(void *)FUN_060b51fa)(G_060A4920, 1);
 
     *(volatile u32 *)(G_2609D158 + 0) = 0;
     total = sect_size * (num_sects - 1) + rem_bytes;
     G_0609E1BC = total;
     *(volatile s32 *)(G_2609D158 + 4) = total;
 
-    ((void (*)(void))0x0602D148)();
+    ((void (*)(void))(void *)FUN_0602d148)();
     G_060A4924 = 0;
 }
 
@@ -89,8 +103,8 @@ void FUN_0602d316(void)
 
     *(volatile u16 *)0x25B0042E = 32;
     if (*(s8 *)0x0609E1C0 == 0) {
-        ((void (*)(void))0x0602CF94)();
-        ((void (*)(void))0x0602CE70)();
+        ((void (*)(void))(void *)FUN_0602cf94)();
+        ((void (*)(void))(void *)FUN_0602ce70)();
     }
 
     stream_ptr = (u32 *)0x060A4920;
@@ -103,14 +117,14 @@ void FUN_0602d316(void)
         return;
     }
 
-    ((void (*)(void))0x060B4FFE)();
-    ((void (*)(u32, s32 *, s32 *))0x060B4F6C)(*stream_ptr, &status, &read_size);
+    ((void (*)(void))(void *)FUN_060b4ffe)();
+    ((void (*)(u32, s32 *, s32 *))(void *)FUN_060b4f6c)(*stream_ptr, &status, &read_size);
 
     remain_ptr = (s32 *)0x0609E1BC;
     toggle_ptr = (s8 *)0x0609E1B8;
 
     if (read_size >= *remain_ptr) {
-        ((void (*)(u32))0x060B4954)(*stream_ptr);
+        ((void (*)(u32))(void *)gfs_close)(*stream_ptr);
         *stream_ptr = 0;
         if (*toggle_ptr != 0) {
             *buf_ptr = 0x0609D1B8 + 0x20000000;
@@ -127,7 +141,7 @@ void FUN_0602d316(void)
             *buf_ptr = 0x0609D1B8 + 0x20000000 + 0x0800;
         }
         *toggle_ptr = (s8)(*toggle_ptr == 0);
-        ((void (*)(void))0x0602D148)();
+        ((void (*)(void))(void *)FUN_0602d148)();
         *(s8 *)0x060A4924 = 1;
     }
 }

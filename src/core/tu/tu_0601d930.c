@@ -5,14 +5,28 @@
  */
 #include "sh2.h"
 
-#define CALL_06004AF6 ((void (*)(void))0x06004AF6)
-#define CALL_06004B74 ((void (*)(void))0x06004B74)
-#define CALL_06005B24 ((void (*)(void))0x06005B24)
-#define CALL_0600612C ((void (*)(void))0x0600612C)
-#define CALL_06006134 ((void (*)(void))0x06006134)
-#define CALL_0600613C ((u32 (*)(void))0x0600613C)
-#define CALL_06006144 ((s32 (*)(void))0x06006144)
-#define CALL_0600D17E ((u16 (*)(s32))0x0600D17E)
+extern void vdp2_enable_display(void);
+extern void vdp2_disable_display(void);
+extern void FUN_06005b24(void);
+extern void FUN_0600612c(void);
+extern void FUN_06006134(void);
+extern void FUN_0600613c(void);
+extern void FUN_06006144(void);
+extern void FUN_0600d17e(void);
+extern void FUN_06041670(void);
+extern void FUN_060416c4(void);
+extern void FUN_0602de62(void);
+extern void FUN_060164e8(void);
+extern void FUN_0601b1f8(void);
+
+#define CALL_06004AF6 ((void (*)(void))(void *)vdp2_enable_display)
+#define CALL_06004B74 ((void (*)(void))(void *)vdp2_disable_display)
+#define CALL_06005B24 ((void (*)(void))(void *)FUN_06005b24)
+#define CALL_0600612C ((void (*)(void))(void *)FUN_0600612c)
+#define CALL_06006134 ((void (*)(void))(void *)FUN_06006134)
+#define CALL_0600613C ((u32 (*)(void))(void *)FUN_0600613c)
+#define CALL_06006144 ((s32 (*)(void))(void *)FUN_06006144)
+#define CALL_0600D17E ((u16 (*)(s32))(void *)FUN_0600d17e)
 
 u32 FUN_0601dbae(u16 idx);
 
@@ -187,8 +201,8 @@ void FUN_0601db4e(void)
 /* Unlisted retail helper at ROM 0x0601DB54 */
 void FUN_0601db54(s16 a)
 {
-    ((void (*)(s16, void *))0x06041670)(a, *(void **)0x0609AC5C);
-    ((void (*)(void))0x060416C4)();
+    ((void (*)(s16, void *))(void *)FUN_06041670)(a, *(void **)0x0609AC5C);
+    ((void (*)(void))(void *)FUN_060416c4)();
 }
 
 /* ROM 0x0601DB64 */
@@ -216,7 +230,7 @@ u32 FUN_0601dbae(u16 idx)
 void FUN_0601dbd6(s32 a0, s32 a1, s32 a2, s32 a3, s8 a4, s8 a5)
 {
     ((void (*)(s32, s32, s32, s32, s8, s8))0x0602DE40)(a0, a1, a2, a3, a4, a5);
-    ((void (*)(void))0x0602DE62)();
+    ((void (*)(void))(void *)FUN_0602de62)();
 }
 
 /* ROM 0x0601DBF4 */
@@ -286,6 +300,6 @@ void FUN_0601dca0(s8 v)
 /* Unlisted retail helper at ROM 0x0601DCB2 */
 void FUN_0601dcb2(void)
 {
-    ((void (*)(void))0x060164E8)();
-    ((void (*)(s32))0x0601B1F8)(0);
+    ((void (*)(void))(void *)FUN_060164e8)();
+    ((void (*)(s32))(void *)FUN_0601b1f8)(0);
 }

@@ -3,15 +3,20 @@
 
 #define G_060C46C8 (*(u8 **)0x060C46C8)
 
+extern s32 FUN_060bb5ca(u8 *obj);
+extern void FUN_060bb6fc(u8 *obj, s32 reset_flag);
+extern s32 FUN_060bb7e2(u32 a, u32 b);
+extern s32 FUN_060bb7d6(u8 *obj);
+
 /* @func 0x060B5350 DECOMPILED */
 void FUN_060b5350(void)
 {
     volatile u32 *table = (volatile u32 *)(G_060C46C8 + 4);
 
-    table[0] = 0x060BB5CA;
-    table[1] = 0x060BB6FC;
-    table[2] = 0x060BB7E2;
-    table[3] = 0x060BB7D6;
+    table[0] = (u32)FUN_060bb5ca;
+    table[1] = (u32)FUN_060bb6fc;
+    table[2] = (u32)FUN_060bb7e2;
+    table[3] = (u32)FUN_060bb7d6;
 }
 
 /* @func 0x060B5368 DECOMPILED */

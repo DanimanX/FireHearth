@@ -12,6 +12,14 @@
  */
 #include "sh2.h"
 
+extern void FUN_0601654c(void);
+extern void FUN_060165b4(void);
+extern void FUN_06016724(void);
+extern void FUN_06017fdc(void);
+extern void FUN_06027f50(void);
+extern void FUN_0602c84c(void);
+extern void FUN_060416be(void);
+
 #define G_0609AB00 (*(s8 *)0x0609AB00)
 #define G_0609AB01 (*(u8 *)0x0609AB01)
 #define G_0609AB02 (*(u8 *)0x0609AB02)
@@ -30,13 +38,13 @@
 #define G_060BFC4F ((s8 *)0x060BFC4F)
 #define G_060BFC51 ((s8 *)0x060BFC51)
 
-#define CALL_0601654C ((void (*)(u8 *))0x0601654C)
-#define CALL_060165B4 ((void (*)(u8 *))0x060165B4)
-#define CALL_06016724 ((void (*)(u32))0x06016724)
-#define CALL_06017FDC ((s32 (*)(s32, s32))0x06017FDC)
-#define CALL_06027F50 ((s16 (*)(s16))0x06027F50)
-#define CALL_0602C84C ((void (*)(s32, s32, s32))0x0602C84C)
-#define CALL_060416BE ((s32 (*)(void))0x060416BE)
+#define CALL_0601654C ((void (*)(u8 *))(void *)FUN_0601654c)
+#define CALL_060165B4 ((void (*)(u8 *))(void *)FUN_060165b4)
+#define CALL_06016724 ((void (*)(u32))(void *)FUN_06016724)
+#define CALL_06017FDC ((s32 (*)(s32, s32))(void *)FUN_06017fdc)
+#define CALL_06027F50 ((s16 (*)(s16))(void *)FUN_06027f50)
+#define CALL_0602C84C ((void (*)(s32, s32, s32))(void *)FUN_0602c84c)
+#define CALL_060416BE ((s32 (*)(void))(void *)FUN_060416be)
 
 /* ROM 0x0601626C */
 // @func 0x0601626C DECOMPILED

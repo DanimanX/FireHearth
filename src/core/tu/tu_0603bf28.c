@@ -12,6 +12,8 @@
  */
 #include "sh2.h"
 
+extern void FUN_0603b098(void);
+
 #define G_060A4CF4 (*(s16 *)0x060A4CF4)
 #define G_060A4D2C (*(s16 *)0x060A4D2C)
 #define G_060A4D30 (*(s16 *)0x060A4D30)
@@ -20,7 +22,7 @@
 #define G_060A4D3A (*(s16 *)0x060A4D3A)
 #define G_060A4D3E (*(s16 *)0x060A4D3E)
 
-#define CALL_0603B098 ((void (*)(void))0x0603B098)
+#define CALL_0603B098 ((void (*)(void))(void *)FUN_0603b098)
 
 /* ROM 0x0603BF28 */
 // @func 0x0603BF28 DECOMPILED

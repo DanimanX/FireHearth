@@ -5,6 +5,9 @@
  */
 #include "sh2.h"
 
+extern void FUN_060b0514(void);
+extern void FUN_060b0940(void);
+
 typedef struct {
     s16 x;
     s16 y;
@@ -21,8 +24,8 @@ typedef struct {
 #define G_060A4D3E (*(volatile s16 *)0x060A4D3E)
 #define G_060A4D42 (*(volatile s16 *)0x060A4D42)
 
-#define CALL_060B0514 ((void (*)(s32, s32, s32, s32, s32, Point2D *, s32))0x060B0514)
-#define CALL_060B0940 ((void (*)(s32, s32, s32, s32, s32, Point2D *, s32))0x060B0940)
+#define CALL_060B0514 ((void (*)(s32, s32, s32, s32, s32, Point2D *, s32))(void *)FUN_060b0514)
+#define CALL_060B0940 ((void (*)(s32, s32, s32, s32, s32, Point2D *, s32))(void *)FUN_060b0940)
 
 /* ROM 0x0603BDBC */
 // @func 0x0603BDBC DECOMPILED

@@ -18,6 +18,13 @@
  */
 #include "sh2.h"
 
+extern void FUN_060b7a48(void);
+extern void FUN_060b7a70(void);
+extern void FUN_060b7b24(void);
+extern void FUN_060b7ae0(void);
+extern void FUN_060b7a24(void);
+extern void FUN_060b7a5a(void);
+
 extern int  _builtin_get_imask(void);
 extern void _builtin_set_imask(int mask);
 
@@ -35,10 +42,10 @@ s32 FUN_060b23e4(void *stat)
     CdcReg_060b23e4 resp;
     s32 ret;
 
-    ((void (*)(void *))0x060B7A48)(&cmd);
+    ((void (*)(void *))(void *)FUN_060b7a48)(&cmd);
     cmd.b[0] = 0;
-    ret = ((s32 (*)(s32, void *, void *, s32))0x060B7A70)(0, &cmd, &resp, 1);
-    ((void (*)(const void *, void *))0x060B7B24)(&resp, stat);
+    ret = ((s32 (*)(s32, void *, void *, s32))(void *)FUN_060b7a70)(0, &cmd, &resp, 1);
+    ((void (*)(const void *, void *))(void *)FUN_060b7b24)(&resp, stat);
     return ret;
 }
 
@@ -46,7 +53,7 @@ s32 FUN_060b23e4(void *stat)
 // @func 0x060B2420 DECOMPILED
 s32 FUN_060b2420(u32 arg)
 {
-    ((u32 (*)(u32))0x060B7AE0)(arg);
+    ((u32 (*)(u32))(void *)FUN_060b7ae0)(arg);
     return 0;
 }
 
@@ -60,7 +67,7 @@ s32 FUN_060b242e(u8 *stat)
     ret = FUN_060b2486(resp);
     if (ret != 0)
         return ret;
-    ((void (*)(const void *, void *))0x060B7B24)(resp, stat);
+    ((void (*)(const void *, void *))(void *)FUN_060b7b24)(resp, stat);
     if (*stat == 0xFF || (*stat & 0x20) == 0)
         ret = -8;
     return ret;
@@ -79,8 +86,8 @@ s32 FUN_060b2486(u32 *out)
     for (i = 0; i < 100; i++) {
         imask = _builtin_get_imask();
         _builtin_set_imask(15);
-        ((void (*)(u32 *))0x060B7A24)(out);
-        ((void (*)(u32 *))0x060B7A24)(tmp);
+        ((void (*)(u32 *))(void *)FUN_060b7a24)(out);
+        ((void (*)(u32 *))(void *)FUN_060b7a24)(tmp);
         _builtin_set_imask(imask);
         if (out[0] == tmp[0] && out[1] == tmp[1]) {
             ret = 0;
@@ -97,9 +104,9 @@ s32 FUN_060b2514(u8 *hw)
     CdcReg_060b23e4 cmd;
     s32 ret;
 
-    ((void (*)(void *))0x060B7A48)(&cmd);
+    ((void (*)(void *))(void *)FUN_060b7a48)(&cmd);
     cmd.b[0] = 1;
-    ret = ((s32 (*)(s32, void *, void *))0x060B7A5A)(0, &cmd, &resp);
+    ret = ((s32 (*)(s32, void *, void *))(void *)FUN_060b7a5a)(0, &cmd, &resp);
     hw[0] = resp.b[2];
     hw[1] = resp.b[3];
     hw[2] = resp.b[5];

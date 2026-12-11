@@ -12,13 +12,16 @@
  */
 #include "sh2.h"
 
+extern void FUN_060acce8(void);
+extern void FUN_060ad1c8(void);
+
 typedef struct {
     u16 pad[6];
     u16 dispenbl;
 } SclSysreg;
 
-#define CALL_060ACCE8 ((void (*)(u32, s8))0x060ACCE8)
-#define CALL_060AD1C8 ((void (*)(u32))0x060AD1C8)
+#define CALL_060ACCE8 ((void (*)(u32, s8))(void *)FUN_060acce8)
+#define CALL_060AD1C8 ((void (*)(u32))(void *)FUN_060ad1c8)
 
 #define G_060A16E0   (*(u8 *)0x060A16E0)
 #define G_0609CCD0   (*(s16 *)0x0609CCD0)

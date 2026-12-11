@@ -40,7 +40,7 @@ extern void FUN_060a9c90(void);
 // @func 0x060AF670 DECOMPILED
 void thunk_thunk_FUN_060af2b8(u32 mode, u32 index, s32 enable)
 {
-    ((void (*)(u32, u32, s32))0x060AF2B8)(mode, index, enable);
+    ((void (*)(u32, u32, s32))(void *)FUN_060af2b8)(mode, index, enable);
 }
 
 /* ROM 0x060AF676 */
@@ -48,7 +48,7 @@ void thunk_thunk_FUN_060af2b8(u32 mode, u32 index, s32 enable)
 void FUN_060af676(u16 a0)
 {
     G_060C3C5E = a0;
-    ((void (*)(u32))0x060AEA80)(a0);
+    ((void (*)(u32))(void *)FUN_060aea80)(a0);
 }
 
 /* ROM 0x060AF68A */

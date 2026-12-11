@@ -1,14 +1,23 @@
 /* Translation unit tu_0602cf94 (0x0602CF94..0x0602D184, 496 bytes) */
 #include "sh2.h"
 
-#define CALL_060B3450 ((u8 (*)(u32))0x060B3450)
-#define CALL_060B4954 ((void (*)(u32))0x060B4954)
-#define CALL_06006A50 ((void (*)(void))0x06006A50)
-#define CALL_0602CA08 ((u32 (*)(u32))0x0602CA08)
-#define CALL_06006648 ((u32 (*)(u32))0x06006648)
-#define CALL_06006650 ((void (*)(u32))0x06006650)
-#define CALL_060B34BE ((u8 (*)(u8 *))0x060B34BE)
-#define CALL_060B4D90 ((void (*)(u32, u32, u32, u32))0x060B4D90)
+extern void FUN_060b3450(void);
+extern void gfs_close(void);
+extern void FUN_06006a50(void);
+extern void FUN_0602ca08(void);
+extern void FUN_06006648(void);
+extern void thunk_thunk_FUN_06006706(void);
+extern void FUN_060b34be(void);
+extern void FUN_060b4d90(void);
+
+#define CALL_060B3450 ((u8 (*)(u32))(void *)FUN_060b3450)
+#define CALL_060B4954 ((void (*)(u32))(void *)gfs_close)
+#define CALL_06006A50 ((void (*)(void))(void *)FUN_06006a50)
+#define CALL_0602CA08 ((u32 (*)(u32))(void *)FUN_0602ca08)
+#define CALL_06006648 ((u32 (*)(u32))(void *)FUN_06006648)
+#define CALL_06006650 ((void (*)(u32))(void *)thunk_thunk_FUN_06006706)
+#define CALL_060B34BE ((u8 (*)(u8 *))(void *)FUN_060b34be)
+#define CALL_060B4D90 ((void (*)(u32, u32, u32, u32))(void *)FUN_060b4d90)
 
 #define G_06000344 (*(u32 *)0x06000344)
 #define G_0606B974 (*(u32 *)0x0606B974)

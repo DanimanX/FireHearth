@@ -15,9 +15,13 @@
  */
 #include "sh2.h"
 
-#define CALL_060B37A8 ((void (*)(u16 *, u16))0x060B37A8)
-#define CALL_060B2F44 ((void (*)(s32))0x060B2F44)
-#define CALL_060B2EA2 ((u8 (*)(u16, s8, s8, s8))0x060B2EA2)
+extern void FUN_060b37a8(void);
+extern void FUN_060b2f44(void);
+extern void FUN_060b2ea2(void);
+
+#define CALL_060B37A8 ((void (*)(u16 *, u16))(void *)FUN_060b37a8)
+#define CALL_060B2F44 ((void (*)(s32))(void *)FUN_060b2f44)
+#define CALL_060B2EA2 ((u8 (*)(u16, s8, s8, s8))(void *)FUN_060b2ea2)
 
 #define G_0606B8C8 (*(u32 *)0x0606B8C8)
 #define G_0606B8A8 ((u32 *)0x0606B8A8)
@@ -27,29 +31,29 @@
 void FUN_0602c818(void)
 {
     s32 i;
-    u16 status;
+    u16 status[2];
 
     i = 0;
     do {
         CALL_060B2F44(0);
-        CALL_060B37A8(&status, 0);
+        CALL_060B37A8(status, 0);
         i++;
-    } while (status != 0 && i != 256);
+    } while (status[0] != 0 && i != 256);
 }
 
 /* ROM 0x0602C84C */
 // @func 0x0602C84C DECOMPILED
 s32 FUN_0602c84c(s8 a, s8 b, s8 c)
 {
-    u16 status;
+    u16 status[2];
     u16 i;
     u16 *reg = (u16 *)0x25A00780;
 
     G_0606B8C8++;
 
     for (i = 1; i < 7; i++) {
-        CALL_060B37A8(&status, i);
-        if (status == 0)
+        CALL_060B37A8(status, i);
+        if (status[0] == 0)
             break;
     }
 

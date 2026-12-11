@@ -14,12 +14,19 @@
  */
 #include "sh2.h"
 
-#define CALL_060AC868 ((void (*)(u32))0x060AC868)
-#define CALL_060AEB48 ((void (*)(void))0x060AEB48)
-#define CALL_060ACBCC ((void (*)(u32, u32, u32))0x060ACBCC)
-#define CALL_060ACA88 ((void (*)(u32, u32, u32))0x060ACA88)
-#define CALL_060ACCE8 ((void (*)(u32, u32))0x060ACCE8)
-#define CALL_06007BE6 ((void (*)(u32))0x06007BE6)
+extern void FUN_060ac868(void);
+extern void FUN_060aeb48(void);
+extern void FUN_060acbcc(void);
+extern void FUN_060aca88(void);
+extern void FUN_060acce8(void);
+extern void FUN_06007be6(void);
+
+#define CALL_060AC868 ((void (*)(u32))(void *)FUN_060ac868)
+#define CALL_060AEB48 ((void (*)(void))(void *)FUN_060aeb48)
+#define CALL_060ACBCC ((void (*)(u32, u32, u32))(void *)FUN_060acbcc)
+#define CALL_060ACA88 ((void (*)(u32, u32, u32))(void *)FUN_060aca88)
+#define CALL_060ACCE8 ((void (*)(u32, u32))(void *)FUN_060acce8)
+#define CALL_06007BE6 ((void (*)(u32))(void *)FUN_06007be6)
 
 extern void FUN_060ae844(u32 a0);
 

@@ -1,8 +1,20 @@
 /* Translation unit tu_060bb554 (0x060BB554..0x060BB898, 836 bytes) */
 #include "sh2.h"
 
+extern s32 FUN_060bb8e2(s32 *out_fad, s32 mode);
+extern s32 FUN_060bb9f2(u8 *ctx, s32 val, s32 *out_status);
+extern s32 FUN_060bba78(u8 *obj, s32 *out_count, s32 *out_status);
+extern void FUN_060bbdbc(u8 *ctx);
+extern s32 FUN_060bbdd4(u8 *ctx);
+extern s32 FUN_060bbdf0(u32 a, u32 b, s32 c);
+extern void FUN_060bc054(u8 *ctx, u32 *arg);
+extern s32 FUN_060bc066(u8 *ctx);
+extern s32 FUN_060bc0a2(u8 *ctx);
 extern s32 FUN_060bc0da(u8 *ctx);
+extern void FUN_060bc0e6(u8 *ctx);
 extern s32 FUN_060bc656(u8 *param, u32 arg);
+
+#define G_060C46C8 (*(u8 **)0x060C46C8)
 
 /* @func 0x060BB554 DECOMPILED */
 /* Copy-out helper: writes selected fields of the record at p through the seven
@@ -80,4 +92,100 @@ s32 FUN_060bb784(u8 *obj)
     }
 
     return 2;
+}
+
+/* GFS CD transfer vtable helper 0x060BB5CA (unlisted in symbols.txt) */
+s32 FUN_060bb5ca(u8 *obj)
+{
+    u8 *ctx = obj + 28;
+    s32 status;
+    s32 fad;
+    s32 count;
+    u32 cmd[5];
+    u8 *g;
+
+    if (FUN_060bb9f2(ctx, FUN_060bb8e2(&fad, 0), &status) == 0) {
+        return status;
+    }
+
+    if (FUN_060bc0da(ctx) != 0) {
+        if (*(s32 *)(ctx + 44) > fad) {
+            return 2;
+        }
+        FUN_060bc0e6(ctx);
+        if (*(s32 *)(obj + 84) == *(s32 *)(obj + 88)) {
+            g = G_060C46C8;
+            if (*(s32 *)(g + 0xB0) <= fad) {
+                *(u32 *)(g + 0xAC) = *(u32 *)(g + 0xB0);
+                return 4;
+            }
+        }
+        return 2;
+    }
+
+    if (FUN_060bba78(obj, &count, &status) == 0) {
+        return status;
+    }
+    if (FUN_060bc0a2(ctx) == 0) {
+        return 8;
+    }
+    if (FUN_060bc066(ctx) == 0) {
+        return 8;
+    }
+
+    cmd[0] = 1;
+    cmd[1] = *(u32 *)(ctx + 40);
+    cmd[2] = 1;
+    cmd[3] = *(u32 *)(ctx + 44) - cmd[1];
+    ((u8 *)cmd)[16] = 0;
+
+    status = FUN_060bc656((u8 *)cmd, *(u32 *)(ctx + 28));
+    if (status != 0) {
+        return 8;
+    }
+
+    *(u32 *)(obj + 88) += (u32)count;
+    g = G_060C46C8;
+    *(u32 *)(g + 0xAC) = cmd[1];
+    *(u32 *)(g + 0xB0) = *(u32 *)(ctx + 44);
+    return 1;
+}
+
+/* GFS CD transfer vtable helper 0x060BB6FC (unlisted in symbols.txt) */
+void FUN_060bb6fc(u8 *obj, s32 reset_flag)
+{
+    u8 *ctx = obj + 28;
+    s32 fad;
+    u32 arg;
+    u8 *g;
+
+    if (reset_flag != 0) {
+        g = G_060C46C8;
+        *(u32 *)(g + 0xB0) = 0;
+        *(u32 *)(g + 0xAC) = 0;
+        FUN_060bbdbc(ctx);
+        arg = 3;
+        FUN_060bc054(ctx, &arg);
+    }
+
+    if (FUN_060bc0da(ctx) != 0) {
+        FUN_060bc0e6(ctx);
+        FUN_060bb8e2(&fad, 0);
+        g = G_060C46C8;
+        if (*(s32 *)(g + 0xB0) <= fad) {
+            *(u32 *)(g + 0xAC) = *(u32 *)(g + 0xB0);
+        }
+    }
+}
+
+/* GFS CD transfer vtable helper 0x060BB7D6 (unlisted in symbols.txt) */
+s32 FUN_060bb7d6(u8 *obj)
+{
+    return FUN_060bbdd4(obj + 28);
+}
+
+/* GFS CD transfer vtable helper 0x060BB7E2 (unlisted in symbols.txt) */
+s32 FUN_060bb7e2(u32 a, u32 b)
+{
+    return FUN_060bbdf0(a, b, 0);
 }

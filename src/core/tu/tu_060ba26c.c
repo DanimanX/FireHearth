@@ -12,13 +12,15 @@
  */
 #include "sh2.h"
 
+extern void mkr_strncmp(void);
+
 typedef struct {
     u8 pad[11];
     u8 flags;
     u8 name[12];
 } Entry_060ba26c;
 
-#define CALL_0605638C ((s32 (*)(const void *, const void *, s32))0x0605638C)
+#define CALL_0605638C ((s32 (*)(const void *, const void *, s32))(void *)mkr_strncmp)
 
 /* ROM 0x060BA26C */
 // @func 0x060BA26C DECOMPILED

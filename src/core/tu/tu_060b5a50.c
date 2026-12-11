@@ -207,13 +207,28 @@ void FUN_060b5bc4(const u32 *src, u32 chan)
     *(vu32 *)(0x25FE0014 + off) = v;
 }
 
+static void scu_dma_end_common(u32 ch, u32 vec)
+{
+    int imask = get_imask();
+    set_imask(15);
+    ((volatile u8 *)0x060C46E8)[ch] = 0;
+    (*(void (**)(u32, u32))0x06000300)(vec, ((u32 *)0x060C46D0)[ch]);
+    (*(void (**)(u32, u32))0x06000310)(vec, ((u32 *)0x060C46DC)[ch]);
+    ((volatile u8 *)0x060C46E8)[ch] = 0;
+    set_imask(imask);
+}
+
+static void scu_dma_end_ch0(void) { scu_dma_end_common(0, 75); }
+static void scu_dma_end_ch1(void) { scu_dma_end_common(1, 74); }
+static void scu_dma_end_ch2(void) { scu_dma_end_common(2, 73); }
+
 /* @func 0x060B5C24 DECOMPILED */
 /* Selects a handler table and a parameter value based on the object type,
    then calls three functions to process the object and store results. */
 void FUN_060b5c24(u32 ch)
 {
-    u32 *handler_table;
-    u32 param_value;
+    void (*handler_table)(void) = scu_dma_end_ch0;
+    u32 param_value = 75;
     int imask;
 
     imask = get_imask();
@@ -221,15 +236,15 @@ void FUN_060b5c24(u32 ch)
 
     switch (ch) {
     case 0:
-        handler_table = (u32 *)0x060B5D4C;
+        handler_table = scu_dma_end_ch0;
         param_value = 75;
         break;
     case 1:
-        handler_table = (u32 *)0x060B5DBC;
+        handler_table = scu_dma_end_ch1;
         param_value = 74;
         break;
     case 2:
-        handler_table = (u32 *)0x060B5E2C;
+        handler_table = scu_dma_end_ch2;
         param_value = 73;
         break;
     }
@@ -237,7 +252,7 @@ void FUN_060b5c24(u32 ch)
     ((u32 *)0x060C46D0)[ch] = (*(u32 (**)(u32))0x06000304)(param_value);
     ((u32 *)0x060C46DC)[ch] = (*(u32 (**)(u32))0x06000314)(param_value);
     ((u8 *)0x060C46E8)[ch] = 1;
-    (*(void (**)(u32, u32 *))0x06000300)(param_value, handler_table);
+    (*(void (**)(u32, void (*)(void)))0x06000300)(param_value, handler_table);
     (*(void (**)(u32, u32))0x06000310)(param_value, 0);
     *(vu32 *)(0x25FE0010 + ch * 32) = 0x101;
 

@@ -5,12 +5,19 @@
  */
 #include "sh2.h"
 
-#define CALL_060A9B60 ((void (*)(u32, u32, u32))0x060A9B60)
-#define CALL_060A9C90 ((void (*)(void))0x060A9C90)
-#define CALL_060B770C ((void (*)(void))0x060B770C)
-#define CALL_06042E00 ((void (*)(u32, u32, u32))0x06042E00)
-#define CALL_06042E04 ((void (*)(void))0x06042E04)
-#define CALL_060B769C ((void (*)(u32))0x060B769C)
+extern void FUN_060a9b60(void);
+extern void FUN_060a9c90(void);
+extern void FUN_060b770c(void);
+extern void FUN_06042e00(void);
+extern void FUN_06042e04(void);
+extern void FUN_060b769c(void);
+
+#define CALL_060A9B60 ((void (*)(u32, u32, u32))(void *)FUN_060a9b60)
+#define CALL_060A9C90 ((void (*)(void))(void *)FUN_060a9c90)
+#define CALL_060B770C ((void (*)(void))(void *)FUN_060b770c)
+#define CALL_06042E00 ((void (*)(u32, u32, u32))(void *)FUN_06042e00)
+#define CALL_06042E04 ((void (*)(void))(void *)FUN_06042e04)
+#define CALL_060B769C ((void (*)(u32))(void *)FUN_060b769c)
 
 typedef struct {
     u16 f00;

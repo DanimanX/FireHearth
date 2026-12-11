@@ -1,10 +1,10 @@
 /* Translation unit tu_06045e84 (0x06045E84..0x06046CEA) */
 #include "sh2.h"
 
-#define FUN_0600c4d8 ((s8 (*)(u32, s16, u32))0x0600C4D8)
-#define FUN_0600cfd4 ((void (*)(u32, u32, u32, u32))0x0600CFD4)
-#define FUN_0600b3e0 ((void (*)(u32))0x0600B3E0)
-#define FUN_0600c560 ((void (*)(u32))0x0600C560)
+extern s8 FUN_0600c4d8(u32, s16, u32);
+extern void FUN_0600cfd4(u32, u32, u32, u32);
+extern void FUN_0600b3e0(u32);
+extern void FUN_0600c560(u32);
 
 typedef struct {
     u8 pad0[24];

@@ -3,7 +3,7 @@
 #include "sh2.h"
 
 extern void FUN_060b7a48(void *record);
-extern void FUN_060b7a5e(u32 size, void *record);
+extern s32 FUN_060b7a5e(u32 size, void *record);
 
 typedef struct {
     u8  tag;
@@ -14,7 +14,7 @@ typedef struct {
     u16 word_06;
 } Desc060BE05C;
 
-void FUN_060be05c(u32 param1, u32 param2, u32 param3, u32 param4)
+s32 FUN_060be05c(u32 param1, u32 param2, u32 param3, u32 param4)
 {
     Desc060BE05C desc;
 
@@ -24,5 +24,5 @@ void FUN_060be05c(u32 param1, u32 param2, u32 param3, u32 param4)
     desc.word_02 = (u16)param2;
     desc.byte_04 = (u8)param1;
     desc.word_06 = (u16)param3;
-    FUN_060b7a5e(0x0100, &desc);
+    return FUN_060b7a5e(0x0100, &desc);
 }

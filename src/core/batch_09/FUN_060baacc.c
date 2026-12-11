@@ -14,7 +14,7 @@ typedef struct {
     Ctx_060baacc ctx;
 } Obj_060baacc;
 
-typedef void (*Handler_060baacc)(Ctx_060baacc *ctx);
+typedef void (*Handler_060baacc)(Ctx_060baacc *ctx, void *blk, s32 nsct);
 
 typedef struct {
     u32 f0;
@@ -26,12 +26,11 @@ typedef struct {
 #define TAB_060C5930 ((Entry_060baacc *)0x060C5930)
 
 /* Tail-dispatches through entry [ *(u32 *)(p+0x28) ] of the table at
- * 0x060C5930, calling its +0x0C field with (p+0x0C).  The context passed is
- * the sub-record starting at p+0x0C, whose own +0x1C is the index. */
-void FUN_060baacc(Obj_060baacc *p)
+ * 0x060C5930, calling its +0x0C field with (p+0x0C, blk, nsct). */
+void FUN_060baacc(Obj_060baacc *p, void *blk, s32 nsct)
 {
     Ctx_060baacc *ctx = &p->ctx;
     u32 idx = ctx->idx;
 
-    TAB_060C5930[idx].fn(ctx);
+    TAB_060C5930[idx].fn(ctx, blk, nsct);
 }

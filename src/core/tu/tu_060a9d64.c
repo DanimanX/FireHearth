@@ -14,6 +14,13 @@ typedef struct {
     u8 b;
 } pair_t;
 
+/* SMPC INTBACK interrupt handler (retail 0x060AA0F2). */
+static void smpc_intback_handler_060aa0f2(void)
+{
+    u8 ctrl = *(volatile u8 *)0x060C0C96UL;
+    *(volatile u8 *)0x20100001UL = (u8)((ctrl & 0x80u) | 0x40u);
+}
+
 /* @func 0x060A9D64 DECOMPILED */
 void FUN_060a9d64(u8 mode, u16 arg1, u8 arg2, u32 arg3, u8 arg4)
 {
@@ -49,7 +56,7 @@ void FUN_060a9d64(u8 mode, u16 arg1, u8 arg2, u32 arg3, u8 arg4)
         state[0] = 1;
         state[1] = 0;
         *(u8 *)0x060C0C90 = 0;
-        (*(sys_set_irq_fn *)0x06000300)(71, 0x060AA0F2U);
+        (*(sys_set_irq_fn *)0x06000300)(71, (u32)smpc_intback_handler_060aa0f2);
         (*(sys_chg_imask_fn *)0x06000344)(-129, 0);
         FUN_060aa840();
         return;
@@ -89,7 +96,7 @@ void FUN_060a9d64(u8 mode, u16 arg1, u8 arg2, u32 arg3, u8 arg4)
     *(u8 *)0x060C0C92 = 0;
 
     FUN_060aa7e4();
-    (*(sys_set_irq_fn *)0x06000300)(71, 0x060AA0F2U);
+    (*(sys_set_irq_fn *)0x06000300)(71, (u32)smpc_intback_handler_060aa0f2);
     (*(sys_chg_imask_fn *)0x06000344)(-129, 0);
     FUN_060aa840();
 }

@@ -12,14 +12,17 @@
  */
 #include "sh2.h"
 
+extern void mkr_strcat(void);
+extern void FUN_060067f0(void);
+
 #define G_060A7D24 ((u8 *)0x060A7D24)
 #define G_060BFBCC (*(s16 *)0x060BFBCC)
 #define G_06068B0C ((u8 *)0x06068B0C)
 #define G_060A7D28 ((u8 *)0x060A7D28)
 #define G_060A47A4 (*(u32 *)0x060A47A4)
 
-#define CALL_06056334 ((void (*)(u8 *, u8 *))0x06056334)
-#define CALL_060067F0 ((u32 (*)(u8 *, void *))0x060067F0)
+#define CALL_06056334 ((void (*)(u8 *, u8 *))(void *)mkr_strcat)
+#define CALL_060067F0 ((u32 (*)(u8 *, void *))(void *)FUN_060067f0)
 
 /* ROM 0x06026614 */
 // @func 0x06026614 DECOMPILED

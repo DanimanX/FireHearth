@@ -7,7 +7,7 @@
 #define G_060A9018 ((const u32 *)0x060A9018)
 #define G_06074798 ((const s16 *)0x06074798)
 #define G_060A4854 (*(u16 *)0x060A4854)
-#define FUN_0600c34e ((u16 (*)(s32, s32, s32, s32))0x0600C34E)
+extern u16 FUN_0600c34e(s32, s32, s32, s32);
 #define G_06058160 ((const s8 *)0x06058160)
 
 typedef struct {

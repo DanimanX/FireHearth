@@ -414,7 +414,7 @@ void FUN_060bae68(s32 *obj)
         }
     }
 
-    FUN_060bb34a(obj, val);
+    obj[4] = (s32)FUN_060bb34a(obj, val);
 }
 
 /* @func 0x060BAF2C DECOMPILED */

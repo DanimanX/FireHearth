@@ -7,7 +7,7 @@ extern u32 FUN_060b546e(void);
 extern u32 FUN_060b5638(u32 a, u32 b, u32 c);
 extern u32 FUN_060ba1fc(u32 a, u32 b, u32 c);
 extern void gfs_close(u32 a);
-extern s32 FUN_060b5b3e(u8 *obj);
+extern s32 FUN_060b5b3e(u8 *obj, s32 code);
 extern u32 gfs_get_file_info(u32 entity, u32 a2, u32 a3, u32 a4, u32 *p);
 extern u32 FUN_060bb338(u32 *p);
 extern u32 FUN_060bac7e(u32 *p);
@@ -92,7 +92,7 @@ s32 FUN_060b5872(u8 *obj)
     }
 
     *(s32 *)(ctx + 80) = status;
-    return FUN_060b5b3e(obj);
+    return FUN_060b5b3e(obj, status);
 }
 
 /* @func 0x060B5918 DECOMPILED */

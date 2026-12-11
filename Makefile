@@ -40,6 +40,7 @@ SH_LIBGCC ?= $(or $(wildcard tools/sh-elf/lib-gcc/sh-elf/*/m2/libgcc.a),-lgcc)
 SH_AS   ?= $(dir $(SH_CC))sh-elf-as
 SH_LD   ?= $(dir $(SH_CC))sh-elf-ld
 SH_OBJCOPY ?= $(dir $(SH_CC))sh-elf-objcopy
+SH_NM   ?= $(dir $(SH_CC))sh-elf-nm
 CFLAGS  ?= -m2 -mb -O2 -fomit-frame-pointer -fno-builtin -nostdlib \
            -Iinclude -ffreestanding -Wall
 ASFLAGS ?= -m2 -mb
@@ -162,7 +163,22 @@ boot-test: build
 
 build-bootable: build
 	@test -f "$(BIN)" || { echo "error: retail binary not found: $(BIN)"; exit 2; }
-	@$(PY) -c 'import sys; b=open("build/1ST_READ.BIN","rb").read(); r=open(sys.argv[1],"rb").read(); ro=0x06056800-0x06004000; re_=0x060A9B00-0x06004000; assert len(b)<=ro, f"build too large ({len(b)} > {ro})"; out=bytearray(b.ljust(len(r),b"\x00")); out[ro:re_]=r[ro:re_]; open("build/1ST_READ_BOOTABLE.BIN","wb").write(out); print(f"built: build/1ST_READ_BOOTABLE.BIN ({len(out)} B, .text={len(b)} B + retail .rodata={re_-ro} B)")' "$(BIN)"
+	@$(PY) tools/relocate_bootable.py --bin build/1ST_READ.BIN --elf build/1ST_READ.elf \
+	  --retail "$(BIN)" --symbols config/symbols.txt --nm "$(SH_NM)" \
+	  --out build/1ST_READ_BOOTABLE.BIN
+
+RETAIL_CUE ?= baserom/Magic Knight Rayearth (USA)/Magic Knight Rayearth (USA).cue
+SATURN_BIOS ?= $(HOME)/.config/retroarch/system/saturn_bios.bin
+
+patch-disc: build-bootable
+	$(PY) tools/patch_disc.py --disc "$(RETAIL_CUE)" --bin build/1ST_READ_BOOTABLE.BIN --out-dir work/patched_disc
+
+run-ymir: patch-disc
+	@command -v ymir-sdl3 >/dev/null 2>&1 || { echo "error: ymir-sdl3 not found in PATH" >&2; exit 2; }
+	@mkdir -p work/ymir_profile/roms/ipl
+	@if [ -f "$(SATURN_BIOS)" ] && [ ! -e work/ymir_profile/roms/ipl/saturn_bios.bin ]; then \
+	  ln -s "$(SATURN_BIOS)" work/ymir_profile/roms/ipl/saturn_bios.bin; fi
+	ymir-sdl3 -p work/ymir_profile -d work/patched_disc/firehearth.cue
 
 # ----------------------------------------------------------------- coverage
 # REPORT selects which verification report the coverage numbers trust.

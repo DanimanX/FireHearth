@@ -11,7 +11,9 @@
  */
 #include "sh2.h"
 
-#define CALL_060B7828 ((void (*)(u16))0x060B7828)
+extern void FUN_060b7828(void);
+
+#define CALL_060B7828 ((void (*)(u16))(void *)FUN_060b7828)
 #define G_HIRQ_ACC    (*(volatile u16 *)0x060C4744)
 #define CDB_HIRQ_MSK  (*(volatile s16 *)0x2589000C)
 

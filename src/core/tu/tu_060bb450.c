@@ -57,7 +57,7 @@ s32 FUN_060bb450(GfsFlow_bb450 *fh, GfsDirId_bb450 *dir, u32 fid)
         fh->dir.atr = dir->atr;
     }
 
-    fh->unit = FUN_060bb9b4((u8)dir->atr);
+    fh->unit = FUN_060bb9b4((u8)fh->dir.atr);
     fh->nsct = (size + 0x07FFU) >> 11;
 
     if (fh->unit == 0) {
@@ -85,7 +85,7 @@ void FUN_060bb51e(GfsFlow_bb450 *obj, u32 limit)
     s32 r;
 
     obj->f54 = limit;
-    r = ((s32 (*)(GfsFlow_bb450 *, u32, u32))0x060BBCC4)(obj, 0x7FFFFFFFU, 0);
+    r = ((s32 (*)(GfsFlow_bb450 *, u32, u32))(void *)FUN_060bbcc4)(obj, 0x7FFFFFFFU, 0);
     if (r < 0) {
         r = 0;
     }

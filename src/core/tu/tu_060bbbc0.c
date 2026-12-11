@@ -43,6 +43,10 @@ extern s32 FUN_060bc384(s32 flt);
 extern s32 FUN_060bc518(s32 flt, s32 fmode, const CdcSubh_bbbc0 *subh, s32 a, s32 b);
 extern s32 FUN_060bca64(s32 flt, s32 bufno, s32 flag);
 extern s32 FUN_060bce2a(void);
+extern s32 FUN_060bc724(s32 bufno, s32 spos, s32 snum);
+extern s32 FUN_060bc778(s32 *out);
+extern u32 FUN_060b7808(void);
+extern s32 FUN_060bbdf0(u32 a, s32 b, s32 c);
 extern s32 FUN_060bc6b8(s32 bufno, s32 spos, u32 req, s32 *out_nsct, s32 *out_bytes);
 extern void FUN_060bb554(GfsFlow_bbbc0 *flow, s32 a, s32 b, s32 *p2, s32 *p3,
                          s32 *p1, s32 c, s32 d);
@@ -162,4 +166,68 @@ void FUN_060bbdbc(GfsCdb_bbbc0 *cdb)
 s32 FUN_060bbdd4(GfsCdb_bbbc0 *cdb)
 {
     return cdb->cdb_nsct + cdb->sctpos;
+}
+
+/* Unlisted GFCD transfer helper 0x060BBEF0 (vtable 0x060C5930[1]) */
+void *FUN_060bbef0(u8 *flow, s32 nsct_req)
+{
+    u8 *mgr = *(u8 **)0x060C46C8;
+    u32 *blk = (u32 *)(mgr + 0x0438);
+    u8 *cdb = flow + 28;
+    s32 nsct;
+    s32 nbytes;
+    s32 o16;
+    s32 o20;
+    s32 odelta;
+
+    if (blk[4] != 0) {
+        return 0;
+    }
+    if (FUN_060bc6b8(*(s32 *)(cdb + 4), *(s32 *)(cdb + 36), (u32)nsct_req, &nsct, &nbytes) != 0) {
+        return 0;
+    }
+    if (FUN_060bce2a() != 0) {
+        return 0;
+    }
+    if (nbytes <= 0) {
+        return 0;
+    }
+
+    FUN_060bb554((GfsFlow_bbbc0 *)flow, 0, 0, &o16, &o20, &odelta, 0, 0);
+    if (FUN_060bbdd4((GfsCdb_bbbc0 *)cdb) + nsct >= o16 &&
+        odelta != 0 && nsct > 0) {
+        nbytes -= (o20 - odelta);
+    }
+
+    blk[0] = FUN_060b7808();
+    blk[1] = 0;
+    blk[2] = (u32)nbytes;
+    blk[3] = (u32)nsct;
+    blk[4] = 1;
+    return (void *)blk;
+}
+
+/* Unlisted GFCD transfer helper 0x060BBFC6 (vtable 0x060C5930[2]) */
+s32 FUN_060bbfc6(u32 *blk, u8 *cdb)
+{
+    if (FUN_060bc724(*(s32 *)(cdb + 4), *(s32 *)(cdb + 36), (s32)blk[3]) != 0) {
+        return 0;
+    }
+    if (FUN_060bce2a() != 0) {
+        return 0;
+    }
+    return 1;
+}
+
+/* Unlisted GFCD transfer helper 0x060BC018 (vtable 0x060C5930[3]) */
+void FUN_060bc018(u32 flow, u32 *blk, s32 nsct)
+{
+    s32 dummy;
+
+    FUN_060bc778(&dummy);
+    if (nsct == -1) {
+        nsct = (s32)blk[3];
+    }
+    FUN_060bbdf0(flow, nsct, 1);
+    blk[4] = 0;
 }

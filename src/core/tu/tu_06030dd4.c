@@ -18,16 +18,22 @@
  */
 #include "sh2.h"
 
+extern void FUN_0600ada4(void);
+extern void FUN_060b0940(void);
+extern void FUN_06030744(void);
+extern void FUN_060307aa(void);
+extern void FUN_060308a6(void);
+
 typedef struct {
     s16 x;
     s16 y;
 } XyInt;
 
-#define CALL_0600ADA4 ((s16 (*)(s16))0x0600ADA4)
-#define CALL_060B0940 ((void (*)(s16, s16, s16, u32, s16, XyInt *, u32))0x060B0940)
-#define CALL_06030744 ((void (*)(s16, s16))0x06030744)
-#define CALL_060307AA ((void (*)(s16, s16))0x060307AA)
-#define CALL_060308A6 ((void (*)(s16, s16))0x060308A6)
+#define CALL_0600ADA4 ((s16 (*)(s16))(void *)FUN_0600ada4)
+#define CALL_060B0940 ((void (*)(s16, s16, s16, u32, s16, XyInt *, u32))(void *)FUN_060b0940)
+#define CALL_06030744 ((void (*)(s16, s16))(void *)FUN_06030744)
+#define CALL_060307AA ((void (*)(s16, s16))(void *)FUN_060307aa)
+#define CALL_060308A6 ((void (*)(s16, s16))(void *)FUN_060308a6)
 
 #define G_060A48E0 (*(XyInt *)0x060A48E0)
 #define G_060A48E4 (*(XyInt *)0x060A48E4)

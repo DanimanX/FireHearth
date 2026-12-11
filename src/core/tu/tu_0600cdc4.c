@@ -5,6 +5,11 @@
  */
 #include "sh2.h"
 
+extern void FUN_0600ad84(void);
+extern void FUN_0600ada4(void);
+extern void FUN_0600c34e(void);
+extern void FUN_0600d01c(void);
+
 typedef struct {
     s16 ox;
     s16 oy;
@@ -40,10 +45,10 @@ typedef struct {
 #define G_060A481C (*(Obj_0600cdc4 *volatile *)0x060A481C)
 #define DIR_TAB_06058160 ((const s8 *)0x06058160)
 
-#define CALL_0600AD84 ((s16 (*)(s16))0x0600AD84)
-#define CALL_0600ADA4 ((s16 (*)(s16))0x0600ADA4)
-#define CALL_0600C34E ((s16 (*)(s32, s32, s32, s32))0x0600C34E)
-#define CALL_0600D01C ((void (*)(s32 *, s32 *, s8, s8, s8))0x0600D01C)
+#define CALL_0600AD84 ((s16 (*)(s16))(void *)FUN_0600ad84)
+#define CALL_0600ADA4 ((s16 (*)(s16))(void *)FUN_0600ada4)
+#define CALL_0600C34E ((s16 (*)(s32, s32, s32, s32))(void *)FUN_0600c34e)
+#define CALL_0600D01C ((void (*)(s32 *, s32 *, s8, s8, s8))(void *)FUN_0600d01c)
 
 static s32 helper_0600ceac(Obj_0600cdc4 *a0, Obj_0600cdc4 *a1, s32 mode);
 s32 FUN_0600ced2(s32 a0, s32 a1, s32 a2, s32 a3, s32 mode);

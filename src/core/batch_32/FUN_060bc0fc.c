@@ -21,7 +21,8 @@ extern u32 FUN_060be4b8(u32 a, u32 b);
 s32 FUN_060bc0fc(u32 arg4, u32 arg5)
 {
     u32 temp;
-    u8 val8;
+    u32 ses_word;
+    u8 *ses_bytes = (u8 *)&ses_word;
     u8 local_buf[12];
     s32 loop_index;
     u32 done;
@@ -116,9 +117,9 @@ s32 FUN_060bc0fc(u32 arg4, u32 arg5)
         return -2;
     }
 
-    FUN_060b25bc(0, &val8);
-    FUN_060b25bc(val8, &val8);
-    val = entry_ptr[val8 - 1] & 0x40000000;
+    FUN_060b25bc(0, ses_bytes);
+    FUN_060b25bc(ses_bytes[0], ses_bytes);
+    val = entry_ptr[ses_bytes[0] - 1] & 0x40000000;
     if (val == 0) {
         return -15;
     }

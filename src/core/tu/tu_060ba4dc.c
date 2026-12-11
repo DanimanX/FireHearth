@@ -17,16 +17,16 @@ typedef struct {
 } Rec060baa2e;
 
 struct handler_rec_060baa84 {
-    void (*fn0)(u32 *, u32, u32);
-    void (*fn)(u32 *);
-    void (*fn2)(u32, u32 *);
+    s32 (*fn0)(u32 *, u32, u32);
+    void *(*fn)(u32 *, s32);
+    s32 (*fn2)(u32, u32 *);
     u32 pad2;
 };
 
 #define TBL_060C5930 ((const struct handler_rec_060baa84 *)0x060C5930)
 #define TAB_060C5930 ((void *const *)0x060C5930)
 
-typedef void (*Handler_060baaa4)(u32 a0, u32 *ctx);
+typedef s32 (*Handler_060baaa4)(u32 a0, u32 *ctx);
 
 /* @func 0x060BA4DC DECOMPILED */
 s32 FUN_060ba4dc(s32 *pDescriptor, s32 param5, s32 param6)
@@ -458,30 +458,30 @@ void FUN_060baa2e(Rec060baa2e *dst, const Rec060baa2e *src)
  * index is the word at p+0x28 (loaded as *(p+0xC+0x1C)), stride 16 bytes.
  * The selected entry is called with (p+0xC, 0xFFFF, 0) and the jump is a tail
  * call - sp is restored in the `jmp @r0` delay slot. */
-void FUN_060baa6a(u8 *p)
+s32 FUN_060baa6a(u8 *p)
 {
     u32 *inner = (u32 *)(p + 12);
     u32 idx = inner[7];
 
-    TBL_060C5930[idx].fn0(inner, 0x0000FFFF, 0);
+    return TBL_060C5930[idx].fn0(inner, 0x0000FFFF, 0);
 }
 
 /* @func 0x060BAA84 DECOMPILED */
-void FUN_060baa84(u32 obj)
+void *FUN_060baa84(u32 obj, s32 nsct)
 {
     u32 *inner = (u32 *)(obj + 12);
     u32 state = inner[7];
 
-    TBL_060C5930[state].fn(inner);
+    return TBL_060C5930[state].fn(inner, nsct);
 }
 
 /* @func 0x060BAAA4 DECOMPILED */
 /* Tail-dispatches through entry [ *(u32 *)(a1+0x1C) ] of the table at
  * 0x060C5930, calling its +8 field with (a0, a1+0x1C).  The index is not
  * bounds-checked. */
-void FUN_060baaa4(u32 a0, u8 *a1)
+s32 FUN_060baaa4(u32 a0, u8 *a1)
 {
     u32 idx = *(u32 *)(a1 + 0x1C);
 
-    ((Handler_060baaa4)(*(void *const *)((const u8 *)TAB_060C5930 + idx * 16 + 8)))(a0, (u32 *)(a1 + 0x1C));
+    return ((Handler_060baaa4)(*(void *const *)((const u8 *)TAB_060C5930 + idx * 16 + 8)))(a0, (u32 *)(a1 + 0x1C));
 }

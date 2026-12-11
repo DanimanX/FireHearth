@@ -5,6 +5,11 @@
  */
 #include "sh2.h"
 
+extern void FUN_060b03a4(void);
+extern void FUN_060b1c0c(void);
+extern void FUN_06041174(void);
+extern void FUN_06005b24(void);
+
 typedef struct {
     s16 x;
     s16 y;
@@ -29,10 +34,10 @@ typedef struct {
 #define G_060A4920 (*(volatile u32 *)0x060A4920)
 #define G_060A6962 (*(u16 *)0x060A6962)
 
-#define CALL_060B03A4 ((void (*)(u32, u32, u32, Pt16 *, s16))0x060B03A4)
-#define CALL_060B1C0C ((s32 (*)(s32))0x060B1C0C)
-#define CALL_06041174 ((void (*)(void))0x06041174)
-#define CALL_06005B24 ((void (*)(void))0x06005B24)
+#define CALL_060B03A4 ((void (*)(u32, u32, u32, Pt16 *, s16))(void *)FUN_060b03a4)
+#define CALL_060B1C0C ((s32 (*)(s32))(void *)FUN_060b1c0c)
+#define CALL_06041174 ((void (*)(void))(void *)FUN_06041174)
+#define CALL_06005B24 ((void (*)(void))(void *)FUN_06005b24)
 
 /* ROM 0x0603F518 */
 // @func 0x0603F518 MATCHING

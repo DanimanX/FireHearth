@@ -14,6 +14,12 @@
  */
 #include "sh2.h"
 
+extern void FUN_0600cb32(void);
+extern void FUN_0600b006(void);
+extern void mkr_rand_next(void);
+extern void FUN_0600ce9a(void);
+extern void FUN_0600cfd4(void);
+
 typedef struct {
     u8  pad0[12];
     s8  f0c;
@@ -29,11 +35,11 @@ typedef struct {
     s8  ff0;
 } Actor_0604ff14;
 
-#define CALL_0600CB32 ((s32 (*)(Actor_0604ff14 *))0x0600CB32)
-#define CALL_0600B006 ((void (*)(void *, void *))0x0600B006)
-#define CALL_060B21E6 ((s32 (*)(void))0x060B21E6)
-#define CALL_0600CE9A ((s8 (*)(Actor_0604ff14 *, s32))0x0600CE9A)
-#define CALL_0600CFD4 ((void (*)(Actor_0604ff14 *, s32, s32, s32))0x0600CFD4)
+#define CALL_0600CB32 ((s32 (*)(Actor_0604ff14 *))(void *)FUN_0600cb32)
+#define CALL_0600B006 ((void (*)(void *, void *))(void *)FUN_0600b006)
+#define CALL_060B21E6 ((s32 (*)(void))(void *)mkr_rand_next)
+#define CALL_0600CE9A ((s8 (*)(Actor_0604ff14 *, s32))(void *)FUN_0600ce9a)
+#define CALL_0600CFD4 ((void (*)(Actor_0604ff14 *, s32, s32, s32))(void *)FUN_0600cfd4)
 
 /* ROM 0x0604FF14 */
 // @func 0x0604FF14 MATCHING

@@ -15,6 +15,15 @@
  */
 #include "sh2.h"
 
+extern void FUN_060aeeb0(void);
+extern void FUN_060b1bbc(void);
+extern void FUN_060b1ba8(void);
+extern void vdp2_enable_display(void);
+extern void vdp2_disable_display(void);
+extern void FUN_0602a670(void);
+extern void FUN_06004a20(void);
+extern void FUN_06004a64(void);
+
 #define G_06083F28 (*(u32 *)0x06083F28)
 #define G_06083F2C (*(u32 *)0x06083F2C)
 #define G_06083F30 (*(u32 *)0x06083F30)
@@ -34,15 +43,15 @@
 #define G_06057AF0 (*(u16 **)0x06057AF0)
 #define G_06057AF4 (*(u16 **)0x06057AF4)
 
-#define CALL_060AEEB0 ((void (*)(s32, s32, s16, s16, s16))0x060AEEB0)
-#define CALL_06006166 ((void (*)(s16, s16, s16))0x06006166)
-#define CALL_060B1BBC ((s32  (*)(s32))0x060B1BBC)
-#define CALL_060B1BA8 ((s32  (*)(s32, s32))0x060B1BA8)
-#define CALL_06004AF6 ((void (*)(void))0x06004AF6)
-#define CALL_06004B74 ((void (*)(void))0x06004B74)
-#define CALL_0602A670 ((void (*)(void))0x0602A670)
-#define CALL_06004A20 ((void (*)(void))0x06004A20)
-#define CALL_06004A64 ((void (*)(void))0x06004A64)
+#define CALL_060AEEB0 ((void (*)(s32, s32, s16, s16, s16))(void *)FUN_060aeeb0)
+#define CALL_06006166 ((void (*)(s16, s16, s16))(void *)FUN_06006166)
+#define CALL_060B1BBC ((s32  (*)(s32))(void *)FUN_060b1bbc)
+#define CALL_060B1BA8 ((s32  (*)(s32, s32))(void *)FUN_060b1ba8)
+#define CALL_06004AF6 ((void (*)(void))(void *)vdp2_enable_display)
+#define CALL_06004B74 ((void (*)(void))(void *)vdp2_disable_display)
+#define CALL_0602A670 ((void (*)(void))(void *)FUN_0602a670)
+#define CALL_06004A20 ((void (*)(void))(void *)FUN_06004a20)
+#define CALL_06004A64 ((void (*)(void))(void *)FUN_06004a64)
 
 static void FUN_0600614c(void);
 static void FUN_06006154(void);

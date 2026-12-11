@@ -42,6 +42,12 @@ extern void  FUN_06004490(void);
 #define G_FRAME_CNT   (*(volatile u32 *)0x060A135C)
 #define G_RING_BUF    (*(volatile u32 *)0x0606C290)
 
+static void cpk_err_handler_0602e3a6(void *obj, s32 err)
+{
+    (void)obj;
+    (void)err;
+}
+
 s32 FUN_0602e14c(const s8 *filename)
 {
     u32 para[6];
@@ -70,7 +76,7 @@ s32 FUN_0602e14c(const s8 *filename)
     FUN_0602cf94();
     FUN_0602e408();
     FUN_060b3e6c();
-    FUN_060b4428((void *)0x0602E3A6, 0);
+    FUN_060b4428((void *)cpk_err_handler_0602e3a6, 0);
 
     state = 0;
     ret = 0;

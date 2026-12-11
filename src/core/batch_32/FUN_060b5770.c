@@ -2,53 +2,44 @@
 // @func 0x060B5770 DECOMPILED
 #include "sh2.h"
 
-#define G_060B5808 (*(u32 *)0x060B5808)
-#define G_060B57FA (*(u16 *)0x060B57FA)
-#define G_060B57FC (*(u16 *)0x060B57FC)
-#define G_060B57FE (*(u16 *)0x060B57FE)
-#define G_060B5800 (*(u16 *)0x060B5800)
-#define G_060B5802 (*(u16 *)0x060B5802)
-#define G_060B5804 (*(u16 *)0x060B5804)
-#define G_060B580C (*(u32 *)0x060B580C)
+#define G_060C46C8 (*(u8 **)0x060C46C8)
 
-extern s32 FUN_060b568c(u32 *arg);
-extern void FUN_06055f78(u32 *dest, u32 *src, u32 count);
+extern s32 FUN_060b568c(u8 *pvd_buf);
+extern void FUN_06055f78(void *dest, const void *src, u32 count);
 
+/* Read ISO9660 Primary Volume Descriptor root directory extent and size. */
 s32 FUN_060b5770(u32 *out_struct)
 {
-    u32 *work_ram_base;
-    u32 *entry;
-    u32 *data_ptr;
+    u8 *pvd_root;
+    u8 *out_bytes;
     s32 result;
 
-    work_ram_base = (u32 *)G_060B5808;
-    entry = (u32 *)((u32 *)*work_ram_base)[G_060B57FA];
-
-    if (!(entry[0] & 1))
+    if ((*(u32 *)(G_060C46C8 + 0x00C4) & 1u) == 0) {
         return -2;
+    }
 
-    result = FUN_060b568c(work_ram_base + G_060B57FC);
-    if (result == 0)
+    result = FUN_060b568c(G_060C46C8 + 0x0460);
+    if (result != 0) {
         return result;
+    }
 
-    data_ptr = work_ram_base + G_060B57FC + G_060B57FE;
-    FUN_06055f78(out_struct, data_ptr + 6, 4);
+    pvd_root = G_060C46C8 + 0x0460 + 0x009C;
+    FUN_06055f78(out_struct, pvd_root + 6, 4);
 
-    data_ptr = (u32 *)(out_struct[0] + G_060B5800);
-    out_struct[0] = (u32)data_ptr;
-
-    if ((s32)data_ptr < (s32)G_060B5802)
+    out_struct[0] += 0x96u;
+    if ((s32)out_struct[0] < 0xA6) {
         return -3;
+    }
 
-    FUN_06055f78(out_struct + 4, data_ptr + 14, 4);
-
-    if (out_struct[1] < 0)
+    FUN_06055f78(&out_struct[1], pvd_root + 14, 4);
+    if ((s32)out_struct[1] <= 0) {
         return -3;
+    }
 
-    out_struct[2] = 0;
-    out_struct[3] = G_060B5804;
-    out_struct[2] = 0;
-    out_struct[2] = 0;
-
+    out_bytes = (u8 *)out_struct;
+    out_bytes[10] = 0;
+    out_bytes[11] = 0x80;
+    out_bytes[8] = 0;
+    out_bytes[9] = 0;
     return 0;
 }

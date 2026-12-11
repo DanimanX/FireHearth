@@ -14,6 +14,8 @@
  */
 #include "sh2.h"
 
+extern void FUN_0600bfd6(void);
+
 typedef struct {
     s32 x;
     s32 y;
@@ -37,7 +39,7 @@ typedef struct {
 #define T_MAX_0601BB44(i) (*(u16 *)(0x0605C73A + ((i) << 2)))
 #define T_PTR_0601BB44(i) (*(u32 **)(0x0605C744 + ((i) << 2)))
 
-#define CALL_0600BFD6 ((void (*)(s32 *, s32 *, s32, s32, s32))0x0600BFD6)
+#define CALL_0600BFD6 ((void (*)(s32 *, s32 *, s32, s32, s32))(void *)FUN_0600bfd6)
 
 /* ROM 0x0601BA90 */
 // @func 0x0601BA90 DECOMPILED

@@ -27,6 +27,19 @@
  */
 #include "sh2.h"
 
+extern void FUN_06005b24(void);
+extern void FUN_06006b20(void);
+extern void FUN_0603fede(void);
+extern void FUN_06040044(void);
+extern void FUN_0604010a(void);
+extern void FUN_06040200(void);
+extern void FUN_06040710(void);
+extern void FUN_06040cca(void);
+extern void FUN_0604154e(void);
+extern void FUN_06041572(void);
+extern void FUN_0604158a(void);
+extern void FUN_06041a3c(void);
+
 typedef struct {
     s16 x;
     s16 y;
@@ -70,18 +83,18 @@ typedef struct {
 
 #define SLOT_AT(idx) ((Slot_06041670 *)((u8 *)0x060A6C10 + (u8)((idx) * 24)))
 
-#define CALL_06005B24 ((void (*)(void))0x06005B24)
-#define CALL_06006B20 ((void (*)(void *))0x06006B20)
-#define CALL_0603FEDE ((WinObj_06041670 *(*)(s16, s16, s16, s16, s32, void *))0x0603FEDE)
-#define CALL_06040044 ((void (*)(WinObj_06041670 *))0x06040044)
-#define CALL_0604010A ((void (*)(WinObj_06041670 *))0x0604010A)
-#define CALL_06040200 ((void (*)(WinObj_06041670 *))0x06040200)
-#define CALL_06040710 ((void (*)(WinObj_06041670 *, s16))0x06040710)
-#define CALL_06040CCA ((void (*)(WinObj_06041670 *, s8))0x06040CCA)
-#define CALL_0604154E ((void (*)(void))0x0604154E)
-#define CALL_06041572 ((void (*)(Slot_06041670 *))0x06041572)
-#define CALL_0604158A ((void (*)(s16))0x0604158A)
-#define CALL_06041A3C ((void (*)(s32))0x06041A3C)
+#define CALL_06005B24 ((void (*)(void))(void *)FUN_06005b24)
+#define CALL_06006B20 ((void (*)(void *))(void *)FUN_06006b20)
+#define CALL_0603FEDE ((WinObj_06041670 *(*)(s16, s16, s16, s16, s32, void *))(void *)FUN_0603fede)
+#define CALL_06040044 ((void (*)(WinObj_06041670 *))(void *)FUN_06040044)
+#define CALL_0604010A ((void (*)(WinObj_06041670 *))(void *)FUN_0604010a)
+#define CALL_06040200 ((void (*)(WinObj_06041670 *))(void *)FUN_06040200)
+#define CALL_06040710 ((void (*)(WinObj_06041670 *, s16))(void *)FUN_06040710)
+#define CALL_06040CCA ((void (*)(WinObj_06041670 *, s8))(void *)FUN_06040cca)
+#define CALL_0604154E ((void (*)(void))(void *)FUN_0604154e)
+#define CALL_06041572 ((void (*)(Slot_06041670 *))(void *)FUN_06041572)
+#define CALL_0604158A ((void (*)(s16))(void *)FUN_0604158a)
+#define CALL_06041A3C ((void (*)(s32))(void *)FUN_06041a3c)
 
 void FUN_06041916(s32 idx, s16 x0, s16 y0, s16 x1, s16 y1);
 void FUN_06041974(s32 idx);

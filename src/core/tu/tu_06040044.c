@@ -15,6 +15,14 @@
  */
 #include "sh2.h"
 
+extern void FUN_06005b24(void);
+extern void FUN_0602c84c(void);
+extern void FUN_0603f634(void);
+extern void FUN_0603f664(void);
+extern void FUN_0603f720(void);
+extern void FUN_06040fb4(void);
+extern void FUN_0604029c(void);
+
 typedef struct {
     s16 x;
     s16 y;
@@ -46,13 +54,13 @@ typedef struct {
 #define G_060A694C (*(s16 *)0x060A694C)
 #define G_060A6958 (*(u8 **)0x060A6958)
 
-#define CALL_06005B24 ((void (*)(void))0x06005B24)
-#define CALL_0602C84C ((void (*)(s32, s32, s32))0x0602C84C)
-#define CALL_0603F634 ((void (*)(Win06040044 *))0x0603F634)
-#define CALL_0603F664 ((void (*)(Entry060a5e0c *, s16, s16))0x0603F664)
-#define CALL_0603F720 ((void (*)(Win06040044 *))0x0603F720)
-#define CALL_06040FB4 ((void (*)(void))0x06040FB4)
-#define CALL_0604029C ((void (*)(Win06040044 *, s16, s16, s16))0x0604029C)
+#define CALL_06005B24 ((void (*)(void))(void *)FUN_06005b24)
+#define CALL_0602C84C ((void (*)(s32, s32, s32))(void *)FUN_0602c84c)
+#define CALL_0603F634 ((void (*)(Win06040044 *))(void *)FUN_0603f634)
+#define CALL_0603F664 ((void (*)(Entry060a5e0c *, s16, s16))(void *)FUN_0603f664)
+#define CALL_0603F720 ((void (*)(Win06040044 *))(void *)FUN_0603f720)
+#define CALL_06040FB4 ((void (*)(void))(void *)FUN_06040fb4)
+#define CALL_0604029C ((void (*)(Win06040044 *, s16, s16, s16))(void *)FUN_0604029c)
 
 void FUN_0604010a(Win06040044 *win);
 void FUN_06040144(Win06040044 *win, s16 amount);

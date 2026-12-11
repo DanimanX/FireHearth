@@ -14,7 +14,9 @@
  */
 #include "sh2.h"
 
-#define CALL_0602C84C ((void (*)(s32, s32, s32))0x0602C84C)
+extern void FUN_0602c84c(void);
+
+#define CALL_0602C84C ((void (*)(s32, s32, s32))(void *)FUN_0602c84c)
 
 #define G_060A4D02 (*(s16 *)0x060A4D02)
 #define G_060A4D0B (*(s8  *)0x060A4D0B)

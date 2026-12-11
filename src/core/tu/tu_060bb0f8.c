@@ -244,3 +244,53 @@ Blk_060bb34a *FUN_060bb34a(u32 *src, u32 arg)
     blk->busy = 1;
     return blk;
 }
+
+extern void FUN_060b5bc4(u32 *prm, u32 ch);
+extern void FUN_060b5c24(u32 ch);
+extern void FUN_060b7c28(u32 addr, u32 len);
+
+/* Unlisted GFTR transfer table helpers (0x060C5960 table) */
+s32 FUN_060baeb0(void) { return 1; }
+s32 FUN_060bb098(void) { return 1; }
+s32 FUN_060bb0c6(void) { return 1; }
+s32 FUN_060bb0f4(void) { return 1; }
+s32 FUN_060bb0c2(void) { return 0; }
+s32 FUN_060bb0f0(void) { return 0; }
+
+void FUN_060baeb4(u32 dst, u32 dstride, u32 src, u32 sstride, u32 n)
+{
+    u32 prm[10];
+    u32 masked;
+
+    if (dst == 0) {
+        return;
+    }
+    prm[0] = src;
+    prm[1] = dst;
+    prm[2] = n;
+    prm[3] = (sstride != 0) ? 0x0100u : 0u;
+    if (dstride == 0) {
+        prm[4] = 0;
+    } else {
+        masked = dst & 0x0FFFFFFFu;
+        prm[4] = (masked >= 0x05A00000u && masked < 0x05FE0000u) ? 1u : 2u;
+    }
+    prm[5] = 0;
+    prm[6] = 0;
+    prm[7] = 0;
+    prm[8] = 7;
+    prm[9] = 3;
+    FUN_060b5bc4(prm, 0);
+    FUN_060b5c24(0);
+    FUN_060b7c28(dst, n);
+}
+
+void FUN_060bb09c(u32 *dst, u32 dstride, u32 *src, u32 sstride, u32 n)
+{
+    caseD_20(dst, dstride, src, sstride, n);
+}
+
+void FUN_060bb0ca(u32 *dst, u32 dstride, u32 *src, u32 sstride, u32 n)
+{
+    caseD_20(dst, dstride, src, sstride, n);
+}

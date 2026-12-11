@@ -56,78 +56,62 @@ void FUN_0602c4fc(void);
 /* @func 0x0602BC70 DECOMPILED */
 void FUN_0602bc70(void)
 {
-    u32 low_work_ram;
     s32 result;
     s32 saved_result;
-    u32 param_count;
-    u32 param_base;
-    s32 param_value;
+    u32 snd_init[4];
     u32 temp;
     u32 *hdr;
-    u32 *stack_frame;
-
-    low_work_ram = 0x002B1800;
 
     FUN_06006a50((u32)TRACE_IDX << 2);
     TRACE_LOG(0x0003005E);
 
     TRACE_LOG(0x00030064);
-    result = gfs_name_to_id(0x060A7DD8u);
+    result = gfs_name_to_id(0x060A7DE4u);
     if (result >= 0) {
         saved_result = result;
     } else {
         saved_result = 0;
-        FUN_06006e04((const char *)G_060A7DE4, G_060A7DF0);
+        FUN_06006e04((const char *)0x060A7DF0u, 0x060A7DE4u);
     }
 
-    param_count = G_002B1800;
-    param_base = 0;
-    param_value = 0;
     TRACE_LOG(0x00030069);
 
     do {
-        result = gfs_load(saved_result, (s32)param_base, (u32)param_value, (s32)param_count);
-        param_value = result;
-    } while (result >= 0);
+        result = gfs_load(saved_result, 0, 0x002B1800u, 0x6000);
+    } while (result < 0);
 
     saved_result = result;
 
     TRACE_LOG(0x00030074);
     TRACE_LOG(0x00030076);
 
-    stack_frame = (u32 *)0x060A4908;
-    stack_frame[0] = low_work_ram;
-    stack_frame[1] = (u32)saved_result;
+    snd_init[0] = 0x002B1800u;
+    *((u16 *)snd_init + 2) = (u16)saved_result;
 
     TRACE_LOG(0x00030078);
-    stack_frame[2] = G_0606B8A4;
+    snd_init[2] = 0x0606B8A4u;
 
     TRACE_LOG(0x0003007A);
-    stack_frame[3] = param_count;
+    *((u16 *)snd_init + 6) = 0x6000u;
 
     TRACE_LOG(0x00030080);
-    FUN_060b28d0(stack_frame);
+    FUN_060b28d0(snd_init);
 
     TRACE_LOG(0x00030082);
     FUN_060b2b30(15);
 
     TRACE_LOG(0x00030084);
-    temp = G_25A00404;
-    G_060A4908 = G_25A00080 + *(u32 *)temp;
+    *(u32 *)0x060A4908 = *(volatile u32 *)0x25A00404 + 0x25A00080u;
 
     TRACE_LOG(0x00030087);
-    temp = G_25A000A0;
-    G_060A490C = temp + *(u32 *)G_25A00404;
+    *(u32 *)0x060A490C = *(volatile u32 *)0x25A00404 + 0x25A000A0u;
 
     TRACE_LOG(0x00030089);
-    temp = G_25A00000 + 8;
-    temp = *(u32 *)(G_25A00400 + temp);
-    temp = temp + G_25A00000;
-    G_060A4910 = *(u8 *)temp;
+    temp = *(volatile u32 *)(*(volatile u32 *)0x25A00400 + 0x25A00008u) + 0x25A00000u;
+    *(u32 *)0x060A4910 = temp;
 
     TRACE_LOG(0x0003008B);
-    temp = G_25A00408;
-    G_060A4914 = G_25A00408 + *(u32 *)temp + G_25A00000;
+    *(u32 *)0x060A4914 = *(volatile u32 *)0x25A00408 + 0x25A00000u;
 
     TRACE_LOG(0x0003008D);
     FUN_0602c97c(0);

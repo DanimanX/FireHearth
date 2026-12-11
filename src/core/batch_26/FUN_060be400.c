@@ -2,6 +2,9 @@
 // @func 0x060BE400 DECOMPILED
 #include "sh2.h"
 
+extern void FUN_060b7a48(void);
+extern void FUN_060b7a5e(void);
+
 /* Builds a five-byte command packet on the stack and dispatches it:
  *
  *   FUN_060b7a48(buf);            -- r4 = frame + 16 (`add #16,r4` in the
@@ -23,8 +26,8 @@ typedef struct {
     u16 w[4];
 } CmdBuf_060be400;
 
-#define FN_060B7A48 ((void (*)(CmdBuf_060be400 *))0x060B7A48)
-#define FN_060B7A5E ((u32 (*)(u32, CmdBuf_060be400 *))0x060B7A5E)
+#define FN_060B7A48 ((void (*)(CmdBuf_060be400 *))(void *)FUN_060b7a48)
+#define FN_060B7A5E ((u32 (*)(u32, CmdBuf_060be400 *))(void *)FUN_060b7a5e)
 
 void FUN_060be400(u32 a1, u32 a2, u32 a3, u32 a4)
 {

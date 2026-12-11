@@ -4,6 +4,10 @@
  */
 #include "sh2.h"
 
+extern void FUN_0603bdbc(void);
+extern void FUN_0603c60c(void);
+extern void FUN_0603d6d8(void);
+
 typedef union {
     s16 m[18][6];
     u32 align;
@@ -22,9 +26,9 @@ typedef union {
 #define G_060A4CFC (*(s16 *)0x060A4CFC)
 #define G_060A4CFE (*(s16 *)0x060A4CFE)
 
-#define CALL_0603BDBC ((void (*)(s16, s16, s16))0x0603BDBC)
-#define CALL_0603C60C ((void (*)(s16, s16))0x0603C60C)
-#define CALL_0603D6D8 ((void (*)(s16, s16, s16))0x0603D6D8)
+#define CALL_0603BDBC ((void (*)(s16, s16, s16))(void *)FUN_0603bdbc)
+#define CALL_0603C60C ((void (*)(s16, s16))(void *)FUN_0603c60c)
+#define CALL_0603D6D8 ((void (*)(s16, s16, s16))(void *)FUN_0603d6d8)
 
 /* ROM 0x0603B804 */
 // @func 0x0603B804 DECOMPILED

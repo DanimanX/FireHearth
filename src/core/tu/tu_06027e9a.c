@@ -4,6 +4,8 @@
  */
 #include "sh2.h"
 
+extern void FUN_0601dbae(void);
+
 typedef struct {
     u32 pad[8]; /* +0x00..0x1F */
     s16 outer;  /* +0x20 */
@@ -26,7 +28,7 @@ typedef struct {
 #define G_060BFBCC (*(s16 *)0x060BFBCC)
 #define G_0609C1E0 (*(s16 *)0x0609C1E0)
 
-#define CALL_0601DBAE ((s32 (*)(s32))0x0601DBAE)
+#define CALL_0601DBAE ((s32 (*)(s32))(void *)FUN_0601dbae)
 
 /* ROM 0x06027E9A */
 // @func 0x06027E9A DECOMPILED

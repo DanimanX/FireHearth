@@ -8,7 +8,7 @@ extern u32 FUN_060b7a5e(u32 size, u8 *record);
 /* Builds an 8-byte record on the stack, initializes it through
    FUN_060b7a48, fills it from the three arguments and then hands the
    fixed size 64 and record to FUN_060b7a5e. */
-void FUN_060be1c0(u32 byte_source, u32 record_word0, u32 record_word4)
+s32 FUN_060be1c0(u32 byte_source, u32 record_word0, u32 record_word4)
 {
     u8 record[8];
 
@@ -19,5 +19,5 @@ void FUN_060be1c0(u32 byte_source, u32 record_word0, u32 record_word4)
     *(u32 *)&record[4] = record_word4;
     record[4] = (u8)byte_source;
 
-    FUN_060b7a5e(64, record);
+    return (s32)FUN_060b7a5e(64, record);
 }

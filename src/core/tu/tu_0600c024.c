@@ -10,6 +10,8 @@
  */
 #include "sh2.h"
 
+extern void FUN_0600bfd6(void);
+
 typedef struct {
     u32 f00;
     u32 f04;
@@ -35,7 +37,7 @@ typedef struct {
     Sub_0600c024 *fac;   /* +0xAC (172) */
 } Obj_0600c024;
 
-#define CALL_0600BFD6 ((void (*)(s32 *, s32 *, s32, s32, s32))0x0600BFD6)
+#define CALL_0600BFD6 ((void (*)(s32 *, s32 *, s32, s32, s32))(void *)FUN_0600bfd6)
 
 /* ROM 0x0600C024 */
 // @func 0x0600C024 DECOMPILED

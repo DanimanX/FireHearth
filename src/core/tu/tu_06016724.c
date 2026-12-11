@@ -9,6 +9,9 @@
  */
 #include "sh2.h"
 
+extern void FUN_0600b006(void);
+extern void FUN_0602c84c(void);
+
 typedef struct {
     u8  pad0[12];
     s8  f0c;
@@ -37,8 +40,8 @@ typedef struct {
 #define G_0605A684 ((s8 *)0x0605A684)
 #define G_0609AB04 (*(s8 *)0x0609AB04)
 
-#define CALL_0600B006 ((void (*)(void *, void *))0x0600B006)
-#define CALL_0602C84C ((void (*)(s32, s32, s32))0x0602C84C)
+#define CALL_0600B006 ((void (*)(void *, void *))(void *)FUN_0600b006)
+#define CALL_0602C84C ((void (*)(s32, s32, s32))(void *)FUN_0602c84c)
 
 /* ROM 0x06016724 */
 // @func 0x06016724 MATCHING

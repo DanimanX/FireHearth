@@ -16,6 +16,17 @@ extern void set_imask(int mask);
 #define G_060A4920 (*(volatile u32 *)0x060A4920)
 #define SCSP_REG_42E (*(volatile u16 *)0x25B0042E)
 
+/* SCSP IRQ handler (retail 0x0602CE4C). */
+static void scsp_irq_handler_0602ce4c(void)
+{
+    u8 *p;
+    SCSP_REG_42E = 32U;
+    p = (u8 *)G_060C4698;
+    if (p[1] == 1 && (p[2] & 0x40u) != 0) {
+        *(volatile u16 *)0x21000000UL = 0xFFFFu;
+    }
+}
+
 /* Initializes the SCSP streaming/sound subsystem: masks the SCU interrupt,
  * clears SCSP RAM (0x25A7C000, 16 KB) and the 8-slot control table at
  * 0x2609D158, registers vector 70 -> 0x0602CE4C, signals SCSP under an IMASK=15
@@ -42,7 +53,7 @@ void FUN_0602ce70(void)
 
     FUN_0602cdee();
     G_06000344(-1, 64);
-    G_06000300(70, 0x0602CE4CUL);
+    G_06000300(70, (u32)scsp_irq_handler_0602ce4c);
     G_06000344(-65, 0);
 
     SCSP_REG_42E = 32U;

@@ -114,6 +114,26 @@ typedef void (*void_cb_t)(void);
 #define G_STAGE_FNAME   ((s8 *)0x06056AE4)
 #define G_STAGE_LOADED  (*(u32 *)0x060D0000)
 
+extern void FUN_0602a670(void);
+extern void FUN_06004a20(void);
+extern void FUN_06004a64(void);
+
+static void gameplay_vblank_in_06006412(void)
+{
+    void (*cb)(void) = *(void (**)(void))0x06083F38;
+
+    if (cb != 0 && *(volatile u8 *)0x06083F69 == 0) {
+        cb();
+    }
+    FUN_0602a670();
+    FUN_06004a20();
+}
+
+static void gameplay_vblank_out_06006438(void)
+{
+    FUN_06004a64();
+}
+
 /* ROM 0x060054F4 */
 // @func 0x060054F4 DECOMPILED
 void FUN_060054f4(void)
@@ -133,7 +153,7 @@ void FUN_060054f4(void)
             FUN_0600e200();
             FUN_0600e61a();
             FUN_06005e20();
-            sys_push_vblank_handlers((void *)0x06006412, (void *)0x06006438);
+            sys_push_vblank_handlers((void *)gameplay_vblank_in_06006412, (void *)gameplay_vblank_out_06006438);
             FUN_06005fd0();
             FUN_06005fb6();
             FUN_06007be6(0);

@@ -16,10 +16,15 @@ extern u32 smpc_bup_init(void);
 #define VBLANK_READY_FLAG (*(volatile u32 *)0x06083F24)
 #define TRACE_LOG(val)    (trace_buf[(*trace_idx)++] = (val))
 
+static void sys_vblank_ready_handler(void)
+{
+    VBLANK_READY_FLAG = 1;
+}
+
 /* Early-boot system initialization: wait for first V-blank-OUT via temporary
- * handler at 0x06004E60 if not yet ready, initialize the three memory arenas
- * (low WRAM 0x0023E000 / 0x0020E000 and high WRAM 0x060E8000), seed the RNG,
- * and run core subsystem initializers. */
+ * handler (retail 0x06004E60) if not yet ready, initialize the three memory
+ * arenas (low WRAM 0x0023E000 / 0x0020E000 and high WRAM 0x060E8000), seed
+ * the RNG, and run core subsystem initializers. */
 void sys_init_hardware(void)
 {
     u32 *trace_buf;
@@ -35,7 +40,7 @@ void sys_init_hardware(void)
         (*(sys_chg_scuim_fn *)0x06000344)(0xFFFFFFFFUL, 2);
 
         TRACE_LOG(0x0001024CUL);
-        (*(sys_set_uint_fn *)0x06000300)(0x41, (void *)0x06004E60);
+        (*(sys_set_uint_fn *)0x06000300)(0x41, (void *)sys_vblank_ready_handler);
 
         TRACE_LOG(0x0001024EUL);
         (*(sys_chg_scuim_fn *)0x06000344)(0xFFFFFFFDUL, 0);

@@ -2,7 +2,9 @@
 // @func 0x060B1C0C DECOMPILED
 #include "sh2.h"
 
-#define FN_060B1C96 ((s32 (*)(s32))0x060B1C96)
+extern void FUN_060b1c96(void);
+
+#define FN_060B1C96 ((s32 (*)(s32))(void *)FUN_060b1c96)
 
 /* Folds an angle into [0, 0x5A0000] before the table lookup.  The sign is
  * recorded in r14 (1 when the argument is negative, with `neg r4,r4` giving

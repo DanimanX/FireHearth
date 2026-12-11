@@ -81,3 +81,49 @@ _memcpy:
 .Lmemcpy_done:
 	rts
 	nop
+
+/* Slave SH-2 boot entry stub (retail 0x060A998C, registered via vector 0x94). */
+	.align 2
+	.global _slave_sh2_entry_060a998c
+_slave_sh2_entry_060a998c:
+	stc	sr, r0
+	or	#0xf0, r0
+	ldc	r0, sr
+	mov	#0, r0
+	mov.l	.Lslave_ffee2, r1
+	mov.w	r0, @r1
+	mov.l	.Lslave_ffe60, r1
+	mov.w	r0, @r1
+	mov	#1, r0
+	mov.l	.Lslave_ffe10, r1
+	mov.b	r0, @r1
+	mov.l	.Lslave_ffe92, r1
+	mov	#0x10, r0
+	mov.b	r0, @r1
+	mov	#0x09, r0
+	mov.b	r0, @r1
+	mov.l	.Lslave_sp, r15
+	mov.l	.Lslave_init, r0
+	jsr	@r0
+	nop
+	mov.l	.Lslave_main, r0
+	jmp	@r0
+	nop
+	.align 2
+.Lslave_ffee2:
+	.long	0xfffffee2
+.Lslave_ffe60:
+	.long	0xfffffe60
+.Lslave_ffe10:
+	.long	0xfffffe10
+.Lslave_ffe92:
+	.long	0xfffffe92
+.Lslave_sp:
+	.long	0xc0000800
+.Lslave_init:
+	.long	_FUN_0602cde0
+.Lslave_main:
+	.long	.Lslave_idle
+.Lslave_idle:
+	bra	.Lslave_idle
+	nop

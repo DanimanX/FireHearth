@@ -2,7 +2,9 @@
 // @func 0x06018E5A DECOMPILED
 #include "sh2.h"
 
-#define CALL_0601DBAE ((s32 (*)(u32))0x0601DBAE)
+extern void FUN_0601dbae(void);
+
+#define CALL_0601DBAE ((s32 (*)(u32))(void *)FUN_0601dbae)
 
 /* One-byte flags in High Work RAM; any non-zero flag means "busy". */
 #define B_060A4857 (*(u8 *)0x060A4857)

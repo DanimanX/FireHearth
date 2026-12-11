@@ -535,7 +535,7 @@ u32 FUN_06009796(u32 first, u32 count)
 
     block = mkr_malloc((s32)size, 2);
     if (block == 0) {
-        (*(void (*)(const char *))0x06042E00)((const char *)0x060A7710);
+        (*(void (*)(const char *))(void *)FUN_06042e00)((const char *)0x060A7710);
         FUN_06042e04();
     }
 

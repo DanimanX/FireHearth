@@ -12,9 +12,13 @@
  */
 #include "sh2.h"
 
-#define CALL_060AF4A4 ((void (*)(void *))0x060AF4A4)
-#define CALL_060AF68A ((void (*)(s32))0x060AF68A)
-#define CALL_060AF676 ((void (*)(s32))0x060AF676)
+extern void FUN_060af4a4(void);
+extern void FUN_060af68a(void);
+extern void FUN_060af676(void);
+
+#define CALL_060AF4A4 ((void (*)(void *))(void *)FUN_060af4a4)
+#define CALL_060AF68A ((void (*)(s32))(void *)FUN_060af68a)
+#define CALL_060AF676 ((void (*)(s32))(void *)FUN_060af676)
 
 #define BIOS_CHGSYIM  (*(void (**)(s32, s32))0x06000344)
 #define BIOS_GETSCUIM (*(void *(**)(s32))0x06000304)

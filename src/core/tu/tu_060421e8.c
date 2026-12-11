@@ -6,6 +6,9 @@
  */
 #include "sh2.h"
 
+extern void FUN_060af756(void);
+extern void FUN_060afa2c(void);
+
 typedef struct {
     u32 *vram;   /* +0x00 */
     u8   width;  /* +0x04 */
@@ -20,8 +23,8 @@ typedef struct {
 #define FONT_GLYPH ((const u8 *)0x0607AF8D)
 #define FONT_LUT   ((const u32 *)0x0607AB58)
 
-#define CALL_060AF756 ((void (*)(s16, s32, s32, s32, s32, s32))0x060AF756)
-#define CALL_060AFA2C ((u16 (*)(s16))0x060AFA2C)
+#define CALL_060AF756 ((void (*)(s16, s32, s32, s32, s32, s32))(void *)FUN_060af756)
+#define CALL_060AFA2C ((u16 (*)(s16))(void *)FUN_060afa2c)
 
 void FUN_0604226e(TextBox *tb, u8 ch);
 

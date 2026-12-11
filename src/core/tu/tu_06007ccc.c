@@ -59,7 +59,7 @@ u32 FUN_06007ccc(u32 a, u32 b)
 {
     u32 rec = FUN_06007cf4(a, 0, 0, b);
 
-    ((void (*)(u32, u32, u32))0x06055FBC)(rec + 0x14, 0, 284);
+    ((void (*)(u32, u32, u32))(void *)FUN_06055fbc)(rec + 0x14, 0, 284);
     return rec;
 }
 
@@ -89,26 +89,26 @@ Out_06007d3e *FUN_06007d3e(u16 handle)
     Rec_06007d3e *record;
     Out_06007d3e *handle_out;
 
-    object = ((Obj_06007d3e *(*)(u32))0x060091A2)(handle);
+    object = ((Obj_06007d3e *(*)(u32))(void *)FUN_060091a2)(handle);
     if (object == 0) {
-        ((void (*)(u32))0x06042E00)(0x060A7564);
-        ((void (*)(void))0x06042E04)();
+        ((void (*)(u32))(void *)FUN_06042e00)(0x060A7564);
+        ((void (*)(void))(void *)FUN_06042e04)();
     }
 
     record = (Rec_06007d3e *)object->f1c;
     if (record == 0) {
-        ((void (*)(u32))0x06042E00)(0x060A7584);
-        ((void (*)(void))0x06042E04)();
+        ((void (*)(u32))(void *)FUN_06042e00)(0x060A7584);
+        ((void (*)(void))(void *)FUN_06042e04)();
     }
 
     handle_out = (Out_06007d3e *)FUN_06007ccc(record->f04, (s32)record->f14);
-    ((void (*)(Out_06007d3e *, u32, Rec_06007d3e *))0x06008EDC)(handle_out, 0, record);
-    ((void (*)(Out_06007d3e *, Obj_06007d3e *))0x06009108)(handle_out, object);
+    ((void (*)(Out_06007d3e *, u32, Rec_06007d3e *))(void *)FUN_06008edc)(handle_out, 0, record);
+    ((void (*)(Out_06007d3e *, Obj_06007d3e *))(void *)FUN_06009108)(handle_out, object);
 
     handle_out->f86 = handle_out->f87 = object->f10;
     handle_out->fC0 = object;
 
-    ((void (*)(Obj_06007d3e *))0x060092AE)(object);
+    ((void (*)(Obj_06007d3e *))(void *)FUN_060092ae)(object);
     return handle_out;
 }
 
@@ -120,7 +120,7 @@ void *FUN_06007dba(u16 id, u16 sub)
     u8 *base;
     void *res;
 
-    obj = ((Obj_06007d3e *(*)(u32))0x060091A2)(id);
+    obj = ((Obj_06007d3e *(*)(u32))(void *)FUN_060091a2)(id);
     if (obj == 0) return 0;
     {
         rec = (Rec_06007d3e *)obj->f1c;

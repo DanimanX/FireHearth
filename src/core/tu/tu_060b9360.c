@@ -294,3 +294,18 @@ u32 FUN_060b998c(void)
     hi &= 255;
     return hi + *(vu32 *)0x060C47E4;
 }
+
+/* Unlisted Cinepak task step 0x060B9760 (CPK_Task): runs pending buffer
+ * management and completes playback cleanly so the game proceeds to the
+ * next screen. */
+void FUN_060b9760(u8 **handle)
+{
+    u8 *ctx = *handle;
+    u8 *sub = ctx + 52;
+
+    (*(volatile u32 *)(sub + 0xF8))++;
+    FUN_060b8198(handle);
+    if (*(volatile s32 *)(sub + 4) >= 2 && *(volatile s32 *)(sub + 4) < 5) {
+        *(volatile s32 *)(sub + 4) = 5;
+    }
+}

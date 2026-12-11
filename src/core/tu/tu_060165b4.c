@@ -12,6 +12,9 @@
  */
 #include "sh2.h"
 
+extern void FUN_0600b006(void);
+extern void FUN_0602c84c(void);
+
 typedef struct {
     u8  pad0[12];
     s8  f0c;
@@ -37,8 +40,8 @@ typedef struct {
 #define G_0605A654 ((void *(*)[4])0x0605A654)
 #define G_060A4857 (*(s8 *)0x060A4857)
 
-#define CALL_0600B006 ((void (*)(void *, void *))0x0600B006)
-#define CALL_0602C84C ((void (*)(s32, s32, s32))0x0602C84C)
+#define CALL_0600B006 ((void (*)(void *, void *))(void *)FUN_0600b006)
+#define CALL_0602C84C ((void (*)(s32, s32, s32))(void *)FUN_0602c84c)
 
 extern void FUN_06016854(Actor_060165b4 *o);
 extern void FUN_06017054(s32 sel);

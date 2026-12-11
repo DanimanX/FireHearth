@@ -5,6 +5,18 @@
  */
 #include "sh2.h"
 
+extern void FUN_06006c9c(void);
+extern void FUN_06006e04(void);
+extern void FUN_06042e00(void);
+extern void FUN_06042e04(void);
+extern void FUN_06055fbc(void);
+extern void FUN_060b4638(void);
+extern void gfs_name_to_id(void);
+extern void gfs_open(void);
+extern void gfs_load(void);
+extern void FUN_060b5140(void);
+extern void FUN_060b51fa(void);
+
 typedef struct {
     s32 unk0;
     s32 unk4;
@@ -23,17 +35,17 @@ typedef struct {
 #define G_0608F0A0 (*(s16 *)0x0608F0A0)
 #define G_06057AF8 (*(u32 **)0x06057AF8)
 
-#define CALL_06006C9C ((void (*)(void))0x06006C9C)
-#define CALL_06006E04 ((void (*)(const char *, const char *))0x06006E04)
-#define CALL_06042E00 ((void (*)(const char *, ...))0x06042E00)
-#define CALL_06042E04 ((void (*)(void))0x06042E04)
-#define CALL_06055FBC ((void (*)(void *, s32, s32))0x06055FBC)
-#define CALL_060B4638 ((s32 (*)(s32, void *, GfsDirTbl *))0x060B4638)
-#define CALL_060B4814 ((s32 (*)(const char *))0x060B4814)
-#define CALL_060B48C4 ((s32 (*)(s32))0x060B48C4)
-#define CALL_060B4BB6 ((s32 (*)(s32, s32, void *, s32))0x060B4BB6)
-#define CALL_060B5140 ((void (*)(s32, s32))0x060B5140)
-#define CALL_060B51FA ((void (*)(s32, s32))0x060B51FA)
+#define CALL_06006C9C ((void (*)(void))(void *)FUN_06006c9c)
+#define CALL_06006E04 ((void (*)(const char *, const char *))(void *)FUN_06006e04)
+#define CALL_06042E00 ((void (*)(const char *, ...))(void *)FUN_06042e00)
+#define CALL_06042E04 ((void (*)(void))(void *)FUN_06042e04)
+#define CALL_06055FBC ((void (*)(void *, s32, s32))(void *)FUN_06055fbc)
+#define CALL_060B4638 ((s32 (*)(s32, void *, GfsDirTbl *))(void *)FUN_060b4638)
+#define CALL_060B4814 ((s32 (*)(const char *))(void *)gfs_name_to_id)
+#define CALL_060B48C4 ((s32 (*)(s32))(void *)gfs_open)
+#define CALL_060B4BB6 ((s32 (*)(s32, s32, void *, s32))(void *)gfs_load)
+#define CALL_060B5140 ((void (*)(s32, s32))(void *)FUN_060b5140)
+#define CALL_060B51FA ((void (*)(s32, s32))(void *)FUN_060b51fa)
 
 /* ROM 0x060067CC */
 // @func 0x060067CC DECOMPILED

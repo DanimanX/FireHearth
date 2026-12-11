@@ -2,6 +2,8 @@
 // @func 0x060B5A1A DECOMPILED
 #include "sh2.h"
 
+extern void FUN_060bb51e(void);
+
 /* Field offsets 0x1c/0x50/0x54/0x58 are all 32-bit (`mov.l @r4`, `mov.l
  * r[35],@(r0,r14)` with r0 = 80/84/88).
  *   if (p->0x1c == 0) FUN_060bb51e(p, v);   (r5 is not reloaded: the caller's
@@ -19,7 +21,7 @@ typedef struct {
     u32 f58;
 } Obj_060b5a1a;
 
-#define FN_060BB51E ((void (*)(Obj_060b5a1a *, u32))0x060BB51E)
+#define FN_060BB51E ((void (*)(Obj_060b5a1a *, u32))(void *)FUN_060bb51e)
 
 void FUN_060b5a1a(Obj_060b5a1a *p, u32 v)
 {

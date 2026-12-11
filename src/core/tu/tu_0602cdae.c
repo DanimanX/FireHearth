@@ -48,23 +48,25 @@ void FUN_0602cdd6(void)
         ;
 }
 
+extern void slave_sh2_entry_060a998c(void);
+
 /* ROM 0x0602CDE0 */
 // @func 0x0602CDE0 DECOMPILED
 void FUN_0602cde0(void)
 {
     u32 *vbr = (u32 *)get_vbr();
 
-    vbr[4] = 0x0602CDD6u;
-    vbr[6] = 0x0602CDD6u;
-    vbr[9] = 0x0602CDD6u;
-    vbr[10] = 0x0602CDD6u;
+    vbr[4] = (u32)FUN_0602cdd6;
+    vbr[6] = (u32)FUN_0602cdd6;
+    vbr[9] = (u32)FUN_0602cdd6;
+    vbr[10] = (u32)FUN_0602cdd6;
 }
 
 /* ROM 0x0602CDEE */
 // @func 0x0602CDEE DECOMPILED
 void FUN_0602cdee(void)
 {
-    G_06000310(0x0094u, 0x060A998Cu);
+    G_06000310(0x0094u, (u32)slave_sh2_entry_060a998c);
     *G_0606B974 = 1;
     *G_0606B978 = 2;
     while ((*G_0606B974 & 1) != 0)

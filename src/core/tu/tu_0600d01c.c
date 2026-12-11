@@ -15,7 +15,9 @@
  */
 #include "sh2.h"
 
-#define CALL_060B1BA8 ((s32 (*)(s32, s32))0x060B1BA8)
+extern void FUN_060b1ba8(void);
+
+#define CALL_060B1BA8 ((s32 (*)(s32, s32))(void *)FUN_060b1ba8)
 #define TBL_06058168  ((const s16 *)0x06058168)
 #define TBL_06058178  ((const s8 *)0x06058178)
 

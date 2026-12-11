@@ -1100,5 +1100,72 @@ class TestSaturnOracle(unittest.TestCase):
                 track.close()
 
 
+class TestBootableRelocationAndDiscPatch(unittest.TestCase):
+    """Unit tests for tools/relocate_bootable.py and tools/patch_disc.py."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import relocate_bootable as RB
+        import patch_disc as PD
+        cls.RB = RB
+        cls.PD = PD
+
+    def test_build_relocation_map_includes_symbols_and_unlisted_fun_helpers(self):
+        retail_syms = {0x0600406C: "mkr_main", 0x060BBCC4: "FUN_060bbcc4"}
+        elf_syms = {
+            "mkr_main": 0x06013800,
+            "FUN_060bbcc4": 0x0603D000,
+            "FUN_060bbef0": 0x0603D200,  # unlisted helper
+            "unrelated_sym": 0x06040000,
+        }
+        reloc = self.RB.build_relocation_map(retail_syms, elf_syms)
+        self.assertEqual(reloc[0x0600406C], 0x06013800)
+        self.assertEqual(reloc[0x060BBCC4], 0x0603D000)
+        self.assertEqual(reloc[0x060BBEF0], 0x0603D200)
+        self.assertNotIn(0x06040000, reloc)
+
+    def test_assemble_bootable_splices_and_relocates_rodata_and_data(self):
+        import struct
+        base = self.RB.BASE_ADDR
+        ro_off = self.RB.RODATA_START - base
+        data_off = self.RB.DATA_START - base
+        retail = bytearray(data_off + 0x100)
+        # Put a retail pointer in .rodata and one in .data
+        struct.pack_into(">I", retail, ro_off + 0x10, 0x060189FE)
+        struct.pack_into(">I", retail, data_off + 0x20, 0x060BBEF0)
+        # Non-matching word must remain untouched
+        struct.pack_into(">I", retail, ro_off + 0x14, 0xDEADBEEF)
+
+        rebuilt = b"\x00\x09" * 32
+        reloc_map = {0x060189FE: 0x06021110, 0x060BBEF0: 0x0603E444}
+        out, ro_cnt, data_cnt = self.RB.assemble_bootable(rebuilt, bytes(retail), reloc_map)
+
+        self.assertEqual(ro_cnt, 1)
+        self.assertEqual(data_cnt, 1)
+        self.assertEqual(bytes(out[: len(rebuilt)]), rebuilt)
+        self.assertEqual(struct.unpack_from(">I", out, ro_off + 0x10)[0], 0x06021110)
+        self.assertEqual(struct.unpack_from(">I", out, ro_off + 0x14)[0], 0xDEADBEEF)
+        self.assertEqual(struct.unpack_from(">I", out, data_off + 0x20)[0], 0x0603E444)
+
+    def test_patch_full_disc_replaces_boot_exec_on_synthetic_disc(self):
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = fixture.write_fixture(os.path.join(tmp, "img"), "mode1_2352")
+            boot_bin = Path(tmp) / "1ST_READ_BOOTABLE.BIN"
+            payload = b"\x4f\x22\x00\x0b\x00\x09\x00\x09" * 4
+            boot_bin.write_bytes(payload)
+            out_dir = Path(tmp) / "patched"
+            cue_out = self.PD.patch_full_disc(Path(fx["disc"]), boot_bin, out_dir)
+            self.assertTrue(cue_out.is_file())
+            track, _ = saturn_disc.open_disc(str(cue_out))
+            try:
+                iso = saturn_disc.Iso9660(track)
+                _, rec = saturn_disc.find_boot_executable(iso)
+                self.assertEqual(iso.read_extent(rec["extent"], len(payload)), payload)
+            finally:
+                track.close()
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

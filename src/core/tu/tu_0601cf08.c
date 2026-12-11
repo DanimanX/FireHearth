@@ -21,9 +21,13 @@
  */
 #include "sh2.h"
 
-#define CALL_0601D0B8 ((void (*)(s32, s32))0x0601D0B8)
-#define CALL_0601D138 ((void (*)(s32, s32))0x0601D138)
-#define CALL_0601D198 ((void (*)(s32))0x0601D198)
+extern void FUN_0601d0b8(void);
+extern void FUN_0601d138(void);
+extern void FUN_0601d198(void);
+
+#define CALL_0601D0B8 ((void (*)(s32, s32))(void *)FUN_0601d0b8)
+#define CALL_0601D138 ((void (*)(s32, s32))(void *)FUN_0601d138)
+#define CALL_0601D198 ((void (*)(s32))(void *)FUN_0601d198)
 
 typedef struct {
     s8 f0;
