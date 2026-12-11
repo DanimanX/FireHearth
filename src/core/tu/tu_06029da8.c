@@ -1,11 +1,6 @@
-/* ROM 0x06029DA8 */
-// @func 0x06029DA8 DECOMPILED
+/* Translation unit tu_06029da8 (0x06029DA8..0x0602A024, 636 bytes) */
 #include "sh2.h"
 
-/* Initializes the 512-entry palette/tile buffer at 0x0608F0A8 to 0x8000,
- * invokes FUN_06029d1a for up to four active channel flags at 0x060A16B8,
- * matches `arg1` against stage tables via FUN_0602816a, loads 256 entries via
- * FUN_06007ac8, and clears bit 15 across 0x0608F0A8. */
 extern void FUN_06029d1a(s16 a0, s16 a1, void *dst);
 extern s16  FUN_0602816a(void *entry, void *arg1);
 extern void FUN_06007ac8(s32 a0, s32 a1, u32 a2);
@@ -25,6 +20,9 @@ extern void FUN_06007ac8(s32 a0, s32 a1, u32 a2);
 #define G_COUNTS_CCAE ((volatile s16 *)0x0609CCAE)
 #define G_BASE_9BB8   (*(volatile u32 *)0x06069BB8)
 
+#define G_06068B3C    0x06068B3Cu
+
+/* @func 0x06029DA8 DECOMPILED */
 void FUN_06029da8(s16 arg0, void *arg1, s16 arg2)
 {
     s32 i;
@@ -79,4 +77,10 @@ void FUN_06029da8(s16 arg0, void *arg1, s16 arg2)
     for (i = 0; i < 512; i++) {
         G_BUF_F0A8[i] = (u16)(G_BUF_F0A8[i] & 0x7FFF);
     }
+}
+
+/* @func 0x06029FE4 DECOMPILED */
+s32 FUN_06029fe4(s16 index)
+{
+    return *(s8 *)(G_06068B3C + (s16)(index * 52));
 }

@@ -1,5 +1,4 @@
-/* ROM 0x0604A0B6 */
-// @func 0x0604A0B6 DECOMPILED
+/* Translation unit tu_0604a0b6 (0x0604A0B6..0x0604A6A6, 1520 bytes) */
 #include "sh2.h"
 
 extern u32 FUN_06056308(u32);
@@ -10,20 +9,17 @@ extern u32 FUN_0602ba5c(u32, u32, u32, u32, u32, u32);
 #define G_060A1456 (*(u16 *)0x060A1456)
 #define G_060A294  (*(u16 *)0x060A294)
 
+/* @func 0x0604A0B6 DECOMPILED */
 void FUN_0604a0b6(u32 *out_entry)
 {
-    u32 *work_base;
     u32 *table_base;
     u32 mask;
-    u32 zero;
     u32 offset_8000;
     u32 result;
     u32 val_a;
     u32 val_b;
     u32 abs_a;
     u32 abs_b;
-    u32 max_abs;
-    u32 max_abs2;
     u32 threshold;
     u32 limit;
     u32 saved_val;
@@ -37,10 +33,8 @@ void FUN_0604a0b6(u32 *out_entry)
     u32 shifted_b;
     u32 masked_result;
 
-    work_base = out_entry;
     table_base = (u32 *)0x060A1458;
     mask = G_060A1456;
-    zero = 0;
     offset_8000 = 0x00008000;
 
     result = FUN_06056308((u32)G_060A481C);
@@ -126,4 +120,18 @@ void FUN_0604a0b6(u32 *out_entry)
 
 done:
     return;
+}
+
+typedef struct {
+    u8 pad0[0x24];
+    s32 f_24;
+    u8 pad1[0xEE - 0x28];
+    s16 f_ee;
+} Actor4A278;
+
+/* @func 0x0604A278 DECOMPILED */
+void FUN_0604a278(Actor4A278 *p)
+{
+    s16 idx = p->f_ee++;
+    p->f_24 += ((s32 *)0x0607EC7C)[idx & 31];
 }

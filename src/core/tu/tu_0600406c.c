@@ -1,10 +1,8 @@
-/* ROM 0x0600406C */
-// @func 0x0600406C DECOMPILED
+/* Translation unit tu_0600406c (0x0600406C..0x06004490, 1060 bytes) */
 #include "sh2.h"
 
 extern void set_imask(int mask);
 
-extern void FUN_060043da(void);
 extern void FUN_06004490(void);
 extern void vdp2_disable_display(void);
 extern void sys_init_hardware(void);
@@ -22,14 +20,13 @@ extern void FUN_060333d8(void);
 extern void FUN_06035358(void);
 extern void FUN_06036808(void);
 extern u16 FUN_06042c36(void);
+extern s32 FUN_060b242e(u8 *);
+
+void FUN_060043da(void);
 
 #define TRACE_LOG(val) (trace_buf[(*trace_idx)++] = (val))
 
-/* Main game initialization and top-level state machine loop.
- * Records execution checkpoints into a 256-entry ring buffer at 0x060A6CE8
- * indexed by *(u8 *)0x0607AF8C, initializes system/boot mode from
- * *(u8 **)0x06056A44, masks interrupts during FUN_0600513c, and then loops
- * forever dispatching on the game state at *(u32 *)0x060A13CC. */
+/* @func 0x0600406C DECOMPILED */
 void mkr_main(void)
 {
     u32 *trace_buf;
@@ -157,4 +154,19 @@ void mkr_main(void)
         FUN_06004490();
         TRACE_LOG(0x000100E7UL);
     }
+}
+
+/* @func 0x060043DA DECOMPILED */
+void FUN_060043da(void)
+{
+    u8 buf[12];
+
+    if (FUN_060b242e(buf) != 0)
+        return;
+    if ((buf[0] & 15) != 6)
+        return;
+
+    *(u8 *)(*(u32 *)0x06056A44) = 0;
+    *(u8 *)(*(u32 *)0x06056A48) = 0;
+    (*(void (**)(void))0x0600026C)();
 }

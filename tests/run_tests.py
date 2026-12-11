@@ -952,8 +952,7 @@ class TestGoldenVectors(unittest.TestCase):
         """
         self._run_harness([
             "src/core/batch_09/FUN_06056334.c",
-            "src/core/batch_10/FUN_06017a20.c",
-            "src/core/batch_14/FUN_06017d86.c",
+            "src/core/tu/tu_06017a20.c",
             "src/core/tu/tu_060b1b94.c",
         ], driver)
 

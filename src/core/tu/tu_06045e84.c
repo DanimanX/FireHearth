@@ -1,17 +1,24 @@
 /* Translation unit tu_06045e84 (0x06045E84..0x06046CEA) */
 #include "sh2.h"
 
-extern s8 FUN_0600c4d8(u32 obj, s16 mode, u32 val);
-extern void FUN_0600cfd4(u32 obj, u32 arg, u32 a2, u32 a3);
-extern void FUN_0600b3e0(u32 p);
-extern void FUN_0600c560(u32 obj);
+#define FUN_0600c4d8 ((s8 (*)(u32, s16, u32))0x0600C4D8)
+#define FUN_0600cfd4 ((void (*)(u32, u32, u32, u32))0x0600CFD4)
+#define FUN_0600b3e0 ((void (*)(u32))0x0600B3E0)
+#define FUN_0600c560 ((void (*)(u32))0x0600C560)
 
-/* @func 0x06045E84 DECOMPILED */
-s32 FUN_06045e84(u8 *obj, u8 slot)
+typedef struct {
+    u8 pad0[24];
+    u8 f18;
+    u8 pad1[0xEC - 25];
+    u32 fEC;
+} Obj_06045E84;
+
+/* @func 0x06045E84 MATCHING */
+s32 FUN_06045e84(Obj_06045E84 *obj, u8 slot)
 {
     if (FUN_0600c4d8((u32)obj, *(s16 *)(0x06058150 + ((u32)slot << 1)),
-                     *(u32 *)(obj + 0xEC)) == 0) {
-        obj[24] = slot;
+                     obj->fEC) == 0) {
+        obj->f18 = slot;
         return 0;
     }
     return 1;

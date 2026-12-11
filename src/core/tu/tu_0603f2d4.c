@@ -1,12 +1,12 @@
-/* ROM 0x0603F310 */
-// @func 0x0603F310 DECOMPILED
+/* Translation unit tu_0603f2d4 (0x0603F2D4..0x0603F518, 580 bytes) */
 #include "sh2.h"
 
+extern void FUN_060acb08(u32, u32, u32, u32, u32);
+extern void FUN_06055f78(u32, u32, u32);
 extern void FUN_0602d42c(void);
 extern void FUN_0603f0ba(void);
 extern void FUN_0603f182(s32 a);
 extern void FUN_0603f0e2(s16 main_idx, s16 sub_idx);
-extern void FUN_0603f2d4(void);
 extern void FUN_0603f092(void);
 extern void FUN_0602d184(u16 track, u8 arg1, u8 arg2);
 extern void FUN_0602d316(void);
@@ -17,6 +17,19 @@ extern void FUN_0602d316(void);
 #define G_060A4D18 (*(volatile s16 *)0x060A4D18)
 #define G_060A4D1A (*(volatile s16 *)0x060A4D1A)
 
+/* @func 0x0603F2D4 DECOMPILED */
+void FUN_0603f2d4(void)
+{
+    u32 o = *(u32 *)0x06074888;
+    u32 base = o + 16;
+    u32 end = base + 2 * (u32)*(u16 *)(o + 2);
+
+    FUN_060acb08(8, 0, 0x100, base, end);
+    FUN_06055f78(0x25C00200, end, *(u32 *)(o + 12));
+    FUN_06055f78(0x25C00000, 0x0607489C, 0xA0);
+}
+
+/* @func 0x0603F310 DECOMPILED */
 void FUN_0603f310(void)
 {
     u16 btns;

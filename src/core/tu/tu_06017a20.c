@@ -1,11 +1,25 @@
-/* ROM 0x06017A5A */
-// @func 0x06017A5A DECOMPILED
+/* Translation unit tu_06017a20 (0x06017A20..0x06017ED0, 1200 bytes) */
 #include "sh2.h"
 
-extern s32 FUN_06017a20(u32 param);
 extern void FUN_060167ca(u8 *obj);
 extern void FUN_06016770(u8 *obj);
+extern void FUN_060167f0(u8 *obj);
 
+#define G_0609AB98 (*(volatile u8 *)0x0609AB98)
+#define G_060BFBCC (*(volatile u16 *)0x060BFBCC)
+#define G_0609AB30 0x0609AB30u
+#define G_060A4854 (*(volatile u16 *)0x060A4854)
+#define G_0609AB0B (*(volatile u8 *)0x0609AB0B)
+
+/* @func 0x06017A20 MATCHING */
+s32 FUN_06017a20(u32 v)
+{
+    v &= 0x7F;
+
+    return (v != 8 && (v < 16 || v > 23)) ? 0 : 1;
+}
+
+/* @func 0x06017A5A DECOMPILED */
 void FUN_06017a5a(u8 *obj)
 {
     u8 *ctrl;
@@ -69,4 +83,49 @@ void FUN_06017a5a(u8 *obj)
             ((void (*)(u8 *))0x060167AE)(obj);
         }
     }
+}
+
+/* @func 0x06017D86 MATCHING */
+u32 FUN_06017d86(u32 v)
+{
+    u8 lo = (u8)(v & 0x7f);
+    u8 hi = (u8)((v >> 24) & 0x0f);
+
+    return (hi == 0x0f && lo >= 24 && lo <= 31) ? 1 : 0;
+}
+
+/* @func 0x06017DB2 MATCHING */
+void FUN_06017db2(u32 packed, u8 *lo, u8 *hi)
+{
+    *lo = (u8)(packed & 7u);
+    *hi = (u8)((packed >> 24) & 15u);
+}
+
+/* @func 0x06017DCC DECOMPILED */
+void FUN_06017dcc(u8 *obj)
+{
+    u8 kind = *(u8 *)(obj + 12);
+
+    if (G_0609AB98 != 0)
+        return;
+    if (*(u32 *)(obj + 0x00F0) != 0)
+        return;
+    if (G_060BFBCC == 29)
+        return;
+    if (*(u32 *)(obj + 36) != 0)
+        return;
+    if (kind == 17 || kind == 10 || kind == 11 || kind == 12 || kind == 13)
+        return;
+
+    if (FUN_06017d86(*(volatile u32 *)(G_0609AB30
+                                        + (s32)(s8)(u8)(*(u8 *)(obj + 0x00FA) * 36u))) == 0)
+        return;
+
+    FUN_060167f0(obj);
+
+    if (*(u8 *)(obj + 0x00FA) != 0)
+        return;
+
+    G_060A4854 |= 0x8000;
+    G_0609AB0B = 1;
 }

@@ -1,10 +1,25 @@
-/* ROM 0x06011A30 */
-// @func 0x06011A30 DECOMPILED
+/* Translation unit tu_060119f4 (0x060119F4..0x0601269C, 3240 bytes) */
 #include "sh2.h"
 
+extern void FUN_0601959e(s16 index);
+extern void FUN_0600f9f4(s32 a, s32 b);
+extern void FUN_0600fcd0(s32 value);
 extern s32 mkr_rand_next(void);
 extern u8 *FUN_06007f5c(u32 arg);
 
+/* @func 0x060119F4 DECOMPILED */
+void FUN_060119f4(void)
+{
+    s16 i;
+
+    for (i = 0; i < 3; i++)
+        FUN_0601959e(i);
+
+    FUN_0600f9f4(1, 3);
+    FUN_0600fcd0(57);
+}
+
+/* @func 0x06011A30 DECOMPILED */
 void FUN_06011a30(u32 arg)
 {
     s8 *idx_ptr;
