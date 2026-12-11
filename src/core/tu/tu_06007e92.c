@@ -7,7 +7,7 @@
  *   - FUN_06007e92 (26B): DECOMPILED (92%; 2-mod-4 alignment shifts one load
  *                         schedule relative to retail 0x06007E92)
  *   - FUN_06007eb6 (90B): DECOMPILED (90%; 2-mod-4 alignment + branch merge)
- *   - FUN_06007f10 (76B): DECOMPILED (78%)
+ *   - FUN_06007f10 (76B): DECOMPILED (92%)
  *   - FUN_06007f5c  (4B): DECOMPILED (tail-calls external 0x06007F6C)
  *   - FUN_06007f60  (4B): DECOMPILED (tail-calls external 0x06007F6C)
  */
@@ -72,6 +72,7 @@ Node_06007e92 *FUN_06007eb6(u16 id, u16 sub, s32 bucket)
 Node_06007e92 *FUN_06007f10(Node_06007e92 *head, u16 id, u16 sub)
 {
     Node_06007e92 *p = head;
+    register u8 *base = G_060A1368;
 
     goto test;
 loop:
@@ -89,7 +90,7 @@ loop:
     }
     p = p->next;
 test:
-    if (p != ((Node_06007e92 *)(G_060A1368 + (s8)(p->bucket * 20)))->next) {
+    if (p != ((Node_06007e92 *)(base + (s8)(p->bucket * 20)))->next) {
         goto loop;
     }
     return 0;

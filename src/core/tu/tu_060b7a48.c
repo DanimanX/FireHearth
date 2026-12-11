@@ -13,8 +13,8 @@ extern void FUN_060b7b24(void *block, void *dst);
 
 u32 FUN_060b7a70(u32 a1, u32 a2, u8 *block, u32 flag);
 
-typedef struct { u8 b[8]; }  blk8_t;
-typedef struct { u8 b[12]; } blk12_t;
+typedef struct { u32 w[2]; } blk8_t;
+typedef struct { u32 w[3]; } blk12_t;
 
 #define G_060C58CC (*(const blk8_t *)0x060C58CC)
 #define G_060C4748 ((void *)0x060C4748)

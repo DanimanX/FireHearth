@@ -207,8 +207,8 @@ multi-function TUs and every PC-relative literal-pool reference).
   `MATCHING` functions natively with zero game data required.)*
 
 **Measured verdict distribution over all 1 285 functions (Hitachi SHC 5.0r32, 2026-12-10):**
-124 `MATCHING` (byte-identical, 3 100 B) · 113 `CLOSE` (same operations, different
-register numbering) · 802 `PARTIAL` · 243 `DIFFERS` (needs review) ·
+124 `MATCHING` (byte-identical, 3 100 B) · 114 `CLOSE` (same operations, different
+register numbering) · 801 `PARTIAL` · 243 `DIFFERS` (needs review) ·
 3 `STUB`. **Zero `ERROR`** (also **0 `ERROR`** across all 1 285 functions under
 `sh-elf-gcc 13`).
 

@@ -223,7 +223,10 @@ s32 FUN_060bb334(u32 *p)
 // @func 0x060BB338 DECOMPILED
 s32 FUN_060bb338(Obj_060bb338 *p)
 {
-    return p->f_2c * p->f_04 - p->f_08;
+    s32 a = p->f_04;
+    s32 b = p->f_2c;
+    s32 c = p->f_08;
+    return a * b - c;
 }
 
 /* ROM 0x060BB34A */

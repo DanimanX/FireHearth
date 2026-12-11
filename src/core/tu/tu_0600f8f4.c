@@ -23,22 +23,25 @@ void FUN_0600fd0a(u8 index, s32 dr, s32 dg, s32 db);
 void FUN_0600f8f4(void)
 {
     s32 flag = 0;
+    u8 * volatile p = (u8 *)G_060A481C;
 
-    FUN_0600b07c((u8 *)(G_060A481C + 20), 1, 0, 0, 0);
+    FUN_0600b07c(p + 20, 1, flag, flag, flag);
     FUN_0600fb84();
 
-    *(vu8 *)0x0609ABDC = 0;
+    *(u8 *)0x0609ABDC = (u8)flag;
     FUN_0601e004();
 
-    *(vu8 *)0x0609AB09 = 2;
+    *(u8 *)0x0609AB09 = 2;
     if (flag != 0)
-        *(vu8 *)0x0609AB0A = 0;
+        *(u8 *)0x0609AB0A = (u8)flag;
 }
 
 /* @func 0x0600F934 DECOMPILED */
 void FUN_0600f934(void)
 {
-    FUN_0600b07c((u8 *)(*(u32 *)0x060A481C + 20), 1, 0, 0, 0x0605A6F6);
+    u8 * volatile p = (u8 *)G_060A481C;
+
+    FUN_0600b07c(p + 20, 1, 0, 0, 0x0605A6F6);
     FUN_060aeeb0(1, 0x013F, 0, 0, 0);
     FUN_0602c8ca(*(u32 *)0x0609AC00);
     FUN_0601e034();
@@ -50,14 +53,15 @@ void FUN_0600f934(void)
 void FUN_0600f980(u8 index)
 {
     u16 *p = (u16 *)FUN_06007ba2((u32)index << 4);
-    s16 i;
+    s32 i = 0;
 
-    for (i = 0; i < 16; i += 2) {
+    do {
         *p |= 0x8000;
         p++;
         *p |= 0x8000;
         p++;
-    }
+        i += 2;
+    } while ((s16)i < 16);
 
     FUN_06007bac();
 }
@@ -67,16 +71,18 @@ u32 FUN_0600f9ba(u8 index)
 {
     u16 *p;
     u16 mask;
-    s16 i;
+    s32 i;
 
     p = (u16 *)FUN_06007ba2((u32)index << 4);
     mask = 0x7FFF;
-    for (i = 0; i < 16; i += 2) {
+    i = 0;
+    do {
         *p &= mask;
         p++;
         *p &= mask;
         p++;
-    }
+        i += 2;
+    } while ((s16)i < 16);
     return FUN_06007bac();
 }
 
@@ -97,28 +103,19 @@ void FUN_0600f9f4(s32 list_id, s16 mode)
         flags = *(u16 *)(node + 0x82);
         next = *(u32 *)(node + 4);
 
-        if ((flags & 1) == 0) {
-            flags2 = *(u16 *)(node + 0x80);
-            if ((flags2 & 0x20) == 0) {
-                node = next;
-                continue;
+        if (((flags & 1) != 0 && 1) || ((*(u16 *)(node + 0x80) & 0x20) != 0 && 1)) {
+            if ((flags & 2) != 0) {
+                if (mode == 2) {
+                    *(s8 *)(node + 0x86) = -85;
+                    FUN_06007bac();
+                } else if (mode == 3) {
+                    *(s8 *)(node + 0x86) = *(s8 *)(node + 0x87);
+                    FUN_06007bac();
+                }
             }
         }
 
-        if ((flags & 2) == 0) {
-            node = next;
-            continue;
-        }
-
-        if (mode == 2) {
-            *(s8 *)(node + 0x86) = -85;
-            FUN_06007bac();
-        } else if (mode == 3) {
-            *(s8 *)(node + 0x86) = *(s8 *)(node + 0x87);
-            FUN_06007bac();
-        }
-
-        node = *(u32 *)(node + 4);
+        node = next;
     }
 
     FUN_06007bac();
@@ -137,24 +134,15 @@ void FUN_0600fad8(u8 **out_list, s8 check_extra)
     count = 0;
     node = *(u8 **)(G_LIST_HEAD_060A137C + 4);
 
-    for (;;) {
-        node = *(u8 **)(node + 4);
-        list_off = (s8)(*(s8 *)(node + 15) * 20);
-        sentinel = *(u8 **)(G_LIST_SENTINELS + list_off);
-        if (node == sentinel) {
-            break;
-        }
-
+    while (node = *(u8 **)(node + 4),
+           node != *(u8 **)(G_LIST_SENTINELS + (s8)(*(s8 *)(node + 15) * 20))) {
         if (count == 16) {
             continue;
         }
 
         flags82 = *(u16 *)(node + 0x82);
-        if ((flags82 & 1) == 0) {
-            flags80 = *(u16 *)(node + 0x80);
-            if ((flags80 & 32) == 0) {
-                continue;
-            }
+        if (!(((flags82 & 1) != 0 && 1) || ((*(u16 *)(node + 0x80) & 32) != 0 && 1))) {
+            continue;
         }
 
         if ((flags82 & 2) == 0) {
@@ -194,9 +182,9 @@ void FUN_0600fb84(void)
     const u8 *p = (const u8 *)0x060C3556;
 
     FUN_060aeeb0(0, 0x013F,
-                 *(const volatile u16 *)(p + 4) & 0x01FF,
-                 *(const volatile u16 *)(p + 6) & 0x01FF,
-                 *(const volatile u16 *)(p + 8) & 0x01FF);
+                 *(const u16 *)(p + 4) & 0x01FF,
+                 *(const u16 *)(p + 6) & 0x01FF,
+                 *(const u16 *)(p + 8) & 0x01FF);
 }
 
 /* @func 0x0600FBCC DECOMPILED */
@@ -209,14 +197,15 @@ void FUN_0600fbcc(s16 a, s8 b, s8 c)
 
     if (a >= (s32)b) {
         if ((a & 1) != 0) {
+            s32 bit2 = a & 2;
             if (a > (s32)c) {
-                if ((a & 2) != 0) {
+                if (bit2 != 0) {
                     val = 0x00026666;
                 } else {
                     val = (s32)0xFFFD999A;
                 }
             } else {
-                if ((a & 2) != 0) {
+                if (bit2 != 0) {
                     val = 0x00019999;
                 } else {
                     val = (s32)0xFFFE6667;
@@ -234,50 +223,50 @@ void FUN_0600fbcc(s16 a, s8 b, s8 c)
     }
 
     state_ptr = (s8 *)0x0609ABDC;
-    state = *state_ptr;
-    if (state == 123) {
+    switch (*state_ptr) {
+    case 123:
         *state_ptr = 0;
-    } else if (state == 124 || state == 125) {
+        break;
+    case 124:
+    case 125:
         FUN_0601dfc8(0, 0x00050000, 0, 0x00050000);
-        *state_ptr = (s8)(*state_ptr - 1);
-    } else if (state == 126 || state == 127) {
+        (*state_ptr)--;
+        break;
+    case 126:
+    case 127:
         FUN_0601dfc8(0, (s32)0xFFFB0000, 0, 0x00050000);
-        *state_ptr = (s8)(*state_ptr - 1);
+        (*state_ptr)--;
+        break;
     }
 }
 
 /* @func 0x0600FC9A DECOMPILED */
 void FUN_0600fc9a(u8 a)
 {
-    vu16 *src = (vu16 *)FUN_06007ba2((u32)a << 4);
-    vu16 *dst = (vu16 *)0x0609ABDE;
+    u16 *src = (u16 *)FUN_06007ba2((u32)a << 4);
+    u16 *dst = (u16 *)0x0609ABDE;
     s32 n;
 
     n = 0;
     do {
-        dst[0] = src[0];
-        src++;
-        dst[1] = src[0];
-        src++;
+        *dst++ = *src++;
+        *dst++ = *src++;
         n += 2;
-        dst += 2;
     } while ((s8)n < 16);
 }
 
 /* @func 0x0600FCD0 DECOMPILED */
 void FUN_0600fcd0(u8 index)
 {
-    volatile u16 *dst;
-    volatile u16 *src;
-    s32 i;
+    u16 *src = (u16 *)0x0609ABDE;
+    u16 *dst = (u16 *)FUN_06007ba2((u32)index << 4);
+    s32 i = 0;
 
-    dst = (volatile u16 *)FUN_06007ba2((u32)index * 16u);
-    src = (volatile u16 *)0x0609ABDEu;
-
-    for (i = 0; (s8)i < 16; i += 2) {
-        dst[i] = src[i];
-        dst[i + 1] = src[i + 1];
-    }
+    do {
+        *dst++ = *src++;
+        *dst++ = *src++;
+        i += 2;
+    } while ((s8)i < 16);
 
     FUN_06007bac();
 }
@@ -296,7 +285,7 @@ void FUN_0600fd0a(u8 index, s32 dr, s32 dg, s32 db)
     p = (u16 *)FUN_06007ba2((u32)index << 4);
 
     for (i = 0; i < 16; i++) {
-        c = p[i];
+        c = *p;
         msb = c & 0x8000;
         r = (s16)((c & 31) + dr);
         g = (s16)(((c >> 5) & 31) + dg);
@@ -318,7 +307,8 @@ void FUN_0600fd0a(u8 index, s32 dr, s32 dg, s32 db)
             b = 0;
         }
 
-        p[i] = (u16)(msb | ((u16)b << 10) | ((u16)g << 5) | (u16)r);
+        *p = (u16)(msb | ((u16)b << 10) | ((u16)g << 5) | (u16)r);
+        p++;
     }
 
     FUN_06007bac();
@@ -341,9 +331,9 @@ void FUN_06011966(void)
         FUN_0600fd0a(work_ptr[2], -31, -31, -31);
         work_ptr += 6;
         loop_count += 3;
-    } while ((s32)loop_count < 3);
+    } while ((s16)loop_count < 3);
 
     FUN_0600f9f4(1, 2);
     FUN_0600f9ba(57);
-    FUN_0600fd0a(57, -31, -31, 57);
+    FUN_0600fd0a(57, -31, -31, -31);
 }
