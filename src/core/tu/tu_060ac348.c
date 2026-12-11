@@ -13,149 +13,104 @@
 #define G_060C34F4 (*(u32 *)0x060C34F4)
 #define G_060C3518 (*(u32 *)0x060C3518)
 
-extern void FUN_060b656c(void);
+extern void FUN_060b656c(s32 angle_xy, s32 angle_z, s32 arg2);
 
 /* @func 0x060AC348 DECOMPILED */
-void FUN_060ac348(u32 arg_r4, u32 arg_r5, u32 arg_r6)
+void FUN_060ac348(s32 arg_r4, s32 arg_r5, s32 arg_r6)
 {
-    u32 *dest_a;
-    u32 *dest_b;
-    u32 flag_val;
-    u32 idx;
-    u32 *flag_ptr;
-    u32 zero;
+    s32 *base_a = (s32 *)&G_060C351C;
+    s32 *base_b = (s32 *)&G_060C269C;
 
-    dest_a = (u32 *)G_060C351C;
-    dest_b = (u32 *)G_060C269C;
-    flag_ptr = (u32 *)G_060C54D4;
-    flag_val = *flag_ptr;
-
-    if (flag_val) {
-        dest_b[0] = arg_r4;
-        dest_b[1] = arg_r5;
-        dest_b[4] = arg_r4;
-        dest_b[5] = arg_r5;
-    } else {
-        u32 hi_r4 = (u32)((s16)(u16)(arg_r4 >> 16));
-        u32 hi_r5 = (u32)((s16)(u16)(arg_r5 >> 16));
-        dest_b[0] = arg_r4;
-        dest_b[1] = arg_r5;
-        dest_b[4] = arg_r4;
-        dest_b[5] = arg_r5;
-        dest_b[8] = hi_r4;
-        dest_b[9] = hi_r5;
-    }
-
-    dest_b = (u32 *)G_060C270C;
-    dest_b[17] = arg_r4;
-    dest_b[18] = arg_r5;
-
-    flag_ptr = (u32 *)G_060C34E8;
-    flag_val = *flag_ptr;
-    if (!flag_val) {
-        flag_ptr = (u32 *)G_060C34F0;
-        flag_val = *flag_ptr;
-        if (!flag_val) {
-            flag_ptr = (u32 *)G_060C3514;
-            flag_val = *flag_ptr;
-            if (flag_val) {
-                goto store_r6_a;
-            }
-        }
-        goto store_r6_a;
-    }
-
-    zero = 0;
-    *dest_a = zero;
-
-store_r6_a:
-    *dest_a = arg_r6;
-
-    flag_val = *dest_a;
-    if (!flag_val) {
-        return;
-    }
-
-    zero = 0;
-    arg_r5 = zero;
-    arg_r4 = zero;
-    FUN_060b656c();
-}
-
-/* @func 0x060AC44E DECOMPILED */
-void FUN_060ac44e(s32 dx, s32 dy)
-{
-    u32 *base_a;
-    u32 *base_b;
-    u32 mode;
-    u32 *flag_ptr;
-    u32 flag_val;
-
-    base_a = &G_060C351C;
-    base_b = &G_060C269C;
-    mode = G_060C54D4;
-
-    if (mode == 1) {
-        u32 *vec_base = &G_060C270C;
-        vec_base[17] += dx;
-        vec_base[18] += dy;
-
-        if (G_060C34E8) {
-            if (G_060C34F0) {
-                if (!G_060C3514) {
-                    base_a[0] += dx;
-                } else {
-                    base_a[0] = 0;
-                }
-            } else {
-                base_a[0] += dx;
-            }
+    switch (G_060C54D4) {
+    case 1:
+        ((s32 *)&G_060C270C)[17] = arg_r4;
+        ((s32 *)&G_060C270C)[18] = arg_r5;
+        if (G_060C34E8 && (!G_060C34F0 || !G_060C3514)) {
+            base_a[0] = arg_r6;
         } else {
             base_a[0] = 0;
         }
-
         if (base_a[0] != 0) {
-            FUN_060b656c();
+            FUN_060b656c(0, 0, 0);
         }
-    } else if (mode == 2) {
-        u32 *vec_base = &G_060C278C;
-        vec_base[17] += dx;
-        vec_base[18] += dy;
-
-        if (G_060C34EC) {
-            if (G_060C34F4) {
-                if (!G_060C3518) {
-                    base_a[1] += dx;
-                } else {
-                    base_a[1] = 0;
-                }
-            } else {
-                base_a[1] += dx;
-            }
+        break;
+    case 2:
+        ((s32 *)&G_060C278C)[17] = arg_r4;
+        ((s32 *)&G_060C278C)[18] = arg_r5;
+        if (G_060C34EC && (!G_060C34F4 || !G_060C3518)) {
+            base_a[1] = arg_r6;
         } else {
             base_a[1] = 0;
         }
-
         if (base_a[1] != 0) {
-            FUN_060b656c();
+            FUN_060b656c(0, 0, 0);
         }
-    } else if (mode == 4) {
+        break;
+    case 4:
+        base_b[0] = arg_r4;
+        base_b[1] = arg_r5;
+        break;
+    case 8:
+        base_b[4] = arg_r4;
+        base_b[5] = arg_r5;
+        break;
+    case 16:
+        ((u16 *)base_b)[16] = (u16)(s16)(arg_r4 >> 16);
+        ((u16 *)base_b)[17] = (u16)(s16)(arg_r5 >> 16);
+        break;
+    case 32:
+        ((u16 *)base_b)[18] = (u16)(s16)(arg_r4 >> 16);
+        ((u16 *)base_b)[19] = (u16)(s16)(arg_r5 >> 16);
+        break;
+    }
+}
+
+/* @func 0x060AC44E DECOMPILED */
+void FUN_060ac44e(s32 dx, s32 dy, s32 dz)
+{
+    s32 *base_a = (s32 *)&G_060C351C;
+    s32 *base_b = (s32 *)&G_060C269C;
+
+    switch (G_060C54D4) {
+    case 1:
+        ((s32 *)&G_060C270C)[17] += dx;
+        ((s32 *)&G_060C270C)[18] += dy;
+        if (G_060C34E8 && (!G_060C34F0 || !G_060C3514)) {
+            base_a[0] += dz;
+        } else {
+            base_a[0] = 0;
+        }
+        if (base_a[0] != 0) {
+            FUN_060b656c(0, 0, 0);
+        }
+        break;
+    case 2:
+        ((s32 *)&G_060C278C)[17] += dx;
+        ((s32 *)&G_060C278C)[18] += dy;
+        if (G_060C34EC && (!G_060C34F4 || !G_060C3518)) {
+            base_a[1] += dz;
+        } else {
+            base_a[1] = 0;
+        }
+        if (base_a[1] != 0) {
+            FUN_060b656c(0, 0, 0);
+        }
+        break;
+    case 4:
         base_b[0] += dx;
         base_b[1] += dy;
-        FUN_060b656c();
-    } else if (mode == 8) {
-        s16 sx = (s16)(dx >> 16);
-        s16 sy = (s16)(dy >> 16);
-        u16 *vec_base = (u16 *)base_b;
-        vec_base[16] += sx;
-        vec_base[17] += sy;
-        FUN_060b656c();
-    } else if (mode == 16) {
-        s16 sx = (s16)(dx >> 16);
-        s16 sy = (s16)(dy >> 16);
-        u16 *vec_base = (u16 *)base_b;
-        vec_base[18] += sx;
-        vec_base[19] += sy;
-        FUN_060b656c();
+        break;
+    case 8:
+        base_b[4] += dx;
+        base_b[5] += dy;
+        break;
+    case 16:
+        ((s16 *)base_b)[16] += (s16)(dx >> 16);
+        ((s16 *)base_b)[17] += (s16)(dy >> 16);
+        break;
+    case 32:
+        ((s16 *)base_b)[18] += (s16)(dx >> 16);
+        ((s16 *)base_b)[19] += (s16)(dy >> 16);
+        break;
     }
 }
