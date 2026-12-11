@@ -22,7 +22,7 @@
 #define G_SAVED_ISR   (*(void **)0x0609AA88)
 
 /* ROM 0x0600AD6C */
-// @func 0x0600AD6C MATCHING
+// @func 0x0600AD6C DECOMPILED
 void FUN_0600ad6c(void)
 {
     CALL_060AF4A4((void *)0x06058118);
@@ -34,7 +34,8 @@ void FUN_0600ad6c(void)
 // @func 0x0600AD84 DECOMPILED
 s32 FUN_0600ad84(u16 idx)
 {
-    return (s32)((*(u16 *)(0x06090902 + (u16)(idx * 10)) & 0xFF00)) >> 5;
+    u16 v = *(volatile u16 *)(0x06090902 + (u16)(idx * 10));
+    return (s32)(v & 0xFF00) >> 5;
 }
 
 /* ROM 0x0600ADA4 */

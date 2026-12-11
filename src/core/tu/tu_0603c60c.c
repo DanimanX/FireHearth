@@ -81,28 +81,11 @@ void FUN_0603c64c(void)
 // @func 0x0603C686 DECOMPILED
 void FUN_0603c686(void)
 {
+    struct { u16 a, b, c, d, e; } *p = (void *)0x060BFBC2;
     G_060BFC32 = G_060A4D0C;
     switch (G_060BFC32) {
-    case 0:
-        G_060BFBC2 = 0x0400;
-        G_060BFBC4 = 0x0200;
-        G_060BFBC6 = 0x0100;
-        G_060BFBC8 = 0x1000;
-        G_060BFBCA = 0x0800;
-        break;
-    case 1:
-        G_060BFBC2 = 0x0400;
-        G_060BFBC4 = 0x1000;
-        G_060BFBC6 = 0x0800;
-        G_060BFBC8 = 0x0200;
-        G_060BFBCA = 0x0100;
-        break;
-    case 2:
-        G_060BFBC2 = 0x0100;
-        G_060BFBC4 = 0x1000;
-        G_060BFBC6 = 0x0800;
-        G_060BFBC8 = 0x0400;
-        G_060BFBCA = 0x0200;
-        break;
+    case 0: p->a = 0x0400; p->b = 0x0200; p->c = 0x0100; p->d = 0x1000; p->e = 0x0800; break;
+    case 1: p->a = 0x0400; p->d = 0x0200; p->e = 0x0100; p->b = 0x1000; p->c = 0x0800; break;
+    case 2: p->a = 0x0100; p->d = 0x0400; p->e = 0x0200; p->b = 0x1000; p->c = 0x0800; break;
     }
 }

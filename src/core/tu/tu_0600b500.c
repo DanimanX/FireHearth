@@ -544,8 +544,8 @@ void FUN_0600bf50(s16 *out_x, s16 *out_y, vec3_t *v)
     s32 b;
 
     FUN_0600bf1c(&a, &b, v);
-    *out_x = (s16)(((u32)a + 0x8000u) >> 16);
-    *out_y = (s16)(((u32)b + 0x8000u) >> 16);
+    *out_x = (s16)((a + 0x8000) >> 16);
+    *out_y = (s16)((b + 0x8000) >> 16);
 }
 
 /* @func 0x0600BF82 DECOMPILED */
