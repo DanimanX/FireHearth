@@ -31,16 +31,12 @@
 extern void FUN_0601db64(u32 id);
 
 #define G_060A4930 (*(vu8 *)0x060A4930)
-#define G_060A4931 (*(vu8 *)0x060A4931)
+#define G_060A4931 (*(volatile s8 *)0x060A4931)
 #define G_060A173C (*(volatile s16 *)0x060A173C)
 
 void FUN_06038f98(void)
 {
-    s32 sel;
-
-    if (G_060A4931 >= 12)
-        return;
-    sel = (s32)G_060A173C;
+    s32 sel = (s32)G_060A173C;
 
     switch (G_060A4931) {
     case 0:

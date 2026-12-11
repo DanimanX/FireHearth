@@ -8,10 +8,9 @@
 /* Copies eight halfwords from src to G_060C262C[8..15]. */
 void FUN_060abe50(u16 *src)
 {
-    volatile u16 *dst = G_060C262C;
-    u32 i;
+    u16 i = 0;
 
-    for (i = 0; i < 8; i++) {
-        dst[8 + i] = src[i];
-    }
+    do {
+        G_060C262C[8 + i] = src[i];
+    } while (++i < 8);
 }
