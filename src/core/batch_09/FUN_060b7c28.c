@@ -10,9 +10,11 @@
  * 16 overshoots by up to 12 bytes, as in the original. */
 void FUN_060b7c28(u32 addr, u32 len)
 {
+    u32 mask = 0x1FFFFFF0u;
+    u32 base = 0x40000000u;
     u32 end;
 
-    addr = (addr & 0x1FFFFFF0u) | 0x40000000u;
+    addr = (addr & mask) | base;
     end = addr + len;
 
     while (addr < end) {
