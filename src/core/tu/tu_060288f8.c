@@ -20,79 +20,71 @@ s32 FUN_06028fa2(s16 arg0, u8 *rec);
 s32 FUN_06029258(void);
 void FUN_0602925e(void);
 
-#define G_SPEC_A        ((volatile s16 *)0x0605F824)
-#define G_SPEC_B        ((volatile s16 *)0x0605F83A)
-#define G_STAGE_TBL     ((u8 * volatile *)0x06068B1C)
-#define G_FORCE_TRIG    (*(volatile s16 *)0x06069BB4)
-#define G_FORCE_TRIG_LO (*(volatile s8 *)0x06069BB5)
-#define G_FLAG_C1E4     (*(volatile s16 *)0x0609C1E4)
-#define G_FLAG_C1EE     (*(volatile s8 *)0x0609C1EE)
-#define G_FLAG_CCD2     (*(volatile s8 *)0x0609CCD2)
+#define G_SPEC_A        ((s16 *)0x0605F824)
+#define G_SPEC_B        ((s16 *)0x0605F83A)
+#define G_STAGE_TBL     ((u8 **)0x06068B1C)
+#define G_FORCE_TRIG    (*(s16 *)0x06069BB4)
+#define G_FORCE_TRIG_LO (*(s8 *)0x06069BB5)
+#define G_FLAG_C1E4     (*(s16 *)0x0609C1E4)
+#define G_FLAG_C1EE     (*(s8 *)0x0609C1EE)
+#define G_FLAG_CCD2     (*(s8 *)0x0609CCD2)
 
-#define G_SUB_STATE     (*(volatile s32 *)0x060A141C)
-#define G_MAP_STATE     ((volatile u8 *)0x060A1458)
-#define G_CAM_POS       ((volatile s32 *)0x060A14B4)
-#define G_CAM_OFF_X     (*(volatile s32 *)0x060A16AC)
-#define G_CAM_OFF_Y     (*(volatile s32 *)0x060A16B0)
-#define G_IN_AREA       (*(volatile s16 *)0x060A16B6)
-#define G_WARP_MODE     (*(volatile s16 *)0x060A1704)
-#define G_PREV_X        (*(volatile s32 *)0x060A1708)
-#define G_PREV_Y        (*(volatile s32 *)0x060A170C)
-#define G_DIFF_X        ((volatile s32 *)0x060A1710)
-#define G_DIFF_Y        ((volatile s32 *)0x060A171C)
-#define G_CAM_DIFF_X    (*(volatile s32 *)0x060A1728)
-#define G_CAM_DIFF_Y    (*(volatile s32 *)0x060A172C)
-#define G_TRIG_RATIO_X  (*(volatile s32 *)0x060A1730)
-#define G_TRIG_RATIO_Y  (*(volatile s32 *)0x060A1734)
-#define G_TRIG_STAGE    (*(volatile s16 *)0x060A1738)
-#define G_TRIG_ROOM_ID  (*(volatile s16 *)0x060A173A)
-#define G_TRIG_ID       (*(volatile s16 *)0x060A173C)
+#define G_SUB_STATE     (*(s32 *)0x060A141C)
+#define G_MAP_STATE     ((u8 *)0x060A1458)
+#define G_CAM_POS       ((s32 *)0x060A14B4)
+#define G_CAM_OFF_X     (*(s32 *)0x060A16AC)
+#define G_CAM_OFF_Y     (*(s32 *)0x060A16B0)
+#define G_IN_AREA       (*(s16 *)0x060A16B6)
+#define G_WARP_MODE     (*(s16 *)0x060A1704)
+#define G_PREV_X        (*(s32 *)0x060A1708)
+#define G_PREV_Y        (*(s32 *)0x060A170C)
+#define G_DIFF_X        ((s32 *)0x060A1710)
+#define G_DIFF_Y        ((s32 *)0x060A171C)
+#define G_CAM_DIFF_X    (*(s32 *)0x060A1728)
+#define G_CAM_DIFF_Y    (*(s32 *)0x060A172C)
+#define G_TRIG_RATIO_X  (*(s32 *)0x060A1730)
+#define G_TRIG_RATIO_Y  (*(s32 *)0x060A1734)
+#define G_TRIG_STAGE    (*(s16 *)0x060A1738)
+#define G_TRIG_ROOM_ID  (*(s16 *)0x060A173A)
+#define G_TRIG_ID       (*(s16 *)0x060A173C)
 
-#define G_NEXT_STAGE    (*(volatile s16 *)0x060A47DA)
-#define G_NEXT_SUB      (*(volatile s16 *)0x060A47DC)
-#define G_WARP_DONE     (*(volatile s16 *)0x060A47F0)
-#define G_SPEC7_FLAG    (*(volatile s16 *)0x060A47F2)
-#define G_ACTORS        ((u8 * volatile *)0x060A481C)
-#define G_FLAG_4854     (*(volatile u16 *)0x060A4854)
-#define G_STAGE         (*(volatile s16 *)0x060BFBCC)
-#define G_SUB_STAGE     (*(volatile s16 *)0x060BFBCE)
+#define G_NEXT_STAGE    (*(s16 *)0x060A47DA)
+#define G_NEXT_SUB      (*(s16 *)0x060A47DC)
+#define G_WARP_DONE     (*(s16 *)0x060A47F0)
+#define G_SPEC7_FLAG    (*(s16 *)0x060A47F2)
+#define G_ACTORS        ((u8 **)0x060A481C)
+#define G_FLAG_4854     (*(u16 *)0x060A4854)
+#define G_STAGE         (*(s16 *)0x060BFBCC)
+#define G_SUB_STAGE     (*(s16 *)0x060BFBCE)
 
-#define G_06069BB4 (*(volatile s16 *)0x06069BB4u)
-#define G_0609C1E4 (*(volatile s16 *)0x0609C1E4u)
-#define G_0609C1E8 (*(volatile s32 *)0x0609C1E8u)
-#define G_0609C1EE (*(volatile u8  *)0x0609C1EEu)
-#define G_060A141C (*(volatile s32 *)0x060A141Cu)
-#define G_060A1478 (*(volatile s16 *)0x060A1478u)
-#define G_060A16E0 (*(volatile s8  *)0x060A16E0u)
-#define G_060A1730 (*(volatile s32 *)0x060A1730u)
-#define G_060A1734 (*(volatile s32 *)0x060A1734u)
-#define G_060A47AA (*(volatile s16 *)0x060A47AAu)
-#define G_060A47AC (*(volatile s16 *)0x060A47ACu)
-#define G_060A47D8 (*(volatile u8  *)0x060A47D8u)
-#define G_060A4814 (*(volatile u8  *)0x060A4814u)
-#define G_060A481C (*(volatile u8 **)0x060A481Cu)
-#define G_060A4854 (*(volatile u16 *)0x060A4854u)
-#define G_060BFBCC (*(volatile s16 *)0x060BFBCCu)
-#define G_060BFBCE (*(volatile s16 *)0x060BFBCEu)
+#define G_06069BB4 (*(s16 *)0x06069BB4u)
+#define G_0609C1E4 (*(s16 *)0x0609C1E4u)
+#define G_0609C1E8 (*(s32 *)0x0609C1E8u)
+#define G_0609C1EE (*(u8  *)0x0609C1EEu)
+#define G_060A141C (*(s32 *)0x060A141Cu)
+#define G_060A1478 (*(s16 *)0x060A1478u)
+#define G_060A16E0 (*(s8  *)0x060A16E0u)
+#define G_060A1730 (*(s32 *)0x060A1730u)
+#define G_060A1734 (*(s32 *)0x060A1734u)
+#define G_060A47AA (*(s16 *)0x060A47AAu)
+#define G_060A47AC (*(s16 *)0x060A47ACu)
+#define G_060A47D8 (*(u8  *)0x060A47D8u)
+#define G_060A4814 (*(u8  *)0x060A4814u)
+#define G_060A481C (*(u8 **)0x060A481Cu)
+#define G_060A4854 (*(u16 *)0x060A4854u)
+#define G_060BFBCC (*(s16 *)0x060BFBCCu)
+#define G_060BFBCE (*(s16 *)0x060BFBCEu)
 
-#define G_0609CCD0 (*(volatile s16 *)0x0609CCD0)
-#define G_0609CCE0 (*(volatile s16 *)0x0609CCE0)
+#define G_0609CCD0 (*(s16 *)0x0609CCD0)
+#define G_0609CCE0 (*(s16 *)0x0609CCE0)
 
-static u8 *get_room_entry(s16 stage, s16 room)
-{
-    s16 stage_off;
-    u8 *stage_tbl;
-
-    stage_off = (s16)(stage * 52);
-    stage_tbl = *(u8 * volatile *)((u8 *)0x06068B1C + stage_off);
-    return stage_tbl + ((s32)room * 24);
-}
+#define GET_ROOM_ENTRY(stage, room) \
+    (*(u8 **)((u8 *)0x06068B1C + (s16)((stage) * 52)) + ((s32)(room) * 24))
 
 /* @func 0x060288F8 DECOMPILED */
 void FUN_060288f8(void)
 {
     u8 *actor0;
-    s8 state;
     u8 *trig;
     u8 *room_entry;
     u8 *dst_trig;
@@ -136,13 +128,13 @@ void FUN_060288f8(void)
     if (*(s32 *)(actor0 + 0xF0) != 0) {
         return;
     }
-    state = *(s8 *)(actor0 + 12);
-    if (state == 6 || state == 14 || state == 10 ||
-        state == 11 || state == 12 || state == 13) {
+    if (*(s8 *)(actor0 + 12) == 6 || *(s8 *)(actor0 + 12) == 14 ||
+        *(s8 *)(actor0 + 12) == 10 || *(s8 *)(actor0 + 12) == 11 ||
+        *(s8 *)(actor0 + 12) == 12 || *(s8 *)(actor0 + 12) == 13) {
         return;
     }
 
-    room_entry = get_room_entry(G_STAGE, *(volatile s16 *)(G_MAP_STATE + 32));
+    room_entry = GET_ROOM_ENTRY(G_STAGE, *(s16 *)(G_MAP_STATE + 32));
     trig = *(u8 **)room_entry;
 
     in_area_flag = 0;
@@ -296,7 +288,7 @@ void FUN_060288f8(void)
 
         G_TRIG_STAGE = G_STAGE;
         G_TRIG_ID = *(s16 *)(trig + 0);
-        room_entry = get_room_entry(G_STAGE, *(volatile s16 *)(G_MAP_STATE + 32));
+        room_entry = GET_ROOM_ENTRY(G_STAGE, *(s16 *)(G_MAP_STATE + 32));
         G_TRIG_ROOM_ID = *(s16 *)(room_entry + 4);
 
         ret = (s16)FUN_06028fa2(trig_idx, trig);
@@ -313,8 +305,8 @@ void FUN_060288f8(void)
             return;
         }
 
-        *(volatile s16 *)(G_MAP_STATE + 32) = *(s16 *)(trig + 18);
-        *(volatile s16 *)(G_MAP_STATE + 34) = *(s16 *)(trig + 20);
+        *(s16 *)(G_MAP_STATE + 32) = *(s16 *)(trig + 18);
+        *(s16 *)(G_MAP_STATE + 34) = *(s16 *)(trig + 20);
 
         G_DIFF_X[0] = *(s32 *)(G_ACTORS[0] + 28) - tx;
         G_DIFF_Y[0] = *(s32 *)(G_ACTORS[0] + 32) - ty;
@@ -327,9 +319,9 @@ void FUN_060288f8(void)
         G_CAM_DIFF_Y = G_CAM_POS[1] - ty;
 
         if (G_WARP_MODE == 1 || ret == 2) {
-            room_entry = get_room_entry(G_STAGE, *(volatile s16 *)(G_MAP_STATE + 32));
+            room_entry = GET_ROOM_ENTRY(G_STAGE, *(s16 *)(G_MAP_STATE + 32));
             dst_trig = *(u8 **)room_entry +
-                       ((s32)(*(volatile s16 *)(G_MAP_STATE + 34)) * 22);
+                       ((s32)(*(s16 *)(G_MAP_STATE + 34)) * 22);
 
             nx = FUN_060b1bbc(*(s16 *)(dst_trig + 2)) + G_DIFF_X[0];
             *(s32 *)(G_ACTORS[0] + 28) = nx;
@@ -350,13 +342,13 @@ void FUN_060288f8(void)
                 FUN_060b1bbc(*(s16 *)(dst_trig + 4)) + G_DIFF_Y[2];
 
             G_FLAG_CCD2 = 1;
-            *(volatile s32 *)(G_MAP_STATE + 0) = 0;
-            *(volatile s32 *)(G_MAP_STATE + 4) = 0;
+            *(s32 *)(G_MAP_STATE + 0) = 0;
+            *(s32 *)(G_MAP_STATE + 4) = 0;
             FUN_060198d4();
-            *(volatile s32 *)(G_MAP_STATE + 0) =
-                *(volatile s32 *)(G_MAP_STATE + 8) - G_CAM_OFF_X;
-            *(volatile s32 *)(G_MAP_STATE + 4) =
-                *(volatile s32 *)(G_MAP_STATE + 12) - G_CAM_OFF_Y;
+            *(s32 *)(G_MAP_STATE + 0) =
+                *(s32 *)(G_MAP_STATE + 8) - G_CAM_OFF_X;
+            *(s32 *)(G_MAP_STATE + 4) =
+                *(s32 *)(G_MAP_STATE + 12) - G_CAM_OFF_Y;
         } else {
             FUN_06029516();
             if (ret != 3) {
@@ -391,16 +383,15 @@ s32 FUN_06028fa2(s16 arg0, u8 *rec)
     u8 *tbl;
     u8 *arr;
     u8 *entry;
-    volatile u8 *player;
+    u8 *player;
     s32 tx;
     s32 ty;
     s32 dx;
     s32 dy;
 
-    type = 0;
     override_val = G_06069BB4;
     if (override_val == 0) {
-        type = *(volatile s16 *)(rec + 14);
+        type = *(s16 *)(rec + 14);
     } else if (override_val == 1) {
         type = 4;
     } else if (override_val == 2) {
@@ -408,7 +399,7 @@ s32 FUN_06028fa2(s16 arg0, u8 *rec)
     }
 
     stage = G_060BFBCC;
-    val18 = *(volatile s16 *)(rec + 18);
+    val18 = *(s16 *)(rec + 18);
 
     switch (type) {
     case 0:
@@ -417,13 +408,13 @@ s32 FUN_06028fa2(s16 arg0, u8 *rec)
     case 1:
         tbl = *(u8 **)(0x06068B1Cu + (s16)(stage * 52));
         arr = *(u8 **)(tbl + (s32)val18 * 24);
-        entry = arr + (s32)(*(volatile s16 *)(rec + 20)) * 22;
-        *(volatile s16 *)(entry + 18) = G_060A1478;
+        entry = arr + (s32)(*(s16 *)(rec + 20)) * 22;
+        *(s16 *)(entry + 18) = G_060A1478;
 
         tbl = *(u8 **)(0x06068B1Cu + (s16)(G_060BFBCC * 52));
-        arr = *(u8 **)(tbl + (s32)(*(volatile s16 *)(rec + 18)) * 24);
-        entry = arr + (s32)(*(volatile s16 *)(rec + 20)) * 22;
-        *(volatile s16 *)(entry + 20) = arg0;
+        arr = *(u8 **)(tbl + (s32)(*(s16 *)(rec + 18)) * 24);
+        entry = arr + (s32)(*(s16 *)(rec + 20)) * 22;
+        *(s16 *)(entry + 20) = arg0;
 
         G_060A1730 = 0x00008000;
         return 0;
@@ -456,8 +447,8 @@ s32 FUN_06028fa2(s16 arg0, u8 *rec)
 
     case 5:
         G_060BFBCC = val18;
-        if (*(volatile s16 *)(rec + 18) != 0) {
-            G_060BFBCE = *(volatile s16 *)(rec + 20);
+        if (*(s16 *)(rec + 18) != 0) {
+            G_060BFBCE = *(s16 *)(rec + 20);
         } else {
             G_060BFBCE = 1;
         }
@@ -486,22 +477,22 @@ s32 FUN_06028fa2(s16 arg0, u8 *rec)
     case 10:
         G_060A47D8 = 2u;
         player = G_060A481C;
-        if (*(volatile s32 *)(player + 36) > 0) {
+        if (*(s32 *)(player + 36) > 0) {
             return 4;
         }
-        tx = (s32)(*(volatile s16 *)(rec + 2)) << 16;
-        ty = (s32)(*(volatile s16 *)(rec + 4)) << 16;
+        tx = (s32)(*(s16 *)(rec + 2)) << 16;
+        ty = (s32)(*(s16 *)(rec + 4)) << 16;
         G_0609C1E8 = 0x01400000;
-        dx = (s32)(*(volatile s16 *)(rec + 6)) << 16;
-        dy = (s32)(*(volatile s16 *)(rec + 8)) << 16;
+        dx = (s32)(*(s16 *)(rec + 6)) << 16;
+        dy = (s32)(*(s16 *)(rec + 8)) << 16;
         if (dx <= 0) {
             dx = 1;
         }
         if (dy <= 0) {
             dy = 1;
         }
-        G_060A1730 = FUN_060b1ba8(*(volatile s32 *)(G_060A481C + 28) - tx, dx);
-        G_060A1734 = FUN_060b1ba8(*(volatile s32 *)(G_060A481C + 32) - ty, dy);
+        G_060A1730 = FUN_060b1ba8(*(s32 *)(G_060A481C + 28) - tx, dx);
+        G_060A1734 = FUN_060b1ba8(*(s32 *)(G_060A481C + 32) - ty, dy);
         G_060A4854 |= 0x8000u;
         FUN_06019aaa();
         G_0609C1EE = 1u;
@@ -532,7 +523,7 @@ void FUN_0602925e(void)
 
     FUN_0602a06e(G_060A16E0, G_0609CCE0);
 
-    G_0609CCE0 = G_0609CCE0 + G_0609C1E4;
+    G_0609CCE0 += G_0609C1E4;
 
     if (G_0609CCE0 < 0) {
         G_0609CCE0 = 0;

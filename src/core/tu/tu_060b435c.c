@@ -6,7 +6,7 @@
  * Under Hitachi SHC 5.0r32 (-optimize=1 -speed):
  *   - FUN_060b435c (26B): DECOMPILED (CLOSE, 100% mnem/operands; SHC 5.0 picks
  *     r2 instead of r3 for the first `jsr @rN`).
- *   - FUN_060b437c (74B): DECOMPILED (84%; SHC 5.0 -speed hoists loop limit
+ *   - FUN_060b437c (74B): DECOMPILED (89%; SHC 5.0 -speed hoists loop limit
  *     32 into r12 using an extra callee-saved register r11 and schedules
  *     `tst r4,r4` into the prologue).
  */
@@ -35,17 +35,20 @@ u32 FUN_060b437c(u32 a)
 {
     s32 i;
     u32 obj;
+    u32 *p;
 
     if (a == 0) {
         for (i = 0; i < 32; i++) {
             obj = FUN_060b8bae(i);
             if (obj != 0) {
-                if (FUN_060b817c(obj)[2] == 1)
+                p = FUN_060b817c(obj);
+                if (p[2] == 1)
                     return 1;
             }
         }
         return 0;
     }
 
-    return FUN_060b817c(a)[2];
+    p = FUN_060b817c(a);
+    return p[2];
 }
