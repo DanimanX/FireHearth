@@ -235,14 +235,12 @@ void FUN_06027a4e(void)
 /* @func 0x06027BA8 DECOMPILED */
 void FUN_06027ba8(void)
 {
-    u16 (*dst)[4] = (u16 (*)[4])0x060A174E;
-    S060A14E0 *src = (S060A14E0 *)0x060A14E0;
     s16 row;
     s16 k;
 
     for (row = 0; row < 64; row++) {
         for (k = 0; k < 4; k++) {
-            dst[row][k] = src[k].unk0a;
+            ((u16 (*)[4])0x060A174E)[row][k] = ((S060A14E0 *)0x060A14E0)[k].unk0a;
         }
     }
 }

@@ -52,42 +52,29 @@ void FUN_0600c024(s16 *out_x, s16 *out_y, s32 a, s32 b, s32 c)
 // @func 0x0600C05C DECOMPILED
 s32 FUN_0600c05c(Obj_0600c024 *o)
 {
-    s8 layer = o->f4c;
-    u8 mode;
+    s32 layer = o->f4c;
+    u32 mode;
     s32 y;
 
-    if (o->f8d != 0) {
-        if (layer == 1)
-            return 479;
-        return 1;
-    }
+    if (o->f8d != 0)
+        return (layer == 1) ? 479 : 1;
     mode = o->f85;
-    if (mode == 2) {
-        if (layer == 1)
-            return 480;
-        return 0;
-    }
-    if (mode == 1) {
-        if (layer == 1)
-            return 959;
-        return 479;
-    }
+    if (mode == 2)
+        return (layer == 1) ? 480 : 0;
+    else if (mode == 1)
+        return (layer == 1) ? 959 : 479;
     y = o->f88;
-    if (y != 0)
-        return y;
-    y = (s16)((o->f0c - *(s32 *)0x060A145C + 0x8000) >> 16) + 128 + o->f86;
-    if (y < 0) {
+    if (y == 0) {
+        s32 val = (s16)((o->f0c - *(s32 *)0x060A145C + 0x8000) >> 16) + 128;
+        val += o->f86;
+        if (val < 0)
+            return (layer == 1) ? 480 : 0;
+        if (val > 479)
+            return (layer == 1) ? 959 : 479;
         if (layer == 1)
-            return 480;
-        return 0;
+            val += 480;
+        return val;
     }
-    if (y > 479) {
-        if (layer == 1)
-            return 959;
-        return 479;
-    }
-    if (layer == 1)
-        y += 480;
     return y;
 }
 

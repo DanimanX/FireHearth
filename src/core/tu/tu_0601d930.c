@@ -104,7 +104,6 @@ s32 FUN_0601d9e4(s16 *param)
     s32 i;
     s32 ret;
     s16 entry;
-    s32 bit15;
 
     flag_val = G_0607AF5E;
     if (flag_val < 0) {
@@ -121,8 +120,7 @@ s32 FUN_0601d9e4(s16 *param)
         if (entry == -1) {
             return ret;
         }
-        bit15 = ((s32)entry >> 15) & 1;
-        if ((s16)FUN_0601dbae((u16)(entry & 0x7FFF)) != bit15) {
+        if ((s16)FUN_0601dbae((u16)(entry & 0x7FFF)) != (((s32)entry >> 15) & 1)) {
             return 0;
         }
         ret = 1;
@@ -133,7 +131,7 @@ s32 FUN_0601d9e4(s16 *param)
 
 /* ROM 0x0601DA8E */
 // @func 0x0601DA8E DECOMPILED
-s32 FUN_0601da8e(TriggerObj *obj)
+s8 FUN_0601da8e(TriggerObj *obj)
 {
     u8 *player;
     s16 px;
@@ -157,30 +155,24 @@ s32 FUN_0601da8e(TriggerObj *obj)
     }
 
     if (px < x1) {
-        obj->f13 = 0;
-        return 0;
+        return (obj->f13 = 0);
     }
     if (py < y1) {
-        obj->f13 = 0;
-        return 0;
+        return (obj->f13 = 0);
     }
     if (x2 < px) {
-        obj->f13 = 0;
-        return 0;
+        return (obj->f13 = 0);
     }
     if (y2 < py) {
-        obj->f13 = 0;
-        return 0;
+        return (obj->f13 = 0);
     }
 
     if (obj->f12 != -1) {
-        obj->f13 = 1;
-        return 1;
+        return (obj->f13 = 1);
     }
 
     if (obj->f13 == 0) {
-        obj->f13 = 1;
-        return 1;
+        return (obj->f13 = 1);
     }
 
     return 0;
