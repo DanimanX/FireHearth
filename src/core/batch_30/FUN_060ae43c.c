@@ -3,50 +3,47 @@
 #include "sh2.h"
 
 /* Programs the two 16-bit fields at 0x060C3540/0x060C3542 and the word at
- * 0x060C3544 through six identical register inserts.
+ * 0x060C3544, setting bit 29 (0x20000000, bit offset 2 from MSB) of the
+ * 32-bit register at 0x060C3568 before/after each update.
  *
- * FUN_060563CC is the bit-field insert helper: it takes the value in r0, a
- * specification in r1 (low byte n = field width, high byte m = bit offset)
- * and the register pointer in r2, and performs
- *     *reg = (*reg & ~(((1<<n)-1)<<m)) | ((value & ((1<<n)-1)) << m);
- * The callers all use value = 1 (`mov r5,r0`, r5 = 1), specification 0x0201
- * (n = 1, shift m = 2; word literal at 0x060AE4B8) and pointer 0x060C3568
- * (pool 0x060AE4C0, loaded into r2 in every `jsr` delay slot).  The r4 that
- * is pre-loaded with 0x060C3540 (pool 0x060AE4C4) is not an argument: the
- * helper saves/restores r4 and the value is hoisted for the reads that
- * follow each call.
- *
- * The interleaved read-modify-writes, in ROM order:
- *   *(u16 *)0x060C3540 = (*(u16 *)0x060C3540 & 0xFF00) | 3;
- *   *(u16 *)0x060C3540 = (*(u16 *)0x060C3540 & 0x00FF) | 0x0200;
- *   *(u16 *)0x060C3542 = (*(u16 *)0x060C3542 & 0xFF00) | 1;
- *   *(u16 *)0x060C3542 = (*(u16 *)0x060C3542 & 0x00FF);
- *   *(u16 *)0x060C3544 = 4;
- * (0xFF00 in pool 0x060AE4BC, 0x0200 in word literal 0x060AE4BA, the 3/1/4
- * are `or #3`, `mov r5,r0` and `mov #4`).
- *
- * Plain C passes arguments in r4-r6, so the r0/r1/r2 setup of the helper is
- * a codegen loss; the C-level argument order is (value, spec, register). */
-extern void FUN_060563cc(u32 value, u32 spec, u32 *reg);
+ * Setting bit29 on `volatile Reg060C3568 *` causes SHC to emit calls to its
+ * bitfield-insert runtime helper (FUN_060563cc) with r0 = 1, r1 = 0x0201
+ * (width 1, bit offset 2 from MSB), and r2 = 0x060C3568, preserving r4-r7
+ * across each call. */
+typedef struct {
+    u32 pad0  : 2;
+    u32 bit29 : 1;
+    u32 pad1  : 29;
+} Reg060C3568;
+
+typedef struct {
+    u16 f0;
+    u16 f2;
+    u16 f4;
+} Reg060C3540;
+
+#define G_060C3568 ((volatile Reg060C3568 *)0x060C3568)
+#define G_060C3540 ((volatile Reg060C3540 *)0x060C3540)
 
 void FUN_060ae43c(void)
 {
-    u32 *reg = (u32 *)0x060C3568;
+    volatile Reg060C3568 *reg = G_060C3568;
+    volatile Reg060C3540 *p = G_060C3540;
 
-    FUN_060563cc(1, 0x0201, reg);
-    *(u16 *)0x060C3540 = (u16)((*(u16 *)0x060C3540 & 0xFF00) | 3);
+    reg->bit29 = 1;
+    p->f0 = (u16)((p->f0 & 0xFF00) | 3);
 
-    FUN_060563cc(1, 0x0201, reg);
-    *(u16 *)0x060C3540 = (u16)((*(u16 *)0x060C3540 & 0x00FF) | 0x0200);
+    reg->bit29 = 1;
+    p->f0 = (u16)((p->f0 & 0x00FF) | 0x0200);
 
-    FUN_060563cc(1, 0x0201, reg);
-    *(u16 *)0x060C3542 = (u16)((*(u16 *)0x060C3542 & 0xFF00) | 1);
+    reg->bit29 = 1;
+    p->f2 = (u16)((p->f2 & 0xFF00) | 1);
 
-    FUN_060563cc(1, 0x0201, reg);
-    *(u16 *)0x060C3542 = (u16)(*(u16 *)0x060C3542 & 0x00FF);
+    reg->bit29 = 1;
+    p->f2 = (u16)(p->f2 & 0x00FF);
 
-    FUN_060563cc(1, 0x0201, reg);
-    *(u16 *)0x060C3544 = 4;
+    reg->bit29 = 1;
+    p->f4 = 4;
 
-    FUN_060563cc(1, 0x0201, reg);
+    reg->bit29 = 1;
 }

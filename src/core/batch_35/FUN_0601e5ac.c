@@ -4,7 +4,7 @@
 
 #define CALL_0601E61A ((void (*)(u8 *))0x0601E61A)
 extern u8 *FUN_0600c108(u8 *sub);
-extern void FUN_06007ac8(u16 arg0, s16 arg1, u32 addr);
+extern void FUN_06007ac8(s32 arg0, s32 arg1, u32 addr);
 
 /* Looks up a 16-bit entry index in table[slot].  If 0xFFFF, delegates to
  * FUN_0601e61a(obj + 20); otherwise resolves the base descriptor via
@@ -13,7 +13,6 @@ extern void FUN_06007ac8(u16 arg0, s16 arg1, u32 addr);
 void FUN_0601e5ac(u8 *obj, const u16 *table, u16 slot)
 {
     u16 idx;
-    u8 *desc;
 
     idx = table[slot];
     if (idx == 0xFFFFu) {
@@ -21,7 +20,6 @@ void FUN_0601e5ac(u8 *obj, const u16 *table, u16 slot)
         return;
     }
 
-    desc = FUN_0600c108(obj + 20);
     FUN_06007ac8(*(u16 *)(obj + 0xF4), *(s16 *)(obj + 0xF6),
-                 *(u32 *)(desc + 4) + ((u32)idx << 5));
+                 *(u32 *)(FUN_0600c108(obj + 20) + 4) + ((u32)idx << 5));
 }
