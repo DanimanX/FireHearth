@@ -1,5 +1,4 @@
-/* ROM 0x0600A488 */
-// @func 0x0600A488 DECOMPILED
+/* Translation unit tu_0600a488 (0x0600A488..0x0600A6EC) */
 #include "sh2.h"
 
 extern u8 *FUN_06005308(void *handler, s32 priority);
@@ -8,10 +7,9 @@ extern u8 *FUN_060097d8(s32 id);
 extern void FUN_0600b07c(u8 *sub, s32 a1, s32 a2, s32 a3, s32 a4);
 extern void FUN_0600b424(u8 *dst, u8 *src);
 extern void FUN_0600cdc4(s16 *out_a, s16 *out_b, s16 *out_c, s16 *out_d, u8 *obj);
+extern u32 FUN_06056308(void);
 
-/* Spawns a shadow/effect object cloned from src_obj, binds resource 7,
- * computes its initial Y offset from FUN_0600cdc4 plus (dx, dy), and applies
- * optional non-unit scale when scale > 0 and scale != 0x10000. */
+/* @func 0x0600A488 DECOMPILED */
 u8 *FUN_0600a488(u8 *src_obj, s32 dx, s32 dy, s32 scale)
 {
     u8 *obj;
@@ -62,4 +60,45 @@ u8 *FUN_0600a488(u8 *src_obj, s32 dx, s32 dy, s32 scale)
     }
 
     return obj;
+}
+
+/* @func 0x0600A590 DECOMPILED */
+s32 FUN_0600a590(const u8 *obj)
+{
+    s16 ranges[6][2];
+    s8 key;
+    const s16 *weights;
+    s16 acc;
+    s16 roll;
+    s32 i;
+    s32 ret;
+
+    key = (s8)obj[0x95];
+    if (key == 0) {
+        return -1;
+    }
+
+    weights = (const s16 *)(0x06057E64UL + (u8)(key * 12));
+    acc = 0;
+    for (i = 0; i < 6; i++) {
+        if (weights[i] > 0) {
+            ranges[i][0] = acc;
+            ranges[i][1] = acc + weights[i];
+            acc = ranges[i][1];
+        } else {
+            ranges[i][0] = 0;
+            ranges[i][1] = 0;
+        }
+    }
+
+    roll = (s16)(FUN_06056308() & 0x00FF);
+    ret = -1;
+    for (i = 0; i < 6; i++) {
+        if (roll >= ranges[i][0] && roll < ranges[i][1]) {
+            ret = i;
+            break;
+        }
+    }
+
+    return ret;
 }

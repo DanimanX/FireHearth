@@ -1,26 +1,22 @@
-/* ROM 0x06046CEA */
-// @func 0x06046CEA DECOMPILED
+/* Translation unit tu_06046cea (0x06046CEA..0x060496C4) */
 #include "sh2.h"
-
-/* Performs 2D collision detection and tilemap push-out for an entity object.
- * First checks the entity's bounding box against the active camera viewport
- * (0x060A1458).  Next iterates the entity linked list rooted via 0x060A13A4
- * (sentinel table at 0x060A136C) to test scaled AABB overlaps against other
- * collidable entities, invoking FUN_0601c2b8 on overlap.  If no entity hit
- * occurred, samples the 4 hitbox corners on the tilemap via FUN_0602ba5c and
- * pushes the entity's 16.16 fixed-point position out of solid (0x7F) tiles. */
 
 extern s16 FUN_0600b2ac(s16 anchor, s16 offset, s32 scale);
 extern s16 FUN_0600b302(s16 size, s32 scale);
 extern s32 FUN_0601c2b8(u8 *obj, s32 prev_hit, s16 py, s32 left, s32 top,
                         s32 right_p1, s32 bottom_p1,
                         s32 ox, s32 oy, s32 oright_p1, s32 obottom_p1);
-extern s32 FUN_0602ba5c(s16 x, s16 y, s8 layer);
+extern s32 FUN_0602ba5c(s16 x, s16 y, s32 layer);
+extern s16 FUN_060b1bc4(u32 v);
+extern void FUN_060b1ba8(u32, u32);
+extern u32 FUN_060b1e28(u32, u32);
 
 #define CAMERA_STATE_PTR    ((u8 *)0x060A1458)
 #define ENTITY_LIST_HEAD    (*(u8 **)(0x060A13A4 + 4))
 #define LIST_SENTINEL_BASE  ((u8 *)0x060A136C)
+#define G_060A481C (*(volatile u32 *)0x060A481C)
 
+/* @func 0x06046CEA DECOMPILED */
 s32 FUN_06046cea(u8 *obj)
 {
     s16 *box;
@@ -250,4 +246,213 @@ s32 FUN_06046cea(u8 *obj)
     }
 
     return 1;
+}
+
+/* @func 0x0604838C DECOMPILED */
+s32 FUN_0604838c(u8 *ent)
+{
+    const s16 *bbox;
+    volatile s16 cx;
+    volatile s16 cy;
+    volatile s16 x0;
+    volatile s16 x1;
+    volatile s16 y0;
+    volatile s16 y1;
+    volatile s16 pen_left;
+    volatile s16 pen_right;
+    volatile s16 pen_top;
+    volatile s16 pen_bot;
+    s32 snap_right;
+    s32 snap_down;
+    s32 snap_left;
+    s32 snap_up;
+    s32 layer;
+    u32 mask;
+
+    bbox = *(const s16 * const *)(ent + 104);
+    cx = (s16)((u32)(*(s32 *)(ent + 28) + 0x8000) >> 16);
+    cy = (s16)((u32)(*(s32 *)(ent + 32) + 0x8000) >> 16);
+
+    x0 = (s16)(cx + bbox[0]);
+    x1 = (s16)(x0 + bbox[1]);
+    y0 = (s16)(cy + bbox[2]);
+    y1 = (s16)(y0 + bbox[3]);
+
+    pen_left  = (s16)(16 - (x0 & 15));
+    pen_right = (s16)((x1 & 15) + 1);
+    pen_top   = (s16)(16 - (y0 & 15));
+    pen_bot   = (s16)((y1 & 15) + 1);
+
+    snap_right = ((s32)cx + (s32)pen_left) << 16;
+    snap_down  = ((s32)cy + (s32)pen_top) << 16;
+    snap_left  = ((s32)cx - (s32)pen_right) << 16;
+    snap_up    = ((s32)cy - (s32)pen_bot) << 16;
+
+    layer = (s32)(s8)ent[96];
+    mask = (u32)((FUN_0602ba5c(x0, y0, layer) & 0xFF) != 0)
+         | ((u32)((FUN_0602ba5c(x1, y0, layer) & 0xFF) != 0) << 1)
+         | ((u32)((FUN_0602ba5c(x0, y1, layer) & 0xFF) != 0) << 2)
+         | ((u32)((FUN_0602ba5c(x1, y1, layer) & 0xFF) != 0) << 3);
+
+    switch (mask) {
+    case 0:
+        return 0;
+
+    case 1:
+        if (pen_left <= pen_top) {
+            *(s32 *)(ent + 28) = snap_right;
+            *(s32 *)(ent + 40) = -*(s32 *)(ent + 40);
+        }
+        if (pen_left >= pen_top) {
+            *(s32 *)(ent + 32) = snap_down;
+            *(s32 *)(ent + 44) = -*(s32 *)(ent + 44);
+        }
+        ent[24] = 7;
+        return 1;
+
+    case 2:
+        if (pen_right <= pen_top) {
+            *(s32 *)(ent + 28) = snap_left;
+            *(s32 *)(ent + 40) = -*(s32 *)(ent + 40);
+        }
+        if (pen_right >= pen_top) {
+            *(s32 *)(ent + 32) = snap_down;
+            *(s32 *)(ent + 44) = -*(s32 *)(ent + 44);
+        }
+        ent[24] = 5;
+        return 1;
+
+    case 3:
+        *(s32 *)(ent + 32) = snap_down;
+        *(s32 *)(ent + 44) = -*(s32 *)(ent + 44);
+        ent[24] = 1;
+        return 1;
+
+    case 4:
+        if (pen_left <= pen_bot) {
+            *(s32 *)(ent + 28) = snap_right;
+            *(s32 *)(ent + 40) = -*(s32 *)(ent + 40);
+        }
+        if (pen_left >= pen_bot) {
+            *(s32 *)(ent + 32) = snap_up;
+            *(s32 *)(ent + 44) = -*(s32 *)(ent + 44);
+        }
+        ent[24] = 6;
+        return 1;
+
+    case 5:
+        *(s32 *)(ent + 28) = snap_right;
+        *(s32 *)(ent + 40) = -*(s32 *)(ent + 40);
+        ent[24] = 2;
+        return 1;
+
+    case 7:
+        *(s32 *)(ent + 28) = snap_right;
+        *(s32 *)(ent + 32) = snap_down;
+        *(s32 *)(ent + 40) = -*(s32 *)(ent + 40);
+        *(s32 *)(ent + 44) = -*(s32 *)(ent + 44);
+        ent[24] = 7;
+        return 1;
+
+    case 8:
+        if (pen_right <= pen_bot) {
+            *(s32 *)(ent + 28) = snap_left;
+            *(s32 *)(ent + 40) = -*(s32 *)(ent + 40);
+        }
+        if (pen_right >= pen_bot) {
+            *(s32 *)(ent + 32) = snap_up;
+            *(s32 *)(ent + 44) = -*(s32 *)(ent + 44);
+        }
+        ent[24] = 4;
+        return 1;
+
+    case 10:
+        *(s32 *)(ent + 28) = snap_left;
+        *(s32 *)(ent + 40) = -*(s32 *)(ent + 40);
+        ent[24] = 3;
+        return 1;
+
+    case 11:
+        *(s32 *)(ent + 28) = snap_left;
+        *(s32 *)(ent + 32) = snap_down;
+        *(s32 *)(ent + 40) = -*(s32 *)(ent + 40);
+        *(s32 *)(ent + 44) = -*(s32 *)(ent + 44);
+        ent[24] = 5;
+        return 1;
+
+    case 12:
+        *(s32 *)(ent + 32) = snap_up;
+        *(s32 *)(ent + 44) = -*(s32 *)(ent + 44);
+        ent[24] = 1;
+        return 1;
+
+    case 13:
+        *(s32 *)(ent + 28) = snap_right;
+        *(s32 *)(ent + 32) = snap_up;
+        *(s32 *)(ent + 40) = -*(s32 *)(ent + 40);
+        *(s32 *)(ent + 44) = -*(s32 *)(ent + 44);
+        ent[24] = 6;
+        return 1;
+
+    case 14:
+        *(s32 *)(ent + 28) = snap_left;
+        *(s32 *)(ent + 32) = snap_up;
+        *(s32 *)(ent + 40) = -*(s32 *)(ent + 40);
+        *(s32 *)(ent + 44) = -*(s32 *)(ent + 44);
+        ent[24] = 4;
+        return 1;
+
+    case 6:
+    case 9:
+    default:
+        return 1;
+    }
+}
+
+/* @func 0x060495A0 DECOMPILED */
+s32 FUN_060495a0(u32 p)
+{
+    u32 head;
+    s16 lo;
+    s16 hi;
+
+    head = G_060A481C;                      /* mov.l @r3,r2 */
+    lo = FUN_060b1bc4(*(u32 *)(p + 8) - *(u32 *)(head + 28));
+    head = G_060A481C;                      /* mov.l @r3,r2 again */
+    hi = FUN_060b1bc4(*(u32 *)(p + 12) - *(u32 *)(head + 32));
+
+    if (lo < -128 || lo > 128)              /* cmp/ge r6,r4 / cmp/gt r7,r4 */
+        return 0;                           /* mov #0,r0 */
+    if (hi < -128 || hi > 128)              /* exts.w r5,r4 / same pair */
+        return 0;
+    return 1;                               /* mov #1,r0 */
+}
+
+/* @func 0x0604960E DECOMPILED */
+void FUN_0604960e(u32 *params)
+{
+    u32 *work_ram = (u32 *)G_060A481C;
+    u32 diff_a = params[2] - work_ram[7];
+    u32 diff_b = params[3] - work_ram[8];
+    u32 abs_a, abs_b;
+
+    if ((s32)diff_a >= 0) {
+        abs_a = diff_a;
+    } else {
+        abs_a = -diff_a;
+    }
+
+    if ((s32)diff_b >= 0) {
+        abs_b = diff_b;
+    } else {
+        abs_b = -diff_b;
+    }
+
+    if ((s32)abs_a > (s32)abs_b) {
+        FUN_060b1ba8(abs_b, abs_a);
+        FUN_060b1e28(0x00010000, 0);
+    } else {
+        FUN_060b1ba8(abs_a, abs_b);
+        FUN_060b1e28(0x00010000, 0);
+    }
 }

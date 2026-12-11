@@ -1,14 +1,14 @@
 /* Translation unit tu_0602cf94 (0x0602CF94..0x0602D184, 496 bytes) */
 #include "sh2.h"
 
-extern u8 FUN_060b3450(u32 cmd);
-extern void gfs_close(u32 p);
-extern void FUN_06006a50(void);
-extern u32 FUN_0602ca08(u32 p);
-extern u32 FUN_06006648(u32 size);
-extern void thunk_thunk_FUN_06006706(u32 p);
-extern u8 FUN_060b34be(u8 *cmd);
-extern void FUN_060b4d90(u32, u32, u32, u32);
+#define CALL_060B3450 ((u8 (*)(u32))0x060B3450)
+#define CALL_060B4954 ((void (*)(u32))0x060B4954)
+#define CALL_06006A50 ((void (*)(void))0x06006A50)
+#define CALL_0602CA08 ((u32 (*)(u32))0x0602CA08)
+#define CALL_06006648 ((u32 (*)(u32))0x06006648)
+#define CALL_06006650 ((void (*)(u32))0x06006650)
+#define CALL_060B34BE ((u8 (*)(u8 *))0x060B34BE)
+#define CALL_060B4D90 ((void (*)(u32, u32, u32, u32))0x060B4D90)
 
 #define G_06000344 (*(u32 *)0x06000344)
 #define G_0606B974 (*(u32 *)0x0606B974)
@@ -29,13 +29,13 @@ void FUN_0602cf94(void)
     *(u8 *)G_0606B974 = 1;
     *(u8 *)G_0606B978 = 3;
     for (i = 0; i < 100; i++) {
-        if (FUN_060b3450(6) == 0) {
+        if (CALL_060B3450(6) == 0) {
             break;
         }
     }
     h = G_060A4920;
     if (h != 0) {
-        gfs_close(h);
+        CALL_060B4954(h);
         G_060A4920 = 0;
     }
 }
@@ -54,12 +54,12 @@ void FUN_0602cfe6(void)
         return;
     }
 
-    FUN_06006a50();
-    base = FUN_0602ca08(0x060A7E3C);
+    CALL_06006A50();
+    base = CALL_0602CA08(0x060A7E3C);
     G_060A4918 = base;
 
     count = *(u32 *)base;
-    table = (u32 *)FUN_06006648(count * 4);
+    table = (u32 *)CALL_06006648(count * 4);
     G_060A491C = (u32)table;
     if (table == 0) {
         for (;;) {
@@ -83,8 +83,8 @@ void FUN_0602d046(void)
     u32 p = G_060A4918;
 
     if (p != 0) {
-        thunk_thunk_FUN_06006706(p);
-        thunk_thunk_FUN_06006706(G_060A491C);
+        CALL_06006650(p);
+        CALL_06006650(G_060A491C);
         G_060A4918 = 0;
         G_060A491C = 0;
     }
@@ -125,7 +125,7 @@ void FUN_0602d06e(u16 arg0, u8 arg1, u8 arg2)
             cmd[9] = 0;
 
             for (tries = 0; tries < 100; tries++) {
-                if (FUN_060b34be(cmd) == 0) {
+                if (CALL_060B34BE(cmd) == 0) {
                     break;
                 }
             }
@@ -145,5 +145,5 @@ void FUN_0602d148(void)
     } else {
         src = 0x2609D9B8UL;
     }
-    FUN_060b4d90(G_060A4920, 1, src, 0x0800);
+    CALL_060B4D90(G_060A4920, 1, src, 0x0800);
 }

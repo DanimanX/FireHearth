@@ -207,8 +207,8 @@ multi-function TUs and every PC-relative literal-pool reference).
   `MATCHING` functions natively with zero game data required.)*
 
 **Measured verdict distribution over all 1 285 functions (Hitachi SHC 5.0r32, 2026-12-10):**
-121 `MATCHING` (byte-identical, 3 008 B) · 96 `CLOSE` (same operations, different
-register numbering) · 800 `PARTIAL` · 265 `DIFFERS` (needs review) ·
+122 `MATCHING` (byte-identical, 3 038 B) · 97 `CLOSE` (same operations, different
+register numbering) · 806 `PARTIAL` · 257 `DIFFERS` (needs review) ·
 3 `STUB`. **Zero `ERROR`** (also **0 `ERROR`** across all 1 285 functions under
 `sh-elf-gcc 13`).
 
@@ -248,8 +248,9 @@ README coverage block is generated directly from `work/verify_shc.json`.
    per function) to 14/87, and on the best-covered units the displacement
    becomes retail's exact value (`0x060B21E0`: `@(0x4,pc)` -> `@(0x18,pc)`).
    First 100% byte-exact multi-function TUs achieved (`src/core/tu/tu_060b21e0.c`
-   and `src/core/tu/tu_0602c6f4.c`), with 225 multi-function TUs now grouped
-   under `src/core/tu/`. Remaining work is body accuracy on the remaining units,
+   and `src/core/tu/tu_0602c6f4.c`), with 238 multi-function TUs now grouped
+   under `src/core/tu/` (all clean game-code `< 0x06056800` multi-function TUs
+   in `config/splits.txt` are now grouped). Remaining work is body accuracy on the remaining units,
    not layout.
 3. ~~**`elfcnv.exe` coverage**~~ — **solved 2026-12-08.** `LNK.EXE` was tried
    and does not help (needs `EXIT` on stdin, produces a SYSROF module that

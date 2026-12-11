@@ -19,12 +19,7 @@ typedef struct {
 /* @func 0x0601DCC2 DECOMPILED */
 s32 FUN_0601dcc2(Obj_0601dcc2 *a0)
 {
-    if (a0->f_24 == 0) {
-        if (a0->f_0c == 1) {
-            return 1;
-        }
-    }
-    return 0;
+    return (a0->f_24 == 0 && a0->f_0c == 1);
 }
 
 /* @func 0x0601DCD8 DECOMPILED */

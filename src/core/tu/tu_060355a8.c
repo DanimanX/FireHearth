@@ -1,6 +1,10 @@
-/* ROM 0x060355A8 */
-// @func 0x060355A8 DECOMPILED
+/* Translation unit tu_060355a8 (0x060355A8..0x06036864) */
 #include "sh2.h"
+
+extern void FUN_06036864(void);
+extern void FUN_06036f2a(void);
+extern void FUN_06038114(void);
+extern void mkr_soft_reset(void);
 
 extern void FUN_060067f0(void *arg0, void *dst);
 extern void FUN_060af756(s32 id, s32 mode, s32 flags, s32 w, s32 h, void *data);
@@ -33,6 +37,7 @@ typedef struct {
     s16 y;
 } Point16;
 
+/* @func 0x060355A8 DECOMPILED */
 s8 FUN_060355a8(void)
 {
     u8 *tex_hdr[18];
@@ -387,4 +392,25 @@ s8 FUN_060355a8(void)
     TRACE_LINE(440);
 
     return ret_val;
+}
+
+#define G_060A13D2 (*(volatile u16 *)0x060A13D2)
+#define G_060A4B2C (*(volatile u32 *)0x060A4B2C)
+
+/* @func 0x06036808 DECOMPILED */
+void FUN_06036808(void)
+{
+    FUN_06036864();
+    G_060A4B2C = 1;
+
+    while (G_060A4B2C != 0) {
+        FUN_06036f2a();
+        FUN_06038114();
+        FUN_060aeb48();
+    }
+
+    while ((G_060A13D2 & 0x0080) == 0)
+        FUN_060aeb48();
+
+    mkr_soft_reset();
 }

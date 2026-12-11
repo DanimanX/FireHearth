@@ -6,15 +6,15 @@
 
 #define G_060C46C4 (*(u32 *)0x060C46C4)
 
-extern void FUN_060b7ce4(void);
-extern void FUN_060b7d22(void);
+#define CALL_060B7CE4 ((void (*)(void))0x060B7CE4)
+#define CALL_060B7D22 ((void (*)(void))0x060B7D22)
 
 /* ROM 0x060B3E6C */
 // @func 0x060B3E6C DECOMPILED
 u32 FUN_060b3e6c(void)
 {
     G_060C46C4 = 0;
-    FUN_060b7ce4();
+    CALL_060B7CE4();
     return 1;
 }
 
@@ -22,5 +22,5 @@ u32 FUN_060b3e6c(void)
 // @func 0x060B3E80 DECOMPILED
 void FUN_060b3e80(void)
 {
-    FUN_060b7d22();
+    CALL_060B7D22();
 }

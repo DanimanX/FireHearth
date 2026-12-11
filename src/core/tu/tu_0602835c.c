@@ -1,5 +1,4 @@
-/* ROM 0x0602835C */
-// @func 0x0602835C DECOMPILED
+/* Translation unit tu_0602835c (0x0602835C..0x060287A0) */
 #include "sh2.h"
 
 extern s16  FUN_06028244(s32 x, s32 y);
@@ -13,10 +12,12 @@ extern void FUN_06028078(s16 dir);
 extern s32  FUN_060b1b94(s32 a, s32 b);
 extern void FUN_060165fe(u8 *actor);
 extern void FUN_0601661a(u8 *actor);
-extern void FUN_06028720(void);
 extern void FUN_0602c84c(s32 a, s32 b, s32 c);
 extern void FUN_06029516(void);
 
+void FUN_06028720(void);
+
+/* @func 0x0602835C DECOMPILED */
 void FUN_0602835c(void)
 {
     s32 *spawn_pos;
@@ -184,4 +185,31 @@ void FUN_0602835c(void)
     *(u32 *)0x060A14CC = 0;
     *(u8 *)(actors[1] + 96) = *(u8 *)(actors[0] + 96);
     *(u8 *)(actors[2] + 96) = *(u8 *)(actors[0] + 96);
+}
+
+/* @func 0x06028720 DECOMPILED */
+void FUN_06028720(void)
+{
+    u8 *p0 = ((u8 **)0x060A481C)[0];
+    u8 *p1;
+
+    p0[0xA2] = 32;
+
+    p1 = ((u8 **)0x060A481C)[1];
+    p1[0xA2] = 32;
+    p1[0xA3] = 48;
+    p1[24] = p0[24];
+    *(u32 *)(p1 + 28) = *(u32 *)(p0 + 28);
+    *(u32 *)(p1 + 32) = *(u32 *)(p0 + 32);
+    *(u32 *)(p1 + 40) = 0;
+    *(u32 *)(p1 + 44) = 0;
+
+    p1 = ((u8 **)0x060A481C)[2];
+    p1[0xA2] = 32;
+    p1[0xA3] = 48;
+    p1[24] = p0[24];
+    *(u32 *)(p1 + 28) = *(u32 *)(p0 + 28);
+    *(u32 *)(p1 + 32) = *(u32 *)(p0 + 32);
+    *(u32 *)(p1 + 40) = 0;
+    *(u32 *)(p1 + 44) = 0;
 }

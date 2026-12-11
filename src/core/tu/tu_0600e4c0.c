@@ -90,12 +90,17 @@ void FUN_0600e4c0(s32 load_palette)
     }
 }
 
+typedef struct {
+    u32 a;
+    u32 b;
+} Pair_0605a6dc;
+
 /* ROM 0x0600E61A */
 /* @func 0x0600E61A DECOMPILED */
 void FUN_0600e61a(void)
 {
-    volatile u32 *p = (volatile u32 *)0x0605A6DC;
-    if (mkr_strncmp(p[0], p[1], 4) != 0) {
-        FUN_060067f0((const char *)0x0605C77E, p[1]);
+    Pair_0605a6dc *p = (Pair_0605a6dc *)0x0605A6DC;
+    if (((s32 (*)(u32, u32, s32))0x0605638C)(p->a, p->b, 4) != 0) {
+        ((void (*)(const char *, u32))0x060067F0)((const char *)0x0605C77E, p->b);
     }
 }

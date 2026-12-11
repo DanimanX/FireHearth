@@ -28,13 +28,13 @@ typedef struct {
 #define G_060A694C (*(s16 *)0x060A694C)
 #define G_060A6958 (*(u8 **)0x060A6958)
 
-extern void FUN_06005b24(void);
-extern void FUN_0602c84c(s32 a1, s32 a2, s32 a3);
-extern void FUN_0603f634(u8 *win);
-extern void FUN_0603f664(u8 *rect, s32 step, s32 total);
-extern void FUN_0603f720(u8 *win);
-extern void FUN_06040fb4(void);
-extern void FUN_0604029c(u8 *win, s16 ch, s16 w, s16 h);
+#define CALL_06005B24 ((void (*)(void))0x06005B24)
+#define CALL_0602C84C ((void (*)(s32, s32, s32))0x0602C84C)
+#define CALL_0603F634 ((void (*)(u8 *))0x0603F634)
+#define CALL_0603F664 ((void (*)(u8 *, s32, s32))0x0603F664)
+#define CALL_0603F720 ((void (*)(u8 *))0x0603F720)
+#define CALL_06040FB4 ((void (*)(void))0x06040FB4)
+#define CALL_0604029C ((void (*)(u8 *, s16, s16, s16))0x0604029C)
 
 void FUN_0604010a(u8 *win);
 void FUN_06040144(u8 *win, s16 amount);
@@ -46,14 +46,14 @@ void FUN_06040044(u8 *win)
 {
     s16 i;
 
-    FUN_0603f720(win);
-    FUN_06040fb4();
+    CALL_0603F720(win);
+    CALL_06040FB4();
     if ((s8)win[0] < 2) {
         if ((s8)win[0] == 1)
-            FUN_0602c84c(0, 1, 1);
+            CALL_0602C84C(0, 1, 1);
         for (i = 10; i > 0; i--) {
-            FUN_0603f664(win + 4, i, 10);
-            FUN_06005b24();
+            CALL_0603F664(win + 4, i, 10);
+            CALL_06005B24();
         }
     }
     FUN_0604010a(win);
@@ -75,8 +75,8 @@ void FUN_060400b2(u8 *win, s16 count)
             break;
         if (win[3] != 0)
             break;
-        FUN_06005b24();
-        FUN_0603f634(win);
+        CALL_06005B24();
+        CALL_0603F634(win);
         if (count > 0 && win[2] != 0)
             break;
         i--;
@@ -100,7 +100,7 @@ void FUN_0604010a(u8 *win)
     *(s16 *)(win + 22) = 0;
 
     if (win[34] == 0)
-        FUN_06005b24();
+        CALL_06005B24();
 }
 
 /* ROM 0x06040144 */
@@ -142,8 +142,8 @@ void FUN_06040144(u8 *win, s16 amount)
             }
         }
 
-        FUN_06005b24();
-        FUN_0603f634(win);
+        CALL_06005B24();
+        CALL_0603F634(win);
         amount -= 2;
     }
 }
@@ -188,5 +188,5 @@ void FUN_0604025a(u8 *win, s16 x, s16 y)
 /* ROM 0x0604026A (unlisted in symbols.txt) */
 void FUN_0604026a(u8 *win, s16 ch)
 {
-    FUN_0604029c(win, ch, *(s16 *)(win + 24), *(s16 *)(win + 26));
+    CALL_0604029C(win, ch, *(s16 *)(win + 24), *(s16 *)(win + 26));
 }
