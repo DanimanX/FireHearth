@@ -162,17 +162,15 @@ void *FUN_060b7dea(u8 *work, u32 unused_arg, const u32 *para)
 void FUN_060b7f8e(u32 addr)
 {
     s32 idx;
-    u32 bit;
     u32 v;
 
-    idx = ((s32)addr - (s32)G_060C4758) >> 4;
-    bit = *(volatile u32 *)(G_060C567C + idx * 4) & G_060C556C;
-    if (bit == 0) {
+    idx = ((s32)addr - (s32)G_060C4758) >> 2;
+    if ((G_060C556C & G_BIT_TBL[idx]) == 0) {
         FUN_060b7c68(0x0201);
         return;
     }
     FUN_060b82fc(addr);
-    v = G_060C556C & ~*(volatile u32 *)(G_060C567C + idx * 4);
+    v = G_060C556C & ~G_BIT_TBL[idx];
     G_060C556C = v;
     if (v == 0)
         G_060C4754 = 0;

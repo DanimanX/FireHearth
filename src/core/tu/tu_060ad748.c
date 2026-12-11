@@ -30,45 +30,39 @@ void FUN_060add0c(u32 condition, s16 dr, s16 dg, s16 db);
 #define G_RATIO_DIR     (*(volatile u8  *)0x060C35BD)
 #define G_PAL_TABLE     ((volatile u8   *)0x060C35BE)
 
-#define G_060ADD74 (*(u16 *)0x060ADD74)
-#define G_060ADD76 (*(u16 *)0x060ADD76)
-#define G_060ADDE8 (*(u16 *)0x060ADDE8)
+typedef struct {
+    u32 bit31 : 1;
+    u32 pad0  : 4;
+    u32 bit26 : 1;
+    u32 pad1  : 26;
+} CoffFlags;
 
-#define G_060ADF22 (*(u16 *)0x060ADF22)
-#define G_060ADF24 (*(u16 *)0x060ADF24)
-#define G_060ADF28 (*(u32 *)0x060ADF28)
-#define G_060ADF2C (*(u32 *)0x060ADF2C)
-#define G_060ADF30 (*(u32 *)0x060ADF30)
-#define G_060ADF34 (*(u16 *)0x060ADF34)
-#define G_060ADF38 (*(u16 *)0x060ADF38)
-#define G_060ADF3C (*(u16 *)0x060ADF3C)
-#define G_060ADF40 (*(u16 *)0x060ADF40)
-#define G_060ADF44 (*(u16 *)0x060ADF44)
-#define G_060ADF48 (*(u16 *)0x060ADF48)
-#define G_060AE0C8 (*(u16 *)0x060AE0C8)
-#define G_060AE0CC (*(u32 *)0x060AE0CC)
-#define G_060AE0D0 (*(u16 *)0x060AE0D0)
-#define G_060AE0D4 (*(u16 *)0x060AE0D4)
-#define G_060AE0D8 (*(u16 *)0x060AE0D8)
-#define G_060AE0DC (*(u16 *)0x060AE0DC)
-#define G_060AE0E0 (*(u16 *)0x060AE0E0)
-#define G_060AE0E4 (*(u16 *)0x060AE0E4)
-#define G_060AE0E8 (*(u16 *)0x060AE0E8)
-#define G_060AE0EC (*(u16 *)0x060AE0EC)
-#define G_060AE0F0 (*(u16 *)0x060AE0F0)
-#define G_060AE256 (*(u16 *)0x060AE256)
-#define G_060AE258 (*(u32 *)0x060AE258)
-#define G_060AE25C (*(u16 *)0x060AE25C)
-#define G_060AE260 (*(u16 *)0x060AE260)
-#define G_060AE264 (*(u16 *)0x060AE264)
-#define G_060AE268 (*(u16 *)0x060AE268)
-#define G_060AE26C (*(u16 *)0x060AE26C)
-#define G_060AE270 (*(u16 *)0x060AE270)
-#define G_060AE274 (*(u16 *)0x060AE274)
-#define G_060AE278 (*(u16 *)0x060AE278)
-#define G_060AE350 (*(u16 *)0x060AE350)
-#define G_060AE354 (*(u32 *)0x060AE354)
-#define G_060AE358 (*(u16 *)0x060AE358)
+typedef struct {
+    u16 unk0;
+    u16 unk2;
+    u16 r0;
+    u16 g0;
+    u16 b0;
+    u16 r1;
+    u16 g1;
+    u16 b1;
+} CoffRegs;
+
+#define G_COFF_FLAGS_BF ((volatile CoffFlags *)0x060C3568)
+#define G_COFF_REGS_S   ((volatile CoffRegs *)0x060C3556)
+
+typedef struct {
+    u16 w0;
+    u16 w2;
+    u16 w4;
+    u16 w6;
+    u16 w8;
+    u16 w10;
+    u16 w12;
+    u16 w14;
+} Vdp2ShadowRegs;
+
+#define G_VDP2_SHADOW ((volatile Vdp2ShadowRegs *)0x060C3528)
 
 /* VDP2 fade state machine step (invoked during V-blank):
  *   mode 1: steps RGB palette entries toward target values and uploads to CRAM
@@ -256,19 +250,19 @@ void FUN_060ad748(void)
         if (G_COFF_STEP_R == 0 && G_COFF_STEP_G == 0 && G_COFF_STEP_B == 0) {
             G_FADE_MODE = 0;
             if (G_FADE_TARGET == 0) {
-                G_COFF_FLAGS |= 0x04000000UL;
-                G_COFF_REGS[2] = G_COFF_END_R;
-                G_COFF_FLAGS |= 0x04000000UL;
-                G_COFF_REGS[3] = G_COFF_END_G;
-                G_COFF_FLAGS |= 0x04000000UL;
-                G_COFF_REGS[4] = G_COFF_END_B;
+                G_COFF_FLAGS_BF->bit26 = 1;
+                G_COFF_REGS_S->r0 = G_COFF_END_R;
+                G_COFF_FLAGS_BF->bit26 = 1;
+                G_COFF_REGS_S->g0 = G_COFF_END_G;
+                G_COFF_FLAGS_BF->bit26 = 1;
+                G_COFF_REGS_S->b0 = G_COFF_END_B;
             } else {
-                G_COFF_FLAGS |= 0x04000000UL;
-                G_COFF_REGS[5] = G_COFF_END_R;
-                G_COFF_FLAGS |= 0x04000000UL;
-                G_COFF_REGS[6] = G_COFF_END_G;
-                G_COFF_FLAGS |= 0x04000000UL;
-                G_COFF_REGS[7] = G_COFF_END_B;
+                G_COFF_FLAGS_BF->bit26 = 1;
+                G_COFF_REGS_S->r1 = G_COFF_END_R;
+                G_COFF_FLAGS_BF->bit26 = 1;
+                G_COFF_REGS_S->g1 = G_COFF_END_G;
+                G_COFF_FLAGS_BF->bit26 = 1;
+                G_COFF_REGS_S->b1 = G_COFF_END_B;
             }
         }
 
@@ -283,411 +277,134 @@ void FUN_060ad748(void)
 /* @func 0x060ADD0C DECOMPILED */
 void FUN_060add0c(u32 condition, s16 dr, s16 dg, s16 db)
 {
-    u32 *work_ram_base;
-    u32 mask;
-    u32 channel;
-    u32 result;
-    s16 delta0;
-    s16 delta1;
-    s16 delta2;
-    s16 delta3;
-    s16 delta4;
-    s16 delta5;
+    volatile CoffFlags *flags = G_COFF_FLAGS_BF;
+    volatile CoffRegs *regs = G_COFF_REGS_S;
+    u16 mask = 0x01FF;
 
-    (void)dr;
-    (void)dg;
-    (void)db;
-
-    work_ram_base = (u32 *)0x060C3568;
-    mask = G_060ADD76;
-    channel = 1;
-
-    if (condition) {
-        FUN_060563cc(channel, 0x060C3568, G_060ADD74);
-
-        delta0 = *(s16 *)(work_ram_base + 4);
-        result = (*(u16 *)(work_ram_base + 4) & mask) + (u32)delta0;
-        *(u16 *)(work_ram_base + 4) = (u16)result;
-
-        FUN_060563cc(channel, 0x060C3568, G_060ADD74);
-
-        delta1 = *(s16 *)(work_ram_base + 6);
-        result = (*(u16 *)(work_ram_base + 6) & mask) + (u32)delta1;
-        *(u16 *)(work_ram_base + 6) = (u16)result;
-
-        FUN_060563cc(channel, 0x060C3568, G_060ADD74);
-
-        delta2 = *(s16 *)(work_ram_base + 8);
-        result = (*(u16 *)(work_ram_base + 8) & mask) + (u32)delta2;
-        *(u16 *)(work_ram_base + 8) = (u16)result;
+    if (condition == 0) {
+        flags->bit26 = 1;
+        regs->r0 = (u16)((regs->r0 & mask) + dr);
+        flags->bit26 = 1;
+        regs->g0 = (u16)((regs->g0 & mask) + dg);
+        flags->bit26 = 1;
+        regs->b0 = (u16)((regs->b0 & mask) + db);
     } else {
-        channel = 1;
-
-        FUN_060563cc(channel, 0x060C3568, G_060ADDE8);
-
-        delta3 = *(s16 *)(work_ram_base + 10);
-        result = (*(u16 *)(work_ram_base + 10) & mask) + (u32)delta3;
-        *(u16 *)(work_ram_base + 10) = (u16)result;
-
-        FUN_060563cc(channel, 0x060C3568, G_060ADDE8);
-
-        delta4 = *(s16 *)(work_ram_base + 12);
-        result = (*(u16 *)(work_ram_base + 12) & mask) + (u32)delta4;
-        *(u16 *)(work_ram_base + 12) = (u16)result;
-
-        FUN_060563cc(channel, 0x060C3568, G_060ADDE8);
-
-        delta5 = *(s16 *)(work_ram_base + 14);
-        result = (*(u16 *)(work_ram_base + 14) & mask) + (u32)delta5;
-        *(u16 *)(work_ram_base + 14) = (u16)result;
+        flags->bit26 = 1;
+        regs->r1 = (u16)((regs->r1 & mask) + dr);
+        flags->bit26 = 1;
+        regs->g1 = (u16)((regs->g1 & mask) + dg);
+        flags->bit26 = 1;
+        regs->b1 = (u16)((regs->b1 & mask) + db);
     }
 }
 
 /* @func 0x060ADDF0 DECOMPILED */
 void FUN_060addf0(void)
 {
-    u32 one = 1;
-    u16 mask_ff;
-    u32 reg_base;
-    u32 reg_ptr;
-    u32 set_fn;
-    u16 val;
-    u16 mask;
-    u16 mask_fff0;
-    u16 mask_ff0f;
-    u16 mask_ffef;
-    u16 mask_fffe;
-    u16 mask_fffd;
-    u16 mask_fffb;
-    u16 extra;
-
-    mask_ff = G_060ADF22;
-    reg_base = G_060ADF28;
-    reg_ptr = G_060ADF2C;
-    set_fn = G_060ADF30;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)reg_ptr;
-    mask = G_060ADF24;
-    val = (val & 0xFFFF) & mask_ff;
-    val = val | mask;
-    *(u16 *)reg_ptr = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 12);
-    mask = G_060ADF34;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 12) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    mask = G_060ADF38;
-    val = *(u16 *)reg_ptr;
-    val = (val & 0xFFFF) & mask;
-    val = val | 32;
-    *(u16 *)reg_ptr = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    mask_ffef = G_060ADF3C;
-    val = *(u16 *)reg_ptr;
-    val = (val & 0xFFFF) & mask_ffef;
-    *(u16 *)reg_ptr = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    mask_fff0 = G_060ADF40;
-    val = *(u16 *)reg_ptr;
-    val = (val & 0xFFFF) & mask_fff0;
-    val = val | 7;
-    *(u16 *)reg_ptr = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 4);
-    val = (val & 0xFFFF) & mask_fff0;
-    *(u16 *)(reg_ptr + 4) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    mask_ff0f = G_060ADF44;
-    val = *(u16 *)(reg_ptr + 4);
-    val = (val & 0xFFFF) & mask_ff0f;
-    *(u16 *)(reg_ptr + 4) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 4);
-    mask = G_060ADF48;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 4) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 4);
-    val = (val & 0xFFFF) & mask_ff;
-    *(u16 *)(reg_ptr + 4) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 6);
-    val = (val & 0xFFFF) & mask_fff0;
-    *(u16 *)(reg_ptr + 6) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 6);
-    val = (val & 0xFFFF) & mask_ff0f;
-    *(u16 *)(reg_ptr + 6) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 4);
-    val = (val & 0xFFFF) & mask_fff0;
-    *(u16 *)(reg_ptr + 4) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 4);
-    val = (val & 0xFFFF) & mask_ff0f;
-    *(u16 *)(reg_ptr + 4) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 4);
-    val = (val & 0xFFFF) & mask_ff0f;
-    *(u16 *)(reg_ptr + 4) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 4);
-    mask = G_060AE0D0;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 4) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 4);
-    val = (val & 0xFFFF) & mask_ff;
-    *(u16 *)(reg_ptr + 4) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 6);
-    val = (val & 0xFFFF) & mask_fff0;
-    *(u16 *)(reg_ptr + 6) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 6);
-    val = (val & 0xFFFF) & mask_ff0f;
-    *(u16 *)(reg_ptr + 6) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    mask_fffe = G_060AE0D4;
-    val = *(u16 *)(reg_ptr + 8);
-    val = (val & 0xFFFF) & mask_fffe;
-    *(u16 *)(reg_ptr + 8) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    mask_fffd = G_060AE0D8;
-    val = *(u16 *)(reg_ptr + 8);
-    val = (val & 0xFFFF) & mask_fffd;
-    *(u16 *)(reg_ptr + 8) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    mask_fffb = G_060AE0DC;
-    val = *(u16 *)(reg_ptr + 8);
-    val = (val & 0xFFFF) & mask_fffb;
-    *(u16 *)(reg_ptr + 8) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    extra = mask_fff0 + 7;
-    val = *(u16 *)(reg_ptr + 8);
-    val = (val & 0xFFFF) & extra;
-    *(u16 *)(reg_ptr + 8) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 8);
-    val = (val & 0xFFFF) & mask_ffef;
-    *(u16 *)(reg_ptr + 8) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 8);
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 8) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 10);
-    mask = G_060AE0E0;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 10) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 10);
-    mask = G_060AE0E4;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 10) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 10);
-    mask = G_060AE0E8;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 10) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 10);
-    mask = G_060AE0EC;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 10) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 10);
-    mask = G_060AE0F0;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 10) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 12);
-    mask = G_060AE0C8;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 12) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 12);
-    mask = G_060AE25C;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 12) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 12);
-    mask = G_060AE260;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 12) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 12);
-    mask = G_060AE264;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 12) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 12);
-    mask = G_060AE268;
-    extra = G_060AE256;
-    val = (val & 0xFFFF) & mask;
-    val = val | extra;
-    *(u16 *)(reg_ptr + 12) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 12);
-    mask = G_060AE26C;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 12) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 12);
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 12) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 12);
-    val = (val & 0xFFFF) & mask_ffef;
-    *(u16 *)(reg_ptr + 12) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 12);
-    val = (val & 0xFFFF) & mask_fff0;
-    *(u16 *)(reg_ptr + 12) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 12);
-    val = (val & 0xFFFF) & mask_fffb;
-    *(u16 *)(reg_ptr + 12) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 12);
-    val = (val & 0xFFFF) & mask_ff0f;
-    *(u16 *)(reg_ptr + 12) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 12);
-    val = (val & 0xFFFF) & mask_ff;
-    *(u16 *)(reg_ptr + 12) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 14);
-    mask = G_060AE270;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 14) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 14);
-    mask = G_060AE274;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 14) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 14);
-    mask = G_060AE278;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 14) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 14);
-    mask = G_060AE350;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 14) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 14);
-    mask = G_060AE358;
-    val = (val & 0xFFFF) & mask;
-    *(u16 *)(reg_ptr + 14) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 2);
-    val = (val & 0xFFFF) & mask_ff;
-    *(u16 *)(reg_ptr + 2) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 2);
-    val = (val & 0xFFFF) & mask_ff0f;
-    *(u16 *)(reg_ptr + 2) = val;
-
-    FUN_060563cc(reg_base, one, one);
-
-    val = *(u16 *)(reg_ptr + 2);
+    volatile CoffFlags *flags = G_COFF_FLAGS_BF;
+    volatile Vdp2ShadowRegs *regs = G_VDP2_SHADOW;
+
+    flags->bit31 = 1;
+    regs->w0 = (u16)((regs->w0 & 0x0FFF) | 0x3000);
+    flags->bit31 = 1;
+    regs->w12 = (u16)(regs->w12 & 0xFFBF);
+    flags->bit31 = 1;
+    regs->w0 = (u16)((regs->w0 & 0xFFDF) | 0x0020);
+    flags->bit31 = 1;
+    regs->w0 = (u16)(regs->w0 & 0xFFEF);
+    flags->bit31 = 1;
+    regs->w0 = (u16)((regs->w0 & 0xFFF0) | 0x0007);
+
+    flags->bit31 = 1;
+    regs->w4 = (u16)(regs->w4 & 0xFFF0);
+    flags->bit31 = 1;
+    regs->w4 = (u16)(regs->w4 & 0xFF0F);
+    flags->bit31 = 1;
+    regs->w4 = (u16)(regs->w4 & 0xF0FF);
+    flags->bit31 = 1;
+    regs->w4 = (u16)(regs->w4 & 0x0FFF);
+
+    flags->bit31 = 1;
+    regs->w6 = (u16)(regs->w6 & 0xFFF0);
+    flags->bit31 = 1;
+    regs->w6 = (u16)(regs->w6 & 0xFF0F);
+
+    flags->bit31 = 1;
+    regs->w4 = (u16)(regs->w4 & 0xFFF0);
+    flags->bit31 = 1;
+    regs->w4 = (u16)(regs->w4 & 0xFF0F);
+    flags->bit31 = 1;
+    regs->w4 = (u16)(regs->w4 & 0xF0FF);
+
+    flags->bit31 = 1;
+    regs->w6 = (u16)(regs->w6 & 0xFFF0);
+    flags->bit31 = 1;
+    regs->w6 = (u16)(regs->w6 & 0xFF0F);
+
+    flags->bit31 = 1;
+    regs->w8 = (u16)(regs->w8 & 0xFFFE);
+    flags->bit31 = 1;
+    regs->w8 = (u16)(regs->w8 & 0xFFFD);
+    flags->bit31 = 1;
+    regs->w8 = (u16)(regs->w8 & 0xFFFB);
+    flags->bit31 = 1;
+    regs->w8 = (u16)(regs->w8 & 0xFFF7);
+    flags->bit31 = 1;
+    regs->w8 = (u16)(regs->w8 & 0xFFEF);
+    flags->bit31 = 1;
+    regs->w8 = (u16)(regs->w8 & 0xFFDF);
+
+    flags->bit31 = 1;
+    regs->w10 = (u16)(regs->w10 & 0xFFFC);
+    flags->bit31 = 1;
+    regs->w10 = (u16)(regs->w10 & 0xFFF3);
+    flags->bit31 = 1;
+    regs->w10 = (u16)(regs->w10 & 0xFFCF);
+    flags->bit31 = 1;
+    regs->w10 = (u16)(regs->w10 & 0xFF3F);
+    flags->bit31 = 1;
+    regs->w10 = (u16)(regs->w10 & 0xFCFF);
+
+    flags->bit31 = 1;
+    regs->w12 = (u16)(regs->w12 & 0x7FFF);
+    flags->bit31 = 1;
+    regs->w12 = (u16)(regs->w12 & 0x8FFF);
+    flags->bit31 = 1;
+    regs->w12 = (u16)(regs->w12 & 0xFBFF);
+    flags->bit31 = 1;
+    regs->w12 = (u16)(regs->w12 & 0xFDFF);
+    flags->bit31 = 1;
+    regs->w12 = (u16)((regs->w12 & 0xFEFF) | 0x0100);
+    flags->bit31 = 1;
+    regs->w12 = (u16)(regs->w12 & 0xFFBF);
+    flags->bit31 = 1;
+    regs->w12 = (u16)(regs->w12 & 0xFFDF);
+    flags->bit31 = 1;
+    regs->w12 = (u16)(regs->w12 & 0xFFEF);
+    flags->bit31 = 1;
+    regs->w12 = (u16)(regs->w12 & 0xFFF7);
+    flags->bit31 = 1;
+    regs->w12 = (u16)(regs->w12 & 0xFFFB);
+    flags->bit31 = 1;
+    regs->w12 = (u16)(regs->w12 & 0xFFFD);
+    flags->bit31 = 1;
+    regs->w12 = (u16)(regs->w12 & 0xFFFE);
+
+    flags->bit31 = 1;
+    regs->w14 = (u16)(regs->w14 & 0xFFFC);
+    flags->bit31 = 1;
+    regs->w14 = (u16)(regs->w14 & 0xFFF3);
+    flags->bit31 = 1;
+    regs->w14 = (u16)(regs->w14 & 0xFFCF);
+    flags->bit31 = 1;
+    regs->w14 = (u16)(regs->w14 & 0xFF3F);
+    flags->bit31 = 1;
+    regs->w14 = (u16)(regs->w14 & 0xFCFF);
+
+    flags->bit31 = 1;
+    regs->w2 = (u16)(regs->w2 & 0xFFFE);
+    flags->bit31 = 1;
+    regs->w2 = (u16)(regs->w2 & 0xFFFD);
+    flags->bit31 = 1;
+    regs->w2 = (u16)(regs->w2 & 0xFFFB);
 }
