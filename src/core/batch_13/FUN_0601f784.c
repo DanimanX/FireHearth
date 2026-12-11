@@ -10,16 +10,15 @@
  * The table's contents are not known. */
 void FUN_0601f784(u16 index)
 {
-    volatile u16 *src = (volatile u16 *)(0x0605E6A0 + index * 16);
-    volatile u16 *dst = (volatile u16 *)0x0608F4C8;
-    s32 n = 8;
+    u16 *dst = (u16 *)0x0608F4C8;
+    u16 *src = (u16 *)0x0605E6A0 + index * 8;
+    s32 n;
 
+    n = 8;
     do {
-        dst[0] = src[0];
+        *dst++ = *src++;
         n -= 2;
-        dst[1] = src[1];
-        src += 2;
-        dst += 2;
+        *dst++ = *src++;
     } while (n != 0);
     G_0608F0A6 = 1;
 }
