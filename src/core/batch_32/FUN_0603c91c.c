@@ -2,40 +2,22 @@
 // @func 0x0603C91C DECOMPILED
 #include "sh2.h"
 
-#define G_060A4D46 (*(u16 *)0x060A4D46)
-#define G_060A4D48 (*(u16 *)0x060A4D48)
-#define G_0603C9DE (*(u16 *)0x0603C9DE)
-#define G_0603C9E0 (*(u16 *)0x0603C9E0)
-#define G_0603C9E2 (*(u16 *)0x0603C9E2)
-#define G_0603C9E4 (*(u16 *)0x0603C9E4)
-#define G_0603C9E6 (*(u16 *)0x0603C9E6)
-#define G_0603C9E8 (*(u16 *)0x0603C9E8)
+#define G_060A4D46 (*(volatile s16 *)0x060A4D46)
+#define G_060A4D48 (*(volatile s16 *)0x060A4D48)
 
-extern void FUN_0603bdbc(u16 dest, u16 src, u16 count);
-extern void FUN_0603bdf4(u16 dest, u16 src, u16 count, u16 param4);
+extern void FUN_0603bdbc(s16 x, s16 y, s16 id);
+extern void FUN_0603bdf4(s16 x1, s16 x2, s16 y1, s16 y2, s16 id);
 
 void FUN_0603c91c(void)
 {
-    u16 base_a = G_060A4D46;
-    u16 base_b = G_060A4D48;
-
-    FUN_0603bdbc(base_a, base_b, G_060A4D48);
-
-    FUN_0603bdf4(base_a, base_a + 15, base_b + 16, base_b + 39);
-
-    FUN_0603bdf4(base_a + 24, base_a + G_0603C9DE, base_b, base_b + 15);
-
-    FUN_0603bdbc(base_a, base_b + 40, base_b + 32);
-
-    FUN_0603bdf4(base_a + 16, base_a + G_0603C9DE, base_b + 48, base_b + 55);
-
-    FUN_0603bdbc(base_a + G_0603C9E0, base_b, 5);
-
-    FUN_0603bdf4(base_a + G_0603C9E4, base_a + G_0603C9E2, base_b + 16, base_b + 31);
-
-    FUN_0603bdbc(base_a + G_0603C9E4, base_b + 32, 7);
-
-    FUN_0603bdbc(base_a + G_0603C9E6, base_b + 48, 8);
-
-    FUN_0603bdf4(base_a + 16, base_a + G_0603C9E8, base_b + 16, base_b + 47);
+    FUN_0603bdbc(G_060A4D46, G_060A4D48, 0);
+    FUN_0603bdf4(G_060A4D46, G_060A4D46 + 15, G_060A4D48 + 16, G_060A4D48 + 39, 1);
+    FUN_0603bdf4(G_060A4D46 + 24, G_060A4D46 + 263, G_060A4D48, G_060A4D48 + 15, 2);
+    FUN_0603bdbc(G_060A4D46, G_060A4D48 + 40, 3);
+    FUN_0603bdf4(G_060A4D46 + 16, G_060A4D46 + 263, G_060A4D48 + 48, G_060A4D48 + 55, 4);
+    FUN_0603bdbc(G_060A4D46 + 264, G_060A4D48, 5);
+    FUN_0603bdf4(G_060A4D46 + 272, G_060A4D46 + 287, G_060A4D48 + 16, G_060A4D48 + 31, 6);
+    FUN_0603bdbc(G_060A4D46 + 272, G_060A4D48 + 32, 7);
+    FUN_0603bdbc(G_060A4D46 + 256, G_060A4D48 + 48, 8);
+    FUN_0603bdf4(G_060A4D46 + 16, G_060A4D46 + 271, G_060A4D48 + 16, G_060A4D48 + 47, 9);
 }
