@@ -39,15 +39,14 @@ typedef struct {
 void FUN_0603f518(u32 a, u32 b, u32 c, const Rect16 *r, s16 x)
 {
     Pt16 quad[4];
+    const Pt16 *p1 = &r->p[1];
 
-    quad[0].x = r->p[0].x;
-    quad[0].y = r->p[0].y;
-    quad[2].x = r->p[1].x;
-    quad[2].y = r->p[1].y;
-    quad[1].x = r->p[1].x;
+    quad[0] = r->p[0];
+    quad[2] = *p1;
+    quad[1].x = p1->x;
     quad[1].y = r->p[0].y;
     quad[3].x = r->p[0].x;
-    quad[3].y = r->p[1].y;
+    quad[3].y = p1->y;
 
     CALL_060B03A4(a, b, c, quad, x);
 }
@@ -102,10 +101,6 @@ void FUN_0603f634(LatchObj *p)
 // @func 0x0603F664 DECOMPILED
 void FUN_0603f664(RectPair *rp, s16 cur, s16 total)
 {
-    Pt16 *sp0 = &rp->r[0].p[0];
-    Pt16 *sp1 = &rp->r[0].p[1];
-    Pt16 *dp0 = &rp->r[1].p[0];
-    Pt16 *dp1 = &rp->r[1].p[1];
     s32 scale;
     s16 h;
     s16 w;
@@ -114,15 +109,15 @@ void FUN_0603f664(RectPair *rp, s16 cur, s16 total)
 
     scale = CALL_060B1C0C(((s32)cur * 0x005A0000) / (s32)total);
 
-    h = (s16)((u32)(((s32)(sp1->y - sp0->y + 1) * scale) + 0x8000) >> 16);
-    y0 = (s16)(((s32)(sp1->y + sp0->y + 1) / 2) - ((s32)h / 2));
-    dp0->y = y0;
-    dp1->y = (s16)(y0 + h - 1);
+    h = (s16)((u32)(((s32)(rp->r[0].p[1].y - rp->r[0].p[0].y + 1) * scale) + 0x8000) >> 16);
+    y0 = (s16)(((s32)(rp->r[0].p[1].y + rp->r[0].p[0].y + 1) / 2) - ((s32)h / 2));
+    rp->r[1].p[0].y = y0;
+    rp->r[1].p[1].y = (s16)(y0 + h - 1);
 
-    w = (s16)((u32)(((s32)(sp1->x - sp0->x + 1) * scale) + 0x8000) >> 16);
-    x0 = (s16)(((s32)(sp1->x + sp0->x + 1) / 2) - ((s32)w / 2));
-    dp0->x = x0;
-    dp1->x = (s16)(x0 + w - 1);
+    w = (s16)((u32)(((s32)(rp->r[0].p[1].x - rp->r[0].p[0].x + 1) * scale) + 0x8000) >> 16);
+    x0 = (s16)(((s32)(rp->r[0].p[1].x + rp->r[0].p[0].x + 1) / 2) - ((s32)w / 2));
+    rp->r[1].p[0].x = x0;
+    rp->r[1].p[1].x = (s16)(x0 + w - 1);
 }
 
 /* ROM 0x0603F720 */
