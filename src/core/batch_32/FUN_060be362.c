@@ -2,21 +2,25 @@
 // @func 0x060BE362 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_060b7a48(u8 *object);
-extern void FUN_060b7a5e(u32 size);
+typedef struct {
+    u16 w[4];
+} CmdBuf_060be362;
 
-/* Builds a 16-byte record on the stack: constructs the sub-object held at
-   offset 8, tags it with 68, copies the low byte of each argument into the
-   tag area, then releases the 64-byte scratch block. */
+#define FN_060B7A48 ((void (*)(CmdBuf_060be362 *))0x060B7A48)
+#define FN_060B7A5E ((u32 (*)(u32, CmdBuf_060be362 *))0x060B7A5E)
+
+/* Builds an 8-byte command block on the stack: initializes it via
+   FUN_060b7a48, sets tag 68 and the low bytes of second_value and first_value
+   at offsets 1 and 4, then submits it to FUN_060b7a5e(64, &buf). */
 void FUN_060be362(u32 first_value, u32 second_value)
 {
-    u8 record[16];
+    CmdBuf_060be362 buf;
 
-    FUN_060b7a48(record + 8);
+    FN_060B7A48(&buf);
 
-    record[8]  = 68;
-    record[9]  = (u8)second_value;
-    record[12] = (u8)first_value;
+    ((u8 *)&buf)[0] = 68;
+    ((u8 *)&buf)[1] = (u8)second_value;
+    ((u8 *)&buf)[4] = (u8)first_value;
 
-    FUN_060b7a5e(64);
+    FN_060B7A5E(64, &buf);
 }
