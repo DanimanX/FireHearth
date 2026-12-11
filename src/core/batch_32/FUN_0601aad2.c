@@ -2,180 +2,123 @@
 // @func 0x0601AAD2 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_0601a6c8(u32, u32, u32);
-extern void FUN_0601afd6(u32, u32, u32);
-extern void FUN_0601b10c(u32, u32, u32);
-
-#define G_0601AC36 (*(u16 *)0x0601AC36)
-#define G_0601AC38 (*(u16 *)0x0601AC38)
-#define G_0601AC3A (*(u16 *)0x0601AC3A)
-#define G_0601AC3C (*(u16 *)0x0601AC3C)
-#define G_0601AC3E (*(u16 *)0x0601AC3E)
-#define G_0601AC40 (*(u16 *)0x0601AC40)
-#define G_0601AC42 (*(u16 *)0x0601AC42)
-#define G_0601AC44 (*(u16 *)0x0601AC44)
-#define G_0601AC46 (*(u16 *)0x0601AC46)
-#define G_0601AC48 (*(u16 *)0x0601AC48)
-#define G_0601AC4A (*(u16 *)0x0601AC4A)
-#define G_0601AC4C (*(u16 *)0x0601AC4C)
-#define G_0601AC4E (*(u16 *)0x0601AC4E)
-#define G_0601AC50 (*(u32 *)0x0601AC50)
-#define G_0601ADB2 (*(u16 *)0x0601ADB2)
-#define G_0601ADB4 (*(u16 *)0x0601ADB4)
-#define G_0601ADB6 (*(u16 *)0x0601ADB6)
-#define G_0601ADB8 (*(u16 *)0x0601ADB8)
-#define G_0601ADBA (*(u16 *)0x0601ADBA)
-#define G_0601ADBC (*(u16 *)0x0601ADBC)
-#define G_0601ADBE (*(u16 *)0x0601ADBE)
-#define G_0601ADC0 (*(u16 *)0x0601ADC0)
-#define G_0601ADC2 (*(u16 *)0x0601ADC2)
-#define G_0601ADC4 (*(u16 *)0x0601ADC4)
-#define G_0601ADC6 (*(u16 *)0x0601ADC6)
-#define G_0601ADC8 (*(u16 *)0x0601ADC8)
-#define G_0601ADCA (*(u16 *)0x0601ADCA)
-#define G_0601ADCC (*(u16 *)0x0601ADCC)
-#define G_0601ADCE (*(u16 *)0x0601ADCE)
-#define G_0601ADD0 (*(u16 *)0x0601ADD0)
+extern void FUN_0601a6c8(s32 x0, s32 y0, s32 x1, s32 y1);
+extern void FUN_0601afd6(s32 x, s32 y, s32 ch);
+extern void FUN_0601b10c(s32 *digits, s32 value, s32 base);
+extern void FUN_0601ae0c(void);
 
 void FUN_0601aad2(void)
 {
-    u32 base_addr_a;
-    u32 base_addr_b;
-    u32 work_ram;
-    u32 *local_buf;
-    u32 *ptr_field1;
-    u32 *ptr_field2;
-    u32 *ptr_field3;
-    u32 *ptr_field4;
-    u32 *ptr_field5;
-    u32 *ptr_field6;
-    u32 byte_val;
+    s32 digits[8];
+    u8 *base;
+    u8 *p0;
+    u8 *p1;
+    u8 *p2;
+    u8 *p3;
+    u8 *p4;
 
-    base_addr_a = G_0601AC36;
-    base_addr_b = G_0601AC38 - 122;
-    FUN_0601a6c8(14, base_addr_a, base_addr_b);
+    FUN_0601a6c8(14, 190, 312, 216);
 
-    base_addr_b = G_0601AC3A;
+    /* Row 1 (y = 192): ACTPL=xxx EN=xxx NP=xxx MP=xxx BG=xxx */
+    FUN_0601afd6(16, 192, 'A');
+    FUN_0601afd6(24, 192, 'C');
+    FUN_0601afd6(32, 192, 'T');
+    FUN_0601afd6(40, 192, 'P');
+    FUN_0601afd6(48, 192, 'L');
+    FUN_0601afd6(56, 192, '=');
 
-    FUN_0601afd6(16, 65, base_addr_b);
-    FUN_0601afd6(24, 67, base_addr_b);
-    FUN_0601afd6(32, 84, base_addr_b);
-    FUN_0601afd6(40, 80, base_addr_b);
-    FUN_0601afd6(48, 76, base_addr_b);
-    FUN_0601afd6(56, 61, base_addr_b);
+    base = (u8 *)0x060A1368;
+    p0 = base;
+    FUN_0601b10c(digits, p0[17], 10);
+    FUN_0601afd6(64, 192, digits[2]);
+    FUN_0601afd6(72, 192, digits[1]);
+    FUN_0601afd6(80, 192, digits[0]);
 
-    work_ram = G_0601AC50;
+    FUN_0601afd6(96, 192, 'E');
+    FUN_0601afd6(104, 192, 'N');
+    FUN_0601afd6(112, 192, '=');
 
-    local_buf = (u32 *)(work_ram + 20);
-    ptr_field1 = (u32 *)(work_ram + 12);
-    ptr_field2 = (u32 *)(work_ram + 28);
-    ptr_field3 = (u32 *)(work_ram + 24);
-    ptr_field4 = (u32 *)(work_ram + 20);
-    ptr_field5 = (u32 *)(work_ram + 16);
-    ptr_field6 = (u32 *)(work_ram + 4);
+    p1 = base + 20;
+    FUN_0601b10c(digits, p1[17], 10);
+    FUN_0601afd6(120, 192, digits[2]);
+    FUN_0601afd6(128, 192, digits[1]);
+    FUN_0601afd6(136, 192, digits[0]);
 
-    *ptr_field1 = work_ram;
-    byte_val = *(u8 *)(work_ram + 17);
-    FUN_0601b10c((u32)local_buf, 10, byte_val);
+    FUN_0601afd6(152, 192, 'N');
+    FUN_0601afd6(160, 192, 'P');
+    FUN_0601afd6(168, 192, '=');
 
-    FUN_0601afd6(64, *ptr_field2, base_addr_b);
-    FUN_0601afd6(72, *ptr_field3, base_addr_b);
-    FUN_0601afd6(80, *ptr_field4, base_addr_b);
-    FUN_0601afd6(96, 69, base_addr_b);
-    FUN_0601afd6(104, 78, base_addr_b);
-    FUN_0601afd6(112, 61, base_addr_b);
+    p2 = base + 40;
+    FUN_0601b10c(digits, p2[17], 10);
+    FUN_0601afd6(176, 192, digits[2]);
+    FUN_0601afd6(184, 192, digits[1]);
+    FUN_0601afd6(192, 192, digits[0]);
 
-    ptr_field5 = (u32 *)(work_ram + 40);
-    *ptr_field6 = (u32)ptr_field5;
-    byte_val = *(u8 *)(ptr_field5 + 17);
-    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
+    FUN_0601afd6(208, 192, 'M');
+    FUN_0601afd6(216, 192, 'P');
+    FUN_0601afd6(224, 192, '=');
 
-    FUN_0601afd6(120, *ptr_field2, base_addr_b);
-    FUN_0601afd6(G_0601AC3C, *ptr_field3, base_addr_b);
-    FUN_0601afd6(G_0601AC3E, *ptr_field4, base_addr_b);
-    FUN_0601afd6(74 + 78, 78, base_addr_b);
-    FUN_0601afd6(80 + 80, 80, base_addr_b);
-    FUN_0601afd6(107 + 61, 61, base_addr_b);
+    p3 = base + 60;
+    FUN_0601b10c(digits, p3[17], 10);
+    FUN_0601afd6(232, 192, digits[2]);
+    FUN_0601afd6(240, 192, digits[1]);
+    FUN_0601afd6(248, 192, digits[0]);
 
-    ptr_field5 = (u32 *)(work_ram + 60);
-    *ptr_field5 = (u32)ptr_field5;
-    byte_val = *(u8 *)(ptr_field5 + 17);
-    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
+    FUN_0601afd6(264, 192, 'B');
+    FUN_0601afd6(272, 192, 'G');
+    FUN_0601afd6(280, 192, '=');
 
-    FUN_0601afd6(G_0601AC40, *ptr_field2, base_addr_b);
-    FUN_0601afd6(G_0601AC42, *ptr_field3, base_addr_b);
-    FUN_0601afd6(*ptr_field4, *ptr_field4, base_addr_b);
-    FUN_0601afd6(G_0601AC44, 77, base_addr_a);
-    FUN_0601afd6(80, 80, base_addr_b);
-    FUN_0601afd6(G_0601AC46, 61, base_addr_a);
+    p4 = base + 80;
+    FUN_0601b10c(digits, p4[17], 10);
+    FUN_0601afd6(288, 192, digits[2]);
+    FUN_0601afd6(296, 192, digits[1]);
+    FUN_0601afd6(304, 192, digits[0]);
 
-    ptr_field5 = (u32 *)(work_ram + 80);
-    *ptr_field5 = (u32)ptr_field5;
-    byte_val = *(u8 *)(ptr_field5 + 17);
-    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
+    /* Row 2 (y = 200): PL=xxx EN=xxx NP=xxx MP=xxx BG=xxx */
+    FUN_0601afd6(40, 200, 'P');
+    FUN_0601afd6(48, 200, 'L');
+    FUN_0601afd6(56, 200, '=');
 
-    FUN_0601afd6(G_0601AC48, *ptr_field2, base_addr_b);
-    FUN_0601afd6(G_0601AC4A, *ptr_field3, base_addr_b);
-    FUN_0601afd6(G_0601AC4C, *ptr_field4, base_addr_b);
-    FUN_0601afd6(G_0601AC4E, 66, base_addr_b);
-    FUN_0601afd6(G_0601ADB2, 71, base_addr_b);
-    FUN_0601afd6(G_0601ADB4, 61, base_addr_b);
+    FUN_0601b10c(digits, p0[18], 10);
+    FUN_0601afd6(64, 200, digits[2]);
+    FUN_0601afd6(72, 200, digits[1]);
+    FUN_0601afd6(80, 200, digits[0]);
 
-    ptr_field5 = (u32 *)(work_ram + 100);
-    *ptr_field5 = (u32)ptr_field5;
-    byte_val = *(u8 *)(ptr_field5 + 17);
-    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
+    FUN_0601afd6(96, 200, 'E');
+    FUN_0601afd6(104, 200, 'N');
+    FUN_0601afd6(112, 200, '=');
 
-    FUN_0601afd6(G_0601ADB6, *ptr_field2, base_addr_b);
-    FUN_0601afd6(G_0601ADB8, *ptr_field3, base_addr_b);
-    FUN_0601afd6(G_0601ADBA, *ptr_field4, base_addr_b);
+    FUN_0601b10c(digits, p1[18], 10);
+    FUN_0601afd6(120, 200, digits[2]);
+    FUN_0601afd6(128, 200, digits[1]);
+    FUN_0601afd6(136, 200, digits[0]);
 
-    base_addr_b = G_0601ADBC;
+    FUN_0601afd6(152, 200, 'N');
+    FUN_0601afd6(160, 200, 'P');
+    FUN_0601afd6(168, 200, '=');
 
-    FUN_0601afd6(40, 80, base_addr_b);
-    FUN_0601afd6(48, 76, base_addr_b);
-    FUN_0601afd6(56, 61, base_addr_b);
+    FUN_0601b10c(digits, p2[18], 10);
+    FUN_0601afd6(176, 200, digits[2]);
+    FUN_0601afd6(184, 200, digits[1]);
+    FUN_0601afd6(192, 200, digits[0]);
 
-    byte_val = *(u8 *)(*ptr_field1 + 18);
-    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
+    FUN_0601afd6(208, 200, 'M');
+    FUN_0601afd6(216, 200, 'P');
+    FUN_0601afd6(224, 200, '=');
 
-    FUN_0601afd6(64, *ptr_field2, base_addr_b);
-    FUN_0601afd6(72, *ptr_field3, base_addr_b);
-    FUN_0601afd6(80, *ptr_field4, base_addr_b);
-    FUN_0601afd6(96, 69, base_addr_b);
-    FUN_0601afd6(104, 78, base_addr_b);
-    FUN_0601afd6(112, 61, base_addr_b);
+    FUN_0601b10c(digits, p3[18], 10);
+    FUN_0601afd6(232, 200, digits[2]);
+    FUN_0601afd6(240, 200, digits[1]);
+    FUN_0601afd6(248, 200, digits[0]);
 
-    byte_val = *(u8 *)(*ptr_field6 + 18);
-    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
+    FUN_0601afd6(264, 200, 'B');
+    FUN_0601afd6(272, 200, 'G');
+    FUN_0601afd6(280, 200, '=');
 
-    FUN_0601afd6(120, *ptr_field2, base_addr_b);
-    FUN_0601afd6(G_0601ADBE, *ptr_field3, base_addr_b);
-    FUN_0601afd6(G_0601ADC0, *ptr_field4, base_addr_b);
-    FUN_0601afd6(74 + 78, 78, base_addr_b);
-    FUN_0601afd6(80 + 80, 80, base_addr_b);
-    FUN_0601afd6(107 + 61, 61, base_addr_b);
+    FUN_0601b10c(digits, p4[18], 10);
+    FUN_0601afd6(288, 200, digits[2]);
+    FUN_0601afd6(296, 200, digits[1]);
+    FUN_0601afd6(304, 200, digits[0]);
 
-    byte_val = *(u8 *)(*ptr_field5 + 18);
-    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
-
-    FUN_0601afd6(G_0601ADC2, *ptr_field2, base_addr_b);
-    FUN_0601afd6(G_0601ADC4, *ptr_field3, base_addr_b);
-    FUN_0601afd6(*ptr_field4, *ptr_field4, base_addr_b);
-    FUN_0601afd6(G_0601ADC6, 77, base_addr_a);
-    FUN_0601afd6(80, 80, base_addr_b);
-    FUN_0601afd6(G_0601ADC8, 61, base_addr_a);
-
-    byte_val = *(u8 *)(*ptr_field5 + 18);
-    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
-
-    FUN_0601afd6(G_0601ADCA, *ptr_field2, base_addr_b);
-    FUN_0601afd6(G_0601ADCC, *ptr_field3, base_addr_b);
-    FUN_0601afd6(G_0601ADCE, *ptr_field4, base_addr_b);
-    FUN_0601afd6(G_0601ADD0, 66, base_addr_b);
-    FUN_0601afd6(G_0601ADB2, 71, base_addr_b);
-    FUN_0601afd6(G_0601ADB4, 61, base_addr_b);
-
-    byte_val = *(u8 *)(*ptr_field5 + 18);
-    FUN_0601b10c((u32)ptr_field4, 10, byte_val);
+    FUN_0601ae0c();
 }

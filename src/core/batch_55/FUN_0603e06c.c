@@ -9,39 +9,77 @@ extern void FUN_0601db64(s32 flag_id);
  * table of flag IDs at 0x060A94DC, sets milestone flags 989..996 when all 7
  * categories exceed thresholds 0..7 respectively, and updates status bytes in
  * the array at 0x060BFC34 based on event flags 1110..1118 and 351..354. */
+typedef struct {
+    s16 data[7][8];
+} FlagTable;
+
 void FUN_0603e06c(void)
 {
-    s16 table[7][8];
-    const s16 *src;
-    s16 *dst;
+    FlagTable table;
     u8 *counts;
     u8 *flags;
     s32 i;
     s32 j;
     s32 sum;
 
-    src = (const s16 *)0x060A94DC;
-    dst = &table[0][0];
-    for (i = 0; i < 56; i++) {
-        dst[i] = src[i];
-    }
+    table = *(const FlagTable *)0x060A94DC;
 
     counts = (u8 *)0x060BFC42;
     for (i = 0; i < 7; i++) {
         sum = 0;
         for (j = 0; j < 8; j++) {
-            sum += FUN_0601dbae((s32)table[i][j]);
+            sum += FUN_0601dbae((s32)table.data[i][j]);
             counts[i] = (u8)sum;
         }
     }
 
-    for (i = 0; i < 8; i++) {
-        if ((s32)counts[0] > i && (s32)counts[1] > i &&
-            (s32)counts[2] > i && (s32)counts[3] > i &&
-            (s32)counts[4] > i && (s32)counts[5] > i &&
-            (s32)counts[6] > i) {
-            FUN_0601db64(989 + i);
-        }
+    if ((s32)counts[0] > 0 && (s32)counts[1] > 0 &&
+        (s32)counts[2] > 0 && (s32)counts[3] > 0 &&
+        (s32)counts[4] > 0 && (s32)counts[5] > 0 &&
+        (s32)counts[6] > 0) {
+        FUN_0601db64(989);
+    }
+    if ((s32)counts[0] > 1 && (s32)counts[1] > 1 &&
+        (s32)counts[2] > 1 && (s32)counts[3] > 1 &&
+        (s32)counts[4] > 1 && (s32)counts[5] > 1 &&
+        (s32)counts[6] > 1) {
+        FUN_0601db64(990);
+    }
+    if ((s32)counts[0] > 2 && (s32)counts[1] > 2 &&
+        (s32)counts[2] > 2 && (s32)counts[3] > 2 &&
+        (s32)counts[4] > 2 && (s32)counts[5] > 2 &&
+        (s32)counts[6] > 2) {
+        FUN_0601db64(991);
+    }
+    if ((s32)counts[0] > 3 && (s32)counts[1] > 3 &&
+        (s32)counts[2] > 3 && (s32)counts[3] > 3 &&
+        (s32)counts[4] > 3 && (s32)counts[5] > 3 &&
+        (s32)counts[6] > 3) {
+        FUN_0601db64(992);
+    }
+    if ((s32)counts[0] > 4 && (s32)counts[1] > 4 &&
+        (s32)counts[2] > 4 && (s32)counts[3] > 4 &&
+        (s32)counts[4] > 4 && (s32)counts[5] > 4 &&
+        (s32)counts[6] > 4) {
+        FUN_0601db64(993);
+    }
+    if ((s32)counts[0] > 5 && (s32)counts[1] > 5 &&
+        (s32)counts[2] > 5 && (s32)counts[3] > 5 &&
+        (s32)counts[4] > 5 && (s32)counts[5] > 5 &&
+        (s32)counts[6] > 5) {
+        FUN_0601db64(994);
+    }
+    if ((s32)counts[0] > 6 && (s32)counts[1] > 6 &&
+        (s32)counts[2] > 6 && (s32)counts[3] > 6 &&
+        (s32)counts[4] > 6 && (s32)counts[5] > 6 &&
+        (s32)counts[6] > 6) {
+        FUN_0601db64(995);
+    }
+    if ((s32)counts[0] > 7 && (s32)counts[1] > 7 &&
+        (s32)counts[2] > 7 && (s32)counts[3] > 7 &&
+        (s32)counts[4] > 7 && (s32)counts[5] > 7 &&
+        (s32)counts[6] > 7) {
+        FUN_0601db64(996);
     }
 
     flags = (u8 *)0x060BFC34;

@@ -13,9 +13,7 @@ void FUN_0601a750(void)
     s32 digits[8];
     s32 val_x;
     s32 val_y;
-    u8 *base;
     u8 *obj;
-    s32 tile;
 
     /* Draw background box for the debug status bar */
     FUN_0601a6c8(14, 198, 312, 216);
@@ -31,9 +29,8 @@ void FUN_0601a750(void)
     FUN_0601afd6(32, 208, *(s16 *)0x060A1478 % 10);
 
     /* Player/object position ("POS=XXX.XXXX:XXX.XXXX") */
-    base = *(u8 **)0x060A481C;
-    val_x = *(s32 *)(base + 28);
-    val_y = *(s32 *)(base + 32);
+    val_x = *(s32 *)(*(u8 **)0x060A481C + 28);
+    val_y = *(s32 *)(*(u8 **)0x060A481C + 32);
 
     FUN_0601afd6(48, 200, 'P');
     FUN_0601afd6(56, 200, 'O');
@@ -105,9 +102,7 @@ void FUN_0601a750(void)
     /* World-to-tile lookup and 8-hex-digit attribute display */
     FUN_0600bfd6(&val_x, &val_y,
                  *(s32 *)(obj + 8), *(s32 *)(obj + 12), *(s32 *)(obj + 16));
-    tile = FUN_0602ba1e(val_x, val_y, (s32)*(s8 *)(obj + 76));
-
-    FUN_0601b10c(digits, tile, 16);
+    FUN_0601b10c(digits, FUN_0602ba1e(val_x, val_y, (s32)*(s8 *)(obj + 76)), 16);
     FUN_0601afd6(248, 200, digits[7]);
     FUN_0601afd6(256, 200, digits[6]);
     FUN_0601afd6(264, 200, digits[5]);

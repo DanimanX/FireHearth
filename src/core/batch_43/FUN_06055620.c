@@ -36,76 +36,17 @@ void FUN_06055620(u32 *out, u32 a_hi, u32 a_lo, u32 b_hi, u32 b_lo)
     man_b_hi = b_hi & 0x000FFFFFU;
     man_b_lo = b_lo;
 
-    /* Handle NaN and Infinity */
+    /* Handle NaN and Infinity (cold path) */
     if (exp_a == 0x7FF) {
-        if (man_a_hi != 0 || man_a_lo != 0) {
-            out[0] = 0x7FF00000U;
-            out[1] = 0x00000001U;
-            return;
-        }
-        if (exp_b == 0x7FF) {
-            if (man_b_lo != 0 || sign_a != sign_b) {
-                out[0] = 0x7FF00000U;
-                out[1] = 0x00000001U;
-                return;
-            }
-        }
-        out[0] = sign_a | 0x7FF00000U;
-        out[1] = 0;
-        return;
+        goto handle_nan_inf;
     }
 
-    /* Handle zero and subnormal operands */
+    /* Handle zero and subnormal operands (cold path) */
     if (exp_b == 0) {
-        if (exp_a == 0) {
-            if (man_a_hi == 0 && man_a_lo == 0) {
-                if (man_b_lo == 0) {
-                    out[0] = sign_a & sign_b;
-                    out[1] = 0;
-                    return;
-                }
-                out[0] = sign_b | man_b_hi;
-                out[1] = man_b_lo;
-                return;
-            }
-            if (man_b_hi == 0 && man_b_lo == 0) {
-                out[0] = sign_a | man_a_hi;
-                out[1] = man_a_lo;
-                return;
-            }
-            /* Normalize subnormal a */
-            man_a_hi = (man_a_hi << 1) | (man_a_lo >> 31);
-            man_a_lo <<= 1;
-            while (man_a_hi < 0x00100000U) {
-                man_a_hi = (man_a_hi << 1) | (man_a_lo >> 31);
-                man_a_lo <<= 1;
-                exp_a--;
-            }
-        } else {
-            if (man_b_hi == 0 && man_b_lo == 0) {
-                out[0] = sign_a | ((u32)exp_a << 20) | man_a_hi;
-                out[1] = man_a_lo;
-                return;
-            }
-        }
-
-        /* Normalize subnormal b */
-        man_b_hi = (man_b_hi << 1) | (man_b_lo >> 31);
-        man_b_lo <<= 1;
-        while (man_b_hi < 0x00100000U) {
-            man_b_hi = (man_b_hi << 1) | (man_b_lo >> 31);
-            man_b_lo <<= 1;
-            exp_b--;
-        }
-
-        if (exp_b > exp_a) {
-            tmp = sign_a; sign_a = sign_b; sign_b = tmp;
-            diff = exp_a; exp_a = exp_b; exp_b = diff;
-            tmp = man_a_hi; man_a_hi = man_b_hi; man_b_hi = tmp;
-            tmp = man_a_lo; man_a_lo = man_b_lo; man_b_lo = tmp;
-        }
+        goto handle_zero_sub;
     }
 
+after_subnormal:
     /* Shift mantissas left by 3 for guard/round/sticky bits and set implicit 1 */
     man_a_hi = (man_a_hi << 3) | (man_a_lo >> 29) | 0x00800000U;
     man_a_lo <<= 3;
@@ -127,12 +68,11 @@ void FUN_06055620(u32 *out, u32 a_hi, u32 a_lo, u32 b_hi, u32 b_lo)
             man_b_hi = 0;
             diff -= 32;
         }
-        if (diff > 0) {
-            if ((man_b_lo & ((1U << diff) - 1U)) != 0) {
-                sticky = 1;
-            }
-            man_b_lo = (man_b_lo >> diff) | (man_b_hi << (32 - diff));
-            man_b_hi >>= diff;
+        while (diff > 0) {
+            sticky |= man_b_lo & 1U;
+            man_b_lo = (man_b_lo >> 1) | (man_b_hi << 31);
+            man_b_hi >>= 1;
+            diff--;
         }
         man_b_lo |= sticky;
     }
@@ -149,16 +89,18 @@ void FUN_06055620(u32 *out, u32 a_hi, u32 a_lo, u32 b_hi, u32 b_lo)
             man_a_hi >>= 1;
             exp_a++;
             if (exp_a >= 0x7FF) {
-                out[0] = sign_a | 0x7FF00000U;
-                out[1] = 0;
-                return;
+                man_a_hi = 0;
+                man_a_lo = 0;
+                goto pack;
             }
         }
     } else {
         if (man_a_hi == man_b_hi && man_a_lo == man_b_lo) {
-            out[0] = 0;
-            out[1] = 0;
-            return;
+            sign_a = 0;
+            exp_a = 0;
+            man_a_hi = 0;
+            man_a_lo = 0;
+            goto pack;
         }
 
         if (man_a_hi < man_b_hi || (man_a_hi == man_b_hi && man_a_lo < man_b_lo)) {
@@ -219,9 +161,84 @@ void FUN_06055620(u32 *out, u32 a_hi, u32 a_lo, u32 b_hi, u32 b_lo)
         }
     }
 
+pack:
     /* Pack IEEE 754 double */
     man_a_lo = (man_a_lo >> 3) | (man_a_hi << 29);
     man_a_hi = (man_a_hi >> 3) & 0x000FFFFFU;
     out[0] = sign_a | (((u32)exp_a & 0x7FFU) << 20) | man_a_hi;
     out[1] = man_a_lo;
+    return;
+
+handle_nan_inf:
+    if (man_a_hi != 0 || man_a_lo != 0) {
+        sign_a = 0;
+        man_a_hi = 0;
+        man_a_lo = 8U;
+        goto pack;
+    }
+    if (exp_b == 0x7FF) {
+        if (man_b_lo != 0 || sign_a != sign_b) {
+            sign_a = 0;
+            man_a_hi = 0;
+            man_a_lo = 8U;
+            goto pack;
+        }
+    }
+    man_a_hi = 0;
+    man_a_lo = 0;
+    goto pack;
+
+handle_zero_sub:
+    if (exp_a == 0) {
+        if (man_a_hi == 0 && man_a_lo == 0) {
+            if (man_b_lo == 0) {
+                sign_a &= sign_b;
+                man_a_hi = 0;
+                man_a_lo = 0;
+                goto pack;
+            }
+            sign_a = sign_b;
+            exp_a = exp_b;
+            man_a_hi = man_b_hi;
+            man_a_lo = man_b_lo;
+            goto pack_raw_a;
+        }
+        if (man_b_hi == 0 && man_b_lo == 0) {
+            goto pack_raw_a;
+        }
+        /* Normalize subnormal a */
+        man_a_hi = (man_a_hi << 1) | (man_a_lo >> 31);
+        man_a_lo <<= 1;
+        while (man_a_hi < 0x00100000U) {
+            man_a_hi = (man_a_hi << 1) | (man_a_lo >> 31);
+            man_a_lo <<= 1;
+            exp_a--;
+        }
+    } else {
+        if (man_b_hi == 0 && man_b_lo == 0) {
+            goto pack_raw_a;
+        }
+    }
+
+    /* Normalize subnormal b */
+    man_b_hi = (man_b_hi << 1) | (man_b_lo >> 31);
+    man_b_lo <<= 1;
+    while (man_b_hi < 0x00100000U) {
+        man_b_hi = (man_b_hi << 1) | (man_b_lo >> 31);
+        man_b_lo <<= 1;
+        exp_b--;
+    }
+
+    if (exp_b > exp_a) {
+        tmp = sign_a; sign_a = sign_b; sign_b = tmp;
+        diff = exp_a; exp_a = exp_b; exp_b = diff;
+        tmp = man_a_hi; man_a_hi = man_b_hi; man_b_hi = tmp;
+        tmp = man_a_lo; man_a_lo = man_b_lo; man_b_lo = tmp;
+    }
+    goto after_subnormal;
+
+pack_raw_a:
+    man_a_hi = (man_a_hi << 3) | (man_a_lo >> 29);
+    man_a_lo <<= 3;
+    goto pack;
 }
