@@ -1,7 +1,7 @@
 /* Translation unit tu_0603b098 (0x0603B098..0x0603B804) */
 #include "sh2.h"
 
-extern void FUN_0603afb4(void);
+extern void FUN_0603afb4(s16);
 extern void FUN_0601d198(s16);
 extern void FUN_0603c9f4(void);
 extern void FUN_0603ce14(void);
@@ -17,13 +17,13 @@ extern void FUN_0603bb84(s16 arg);
 extern s16 FUN_06027f50(s16 arg);
 extern void FUN_0603c60c(s16 old_pos, s16 new_pos);
 extern void FUN_06055cf4(u32 count, u8 *dst, u8 *src);
-extern u32 FUN_0603bdbc(u32 a, u32 b, u32 c);
+extern u32 FUN_0603bdbc(s16 a, s16 b, s16 c);
 
 #define G_060A4CF4 (*(volatile u16 *)0x060A4CF4)
 #define G_060A4CF6 (*(const volatile u16 *)0x060A4CF6)
 #define G_060A4CF8 (*(s16 *)0x060A4CF8)
-#define G_060A4CF9 (*(volatile s8 *)0x060A4CF9)
-#define G_060A4CFA (*(volatile s16 *)0x060A4CFA)
+#define G_060A4CF9 (*(s8 *)0x060A4CF9)
+#define G_060A4CFA (*(s16 *)0x060A4CFA)
 #define G_060A4CFC (*(volatile s16 *)0x060A4CFC)
 #define G_060A4CFE (*(volatile s16 *)0x060A4CFE)
 #define G_060A4D00 (*(volatile s16 *)0x060A4D00)
@@ -31,9 +31,9 @@ extern u32 FUN_0603bdbc(u32 a, u32 b, u32 c);
 #define G_060A4D04 (*(volatile s16 *)0x060A4D04)
 #define G_060A4D0A (*(volatile u8 *)0x060A4D0A)
 #define G_0607488E (*(volatile u16 *)0x0607488E)
-#define G_060BFC4A ((volatile s8 *)0x060BFC4A)
-#define G_060BFC4F ((volatile s8 *)0x060BFC4F)
-#define G_060BFBCC (*(volatile s16 *)0x060BFBCC)
+#define G_060BFC4A ((s8 *)0x060BFC4A)
+#define G_060BFC4F ((s8 *)0x060BFC4F)
+#define G_060BFBCC (*(s16 *)0x060BFBCC)
 
 void helper_0603b258(s16 idx);
 u32 FUN_0603b772(u32 which);
@@ -41,86 +41,70 @@ u32 FUN_0603b772(u32 which);
 /* @func 0x0603B098 DECOMPILED */
 void FUN_0603b098(void)
 {
-    s16 zero = 0;
-    s16 two = 2;
-    s16 *counter_ptr;
-    u16 *mode_ptr;
-    u16 mode;
-    s16 counter;
-    s16 *table_base;
-    s16 table_index;
-    s16 table_value;
-    s16 one = 1;
-    s16 three = 3;
-    u8 raw_index;
+    union {
+        s16 s;
+        s8 b[2];
+    } *counter_ptr = (void *)0x060A4CF8;
+    u16 mode = *(u16 *)0x060A4CF4;
+    s32 table_index;
+    s32 table_value;
     s16 *result_ptr;
 
-    counter_ptr = (s16 *)0x060A4CF8;
-    mode_ptr = (u16 *)0x060A4CF4;
-    mode = *mode_ptr;
-
-    if (mode == 9) {
-        counter = G_060A4CF8;
-        counter = counter + 1;
-        G_060A4CF8 = counter;
-        if (counter <= two) {
-            goto done;
+    switch (mode) {
+    case 9: {
+        s16 counter = counter_ptr->s + 1;
+        counter_ptr->s = counter;
+        if (counter > 2) {
+            counter_ptr->s = 0;
         }
-        G_060A4CF8 = zero;
-    } else if (mode == 11) {
-        counter = G_060A4CF8;
-        counter = counter - 1;
-        G_060A4CF8 = counter;
+        break;
+    }
+    case 11: {
+        s16 counter = counter_ptr->s - 1;
+        counter_ptr->s = counter;
         if (counter < 0) {
-            G_060A4CF8 = two;
+            counter_ptr->s = 2;
         }
+        break;
+    }
     }
 
-done:
-    FUN_0603afb4();
-    FUN_0601d198(0);
-
-    table_value = G_060A4CF8;
+    FUN_0603afb4(0);
+    FUN_0601d198(counter_ptr->s);
 
     result_ptr = (s16 *)0x060A4CFA;
     table_index = *result_ptr;
 
-    if (table_index < one || table_index > three) {
-        goto return_func;
-    }
+    if (table_index >= 1 && table_index <= 3) {
+        s8 raw_index = counter_ptr->b[1];
+        s8 *entry = G_060BFC4A + (s8)(raw_index * 10);
+        table_value = entry[6];
 
-    raw_index = *(u8 *)((u8 *)counter_ptr + 1);
-    table_base = (s16 *)0x060BFC4A;
-    table_value = table_base[(raw_index * 5) + 6];
-
-    if (table_index == 1) {
-        if (table_value == 0) {
-            *(s16 *)0x060A4CFA = zero;
-        }
-    } else if (table_index == 2) {
-        if (table_value > two) {
-            goto return_func;
-        }
-        if (table_value == 0) {
-            *(s16 *)0x060A4CFA = zero;
-        } else if (table_value == 1) {
-            *(s16 *)0x060A4CFA = one;
-        }
-    } else if (table_index == 3) {
-        if (table_value > three) {
-            goto return_func;
-        }
-        if (table_value == 0) {
-            *(s16 *)0x060A4CFA = zero;
-        } else if (table_value == 1) {
-            *(s16 *)0x060A4CFA = one;
-        } else if (table_value == 2) {
-            *(s16 *)0x060A4CFA = two;
+        switch (table_index) {
+        case 1:
+            if (table_value == 0) {
+                *result_ptr = 0;
+            }
+            break;
+        case 2:
+            if (table_value <= 2) {
+                switch (table_value) {
+                case 0: *result_ptr = 0; break;
+                case 1: *result_ptr = 1; break;
+                }
+            }
+            break;
+        case 3:
+            if (table_value <= 3) {
+                switch (table_value) {
+                case 0: *result_ptr = 0; break;
+                case 1: *result_ptr = 1; break;
+                case 2: *result_ptr = 2; break;
+                }
+            }
+            break;
         }
     }
-
-return_func:
-    return;
 }
 
 /* @func 0x0603B160 DECOMPILED */
@@ -169,23 +153,18 @@ void FUN_0603b1c6(void)
 
 void helper_0603b258(s16 idx)
 {
-    u32 pos_buf[13];
-    u32 frame_buf[2];
-    const u32 *src_pos;
-    const u32 *src_frame;
+    struct PosBuf {
+        u32 data[13];
+    } pos_buf;
+    struct FrameBuf {
+        u32 data[2];
+    } frame_buf;
     s16 *pos_xy;
     s16 *frames;
-    s32 i;
     u16 anim;
 
-    src_pos = (const u32 *)0x060A9260;
-    for (i = 0; i < 13; i++) {
-        pos_buf[i] = src_pos[i];
-    }
-
-    src_frame = (const u32 *)0x060A9294;
-    frame_buf[0] = src_frame[0];
-    frame_buf[1] = src_frame[1];
+    pos_buf = *(const struct PosBuf *)0x060A9260;
+    frame_buf = *(const struct FrameBuf *)0x060A9294;
 
     if ((G_060A4D0A & 7U) == 0) {
         G_0607488E = (u16)(G_0607488E + 1);
@@ -195,8 +174,8 @@ void helper_0603b258(s16 idx)
     }
 
     anim = G_0607488E;
-    frames = (s16 *)frame_buf;
-    pos_xy = (s16 *)pos_buf + (u32)(u16)idx * 2;
+    frames = (s16 *)frame_buf.data;
+    pos_xy = (s16 *)pos_buf.data + (u32)(u16)idx * 2;
     FUN_0603bdbc(pos_xy[0], pos_xy[1], frames[anim]);
 }
 
@@ -204,7 +183,7 @@ void helper_0603b258(s16 idx)
 void FUN_0603b2f6(u16 dir)
 {
     s16 old_pos;
-    volatile s8 *entry;
+    s8 *entry;
     s8 count_val;
     s8 flags_val;
     s16 mode;
@@ -217,6 +196,8 @@ void FUN_0603b2f6(u16 dir)
     mode = G_060BFBCC;
 
     switch (dir) {
+    case 0:
+        break;
     case 1:
         switch ((s32)old_pos) {
         case 0:
@@ -480,29 +461,31 @@ void FUN_0603b2f6(u16 dir)
 /* @func 0x0603B772 DECOMPILED */
 u32 FUN_0603b772(u32 which)
 {
-    u8 frame[88];
-    u16 *sel = (u16 *)frame;
-    u16 *tbl = (u16 *)(frame + 8);
-    u8 *p;
-    u32 idx;
+    union Tbl8 {
+        u32 l[2];
+        s16 v[4];
+    };
+    struct {
+        u16 sel;
+        u16 pad[3];
+        union Tbl8 tbl;
+        s16 coords[18][2];
+    } frame;
+    s16 *p;
 
-    *sel = (u16)which;
+    frame.sel = (u16)which;
 
-    FUN_06055cf4(72, frame + 16, (u8 *)0x060A929C);
+    FUN_06055cf4(72, (u8 *)frame.coords, (u8 *)0x060A929C);
 
-    *(u32 *)(frame + 8) = *(u32 *)0x060A92E4;
-    *(u32 *)(frame + 12) = *(u32 *)(0x060A92E4 + 4);
+    frame.tbl = *(const union Tbl8 *)0x060A92E4;
 
-    if ((*(u8 *)0x060A4D0A & 7) == 0) {
-        u16 c = (u16)(*(u16 *)0x06074890 + 1);
-
-        *(u16 *)0x06074890 = c;
-        if (c > 3)
-            *(u16 *)0x06074890 = 0;
+    if ((G_060A4D0A & 7) == 0) {
+        (*(volatile u16 *)0x06074890)++;
+        if (*(volatile u16 *)0x06074890 > 3) {
+            *(volatile u16 *)0x06074890 = 0;
+        }
     }
 
-    idx = *(u16 *)0x06074890;
-    p = frame + 16 + 4 * (which & 0xFFFF);
-
-    return FUN_0603bdbc(*(u16 *)p, *(u16 *)(p + 2), tbl[idx]);
+    p = frame.coords[frame.sel];
+    return FUN_0603bdbc(p[0], p[1], frame.tbl.v[*(volatile u16 *)0x06074890]);
 }

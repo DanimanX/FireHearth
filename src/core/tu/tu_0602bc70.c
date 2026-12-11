@@ -20,7 +20,7 @@
 #define G_25A00408 (*(u32 *)0x25A00408)
 #define G_060A4914 (*(u32 *)0x060A4914)
 #define G_0609D154 (*(u32 *)0x0609D154)
-#define G_0609D134 (*(volatile s16 *)0x0609D134)
+#define G_0609D134 (*(s16 *)0x0609D134)
 #define G_0606B700 ((volatile u32 *)0x0606B700)
 #define G_0609D140 (*(u32 *)0x0609D140)
 #define G_0609D150 (*(s16 *)0x0609D150)
@@ -257,7 +257,7 @@ void FUN_0602bf8e(u8 bank)
     FUN_06006b20((void *)0x060BFBD6);
 
     TRACE_LOG(0x00030119U);
-    pending = *(volatile s16 *)0x0609D150;
+    pending = G_0609D150;
     if (pending >= 0) {
         if ((s32)pending == (s32)bank_u) {
             handles = (u32 *)0x0609D140;
@@ -286,7 +286,7 @@ void FUN_0602bf8e(u8 bank)
                 TRACE_LOG(0x00030149U);
                 gfs_close(*handles++);
             }
-            *(volatile s16 *)0x0609D150 = -1;
+            G_0609D150 = -1;
             return;
         }
         TRACE_LOG(0x00030152U);
@@ -358,10 +358,10 @@ void FUN_0602c4fc(void)
     u32 *handles;
     u32 loop_counter;
 
+    handles = &G_0609D140;
     TRACE_LOG(0x00030198UL);
 
     if (G_0609D150 >= 0) {
-        handles = &G_0609D140;
         TRACE_LOG(0x0003019AUL);
         for (loop_counter = 4; loop_counter != 0; loop_counter--) {
             TRACE_LOG(0x000301A7UL);
