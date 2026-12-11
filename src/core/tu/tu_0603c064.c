@@ -14,16 +14,16 @@
  */
 #include "sh2.h"
 
-#define G_060A4CF4 (*(s16 *)0x060A4CF4)
-#define G_060A4CF6 (*(s16 *)0x060A4CF6)
-#define G_060A4D08 (*(volatile s16 *)0x060A4D08)
+#define G_060A4CF4 (*(volatile s16 *)0x060A4CF4)
+#define G_060A4CF6 (*(volatile s16 *)0x060A4CF6)
+#define G_060A4D08 (*(s16 *)0x060A4D08)
 #define G_060A4D20 (*(s32 *)0x060A4D20)
-#define G_060A4D2C (*(s16 *)0x060A4D2C)
-#define G_060A4D30 (*(s16 *)0x060A4D30)
-#define G_060A4D32 (*(s16 *)0x060A4D32)
+#define G_060A4D2C (*(volatile s16 *)0x060A4D2C)
+#define G_060A4D30 (*(volatile s16 *)0x060A4D30)
+#define G_060A4D32 (*(volatile s16 *)0x060A4D32)
 #define G_060A4D36 (*(s16 *)0x060A4D36)
-#define G_060A4D3A (*(s16 *)0x060A4D3A)
-#define G_060A4D3E (*(s16 *)0x060A4D3E)
+#define G_060A4D3A (*(volatile s16 *)0x060A4D3A)
+#define G_060A4D3E (*(volatile s16 *)0x060A4D3E)
 #define G_060A4D4A (*(s16 *)0x060A4D4A)
 #define G_060A4D50 (*(s16 *)0x060A4D50)
 

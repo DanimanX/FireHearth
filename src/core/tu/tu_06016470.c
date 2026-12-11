@@ -65,9 +65,13 @@ void FUN_06016470(void)
 // @func 0x060164BC DECOMPILED
 void FUN_060164bc(void)
 {
-    if (G_060A48F3 == 0 && G_060A481C->f0c == 1 && (G_060A4818 & G_060BFBC4)) {
-        CALL_06039390();
-    }
+    if (G_060A48F3 != 0)
+        return;
+    if (G_060A481C->f0c != 1)
+        return;
+    if ((G_060A4818 & G_060BFBC4) == 0)
+        return;
+    CALL_06039390();
 }
 
 /* ROM 0x060164E8 */

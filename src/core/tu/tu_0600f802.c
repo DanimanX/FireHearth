@@ -106,7 +106,7 @@ void FUN_0600f84c(Obj_0600f84c *o)
 void FUN_0600f892(s32 a, s32 b, s32 c)
 {
     u32 t1 = (u32)CALL_060B1B94(c, c);
+    u32 t0 = (u32)(a - CALL_060B1B94(b, c)) << 1;
 
-    a -= CALL_060B1B94(b, c);
-    CALL_060B1BA8((u32)a << 1, t1);
+    CALL_060B1BA8(t0, t1);
 }
