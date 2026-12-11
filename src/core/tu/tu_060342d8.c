@@ -40,24 +40,18 @@ struct buf_82 {
 void FUN_060342d8(s32 mode)
 {
     struct pos_4 pos;
+    struct pos_4 tbl2;
     struct ytbl_6 y_tbl;
     struct buf_82 buf;
     u16 i;
-    u8 log_idx;
-    s8 entry;
-    s32 sprite_id;
 
-    pos = *(const struct pos_4 *)0x060A8DD8;
+    tbl2 = *(const struct pos_4 *)0x060A8DD8;
     y_tbl = *(const struct ytbl_6 *)0x060A8DDC;
     buf = *(const struct buf_82 *)0x060A8DE2;
 
     G_TRACE_430 = 0x0606;
-    log_idx = G_LOG_IDX;
-    G_LOG_IDX = (u8)(log_idx + 1);
-    G_LOG_BUF[log_idx] = 0x00020606UL;
-    log_idx = G_LOG_IDX;
-    G_LOG_IDX = (u8)(log_idx + 1);
-    G_LOG_BUF[log_idx] = 0x00020607UL;
+    G_LOG_BUF[G_LOG_IDX++] = 0x00020606UL;
+    G_LOG_BUF[G_LOG_IDX++] = 0x00020607UL;
 
     FUN_060afb14(0);
 
@@ -78,7 +72,7 @@ void FUN_060342d8(s32 mode)
         FUN_060b0514(0x03BF, 0, 0x00A0, 0x0000FFFFUL, 0, pos.p, 0x0000FFFFUL);
 
         pos.p[0] = 32;
-        pos.p[1] = y_tbl.y[G_SEL_9D0];
+        pos.p[1] = tbl2.p[G_SEL_9D0];
         FUN_060b0514(0x03BF, 0, 0x00A0, 0x0000FFFFUL, 35, pos.p, 0x0000FFFFUL);
         break;
 
@@ -100,14 +94,14 @@ void FUN_060342d8(s32 mode)
         for (i = 0; i < 6; i++) {
             pos.p[0] = 52;
             pos.p[1] = (s16)((i << 4) + 32);
-            entry = G_LIST_9FC[(u32)i + (u32)G_SCROLL_42E];
-            if (entry != -1) {
-                sprite_id = (s32)buf.b[G_TBL_A60[(s32)entry * 2]];
+            if (G_LIST_9FC[i + G_SCROLL_42E] != -1) {
+                FUN_060b0514(0x03BF, 0, 0x00A0, 0x0000FFFFUL,
+                             (s32)buf.b[G_TBL_A60[G_LIST_9FC[i + G_SCROLL_42E] * 2]],
+                             pos.p, 0x0000FFFFUL);
             } else {
-                sprite_id = (s32)buf.b[0];
+                FUN_060b0514(0x03BF, 0, 0x00A0, 0x0000FFFFUL,
+                             (s32)buf.b[0], pos.p, 0x0000FFFFUL);
             }
-            FUN_060b0514(0x03BF, 0, 0x00A0, 0x0000FFFFUL,
-                         sprite_id, pos.p, 0x0000FFFFUL);
         }
 
         pos.p[0] = (s16)(G_X_9D8 + 272);
@@ -131,43 +125,29 @@ void FUN_060342d8(s32 mode)
     FUN_060aeb48();
 
     G_TRACE_430 = 0x064E;
-    log_idx = G_LOG_IDX;
-    G_LOG_IDX = (u8)(log_idx + 1);
-    G_LOG_BUF[log_idx] = 0x0002064EUL;
+    G_LOG_BUF[G_LOG_IDX++] = 0x0002064EUL;
 }
 
 /* @func 0x06034798 DECOMPILED */
 void FUN_06034798(void)
 {
-    u8 idx;
-
     G_TRACE_430 = 0x0656;
-    idx = G_LOG_IDX;
-    G_LOG_IDX = (u8)(idx + 1);
-    G_LOG_BUF[idx] = 0x00020656UL;
+    G_LOG_BUF[G_LOG_IDX++] = 0x00020656UL;
 
     if ((*(u16 *)0x060A13D2 & 8) != 0) {
-        s16 v = (s16)(*(u16 *)0x060A49EC - 1);
-
-        *(u16 *)0x060A49EC = (u16)v;
-        if (v < 0) {
-            *(u16 *)0x060A49EC = 11;
+        if (--(*(s16 *)0x060A49EC) < 0) {
+            *(s16 *)0x060A49EC = 11;
             return;
         }
     }
 
     if ((*(u16 *)0x060A13D2 & 4) != 0) {
-        s16 v = (s16)(*(u16 *)0x060A49EC + 1);
-
-        *(u16 *)0x060A49EC = (u16)v;
-        if (v > 11) {
-            *(u16 *)0x060A49EC = 0;
+        if (++(*(s16 *)0x060A49EC) > 11) {
+            *(s16 *)0x060A49EC = 0;
             return;
         }
     }
 
     G_TRACE_430 = 0x0664;
-    idx = G_LOG_IDX;
-    G_LOG_IDX = (u8)(idx + 1);
-    G_LOG_BUF[idx] = 0x00020664UL;
+    G_LOG_BUF[G_LOG_IDX++] = 0x00020664UL;
 }

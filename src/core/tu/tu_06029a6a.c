@@ -121,9 +121,9 @@ void FUN_06029ac0(s16 mode, ...)
 /* @func 0x06029D1A DECOMPILED */
 void FUN_06029d1a(u32 index, s32 count, const u16 *src)
 {
-    u16 *dst = (u16 *)(0x0608F0A8 + index * 2);
+    u16 *dst = (u16 *)0x0608F0A8 + index;
 
-    while (count != 0) {
+    while (count-- != 0) {
         if ((*dst & 0x8000) != 0) {
             if (*src != 0)
                 *dst = *src;
@@ -132,7 +132,6 @@ void FUN_06029d1a(u32 index, s32 count, const u16 *src)
         }
         dst++;
         src++;
-        count--;
     }
 
     *(u16 *)0x0608F0A6 = 1;
