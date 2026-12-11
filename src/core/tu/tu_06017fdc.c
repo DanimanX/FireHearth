@@ -14,22 +14,21 @@ s32 FUN_06017fdc(s32 a, s32 b)
     s8 x = *(s8 *)(0x0605DA88 + (s32)(s8)(a * 9) + (s32)(s8)(b * 3));
     s8 y = *(s8 *)(0x060BFC4E + (s32)(s8)(a * 10));
 
-    return (x > y) ? -1 : 1;
+    if (x <= y)
+        return 1;
+    return -1;
 }
 
 /* @func 0x06018014 DECOMPILED */
 s32 FUN_06018014(u32 row, u32 col)
 {
-    s32 a = (s8)(9 * row);
-    s32 b = (s8)(3 * col);
-    s32 c = (s8)(10 * row);
-    s32 cell = *(s8 *)(G_0605DA88 + a + b);
-    s32 limit = *(s8 *)(G_060BFC4E + c);
+    s32 cell = *(s8 *)(G_0605DA88 + (s8)(9 * row) + (s8)(3 * col));
+    s32 limit = *(s8 *)(G_060BFC4E + (s8)(10 * row));
 
-    if (cell > limit)
-        return -1;
+    if (cell <= limit)
+        return FUN_0601d138(-cell, row);
 
-    return FUN_0601d138(-cell, row);
+    return -1;
 }
 
 /* @func 0x0601805C DECOMPILED */

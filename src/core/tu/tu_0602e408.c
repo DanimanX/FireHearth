@@ -26,8 +26,8 @@ void FUN_0602e408(void)
     CALL_060ACCE8(0x0000FF00, 7);
     CALL_060ACCE8(60, 0);
     CALL_060ACA88(1, 1, 1);
-    *(volatile u8 *)0x060C3568 |= 4;
-    *(volatile u16 *)0x060C3556 &= 0xFFBF;
+    *(u8 *)0x060C3568 |= 4;
+    *(u16 *)0x060C3556 &= 0xFFBF;
     CALL_06004708((u32)FUN_0602e4a2, 0);
     CALL_0600ADDC((u32)FUN_0602e4b0);
     CALL_060AF224(&local);
@@ -41,8 +41,8 @@ void FUN_0602e408(void)
 /* @func 0x0602E482 DECOMPILED */
 void FUN_0602e482(void)
 {
-    *(volatile u8 *)0x060C3568 |= 4;
-    *(volatile u16 *)0x060C3556 = (*(volatile u16 *)0x060C3556 & 0xFFBF) | 0x40;
+    *(u8 *)0x060C3568 |= 4;
+    *(u16 *)0x060C3556 = (*(u16 *)0x060C3556 & 0xFFBF) | 0x40;
     CALL_060048B0();
     CALL_0600AE10();
 }
