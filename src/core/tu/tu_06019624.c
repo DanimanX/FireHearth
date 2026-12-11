@@ -129,8 +129,8 @@ void FUN_060198d4(void)
     s32 abs_val;
 
     region_a_base = (RegionA_060198d4 *)G_060A481C;
-    region_b_base = (RegionB_060198d4 *)G_060A1458;
-    device_table = (DevTable_060198d4 *)G_060A4840;
+    region_b_base = (RegionB_060198d4 *)0x060A1458;
+    device_table = (DevTable_060198d4 *)0x060A4840;
 
     is_valid = device_table->f01;
     if (is_valid != 0) {
@@ -142,10 +142,10 @@ void FUN_060198d4(void)
     }
 
     a_diff = a_start - region_b_base->f00;
-    out_a = 0;
     clamped_a = (s32)0xFF600000 + a_diff;
+    out_a = 0;
 
-    if (is_valid != 0) {
+    if (device_table->f01 != 0) {
         if (clamped_a >= 0) {
             tmp = clamped_a;
         } else {
@@ -198,9 +198,14 @@ void FUN_060198d4(void)
         region_b_base->f0c = out_b;
     } else {
         abs_val = (out_a >= 0) ? out_a : -out_a;
-        if (abs_val < device_table->f0c) {
-            s32 val = (out_a > 0) ? device_table->f0c : -device_table->f0c;
+        if (abs_val > device_table->f0c) {
+            s32 val;
             s32 sum;
+            if (out_a > 0) {
+                val = device_table->f0c;
+            } else {
+                val = -device_table->f0c;
+            }
             region_b_base->f08 = val;
             sum = region_b_base->f00 + val;
             if (sum <= region_b_base->f10 || sum >= region_b_base->f18) {
@@ -211,9 +216,14 @@ void FUN_060198d4(void)
         }
 
         abs_val = (out_b >= 0) ? out_b : -out_b;
-        if (abs_val < device_table->f10) {
-            s32 val = (out_b > 0) ? device_table->f10 : -device_table->f10;
+        if (abs_val > device_table->f10) {
+            s32 val;
             s32 sum;
+            if (out_b > 0) {
+                val = device_table->f10;
+            } else {
+                val = -device_table->f10;
+            }
             region_b_base->f0c = val;
             sum = region_b_base->f04 + val;
             if (sum <= region_b_base->f14 || sum >= region_b_base->f1c) {

@@ -12,10 +12,10 @@ extern u32 FUN_0601c2b8(u8 *obj, s32 obj_x, s32 obj_y,
                         s32 a_x1, s32 a_y1, s32 a_x2, s32 a_y2,
                         s32 b_x1, s32 b_y1, s32 b_x2, s32 b_y2);
 extern s32 FUN_0602ba5c(s32 x, s32 y, s32 layer);
-extern s32 FUN_0600c4d8(u32 obj, u32 pos, u32 flags);
+extern s8 FUN_0600c4d8(u32 obj, u16 angle, s16 speed);
 extern u32 FUN_0600c338(u32 p);
 
-u32 FUN_0600ca66(u32 obj, u32 start, s16 step);
+u16 FUN_0600ca66(u32 obj, u16 start, s16 step);
 s32 FUN_0600cb56(s32 x0, s32 y0, s32 x1, s32 y1);
 
 typedef struct {
@@ -306,8 +306,8 @@ s32 FUN_0600ca10(u32 *p, s16 x0, s16 y0, s16 x1, s16 y1)
     s16 cx;
     s16 cy;
 
-    cx = (s16)((u32)(p[7] - G_060A1458 + 0x8000u) >> 16);
-    cy = (s16)((u32)(p[8] - G_060A145C + 0x8000u) >> 16);
+    cx = (s16)((s32)(p[7] - G_060A1458 + 0x8000) >> 16);
+    cy = (s16)((s32)(p[8] - G_060A145C + 0x8000) >> 16);
 
     if (cx < x0)
         return 0;
@@ -321,14 +321,14 @@ s32 FUN_0600ca10(u32 *p, s16 x0, s16 y0, s16 x1, s16 y1)
 }
 
 /* @func 0x0600CA66 DECOMPILED */
-u32 FUN_0600ca66(u32 obj, u32 start, s16 step)
+u16 FUN_0600ca66(u32 obj, u16 start, s16 step)
 {
     s32 half = step;
     u16 d = (u16)(half < 0 ? -half : half);
     u16 alt = (u16)(-(s32)d);
-    u32 pos = start;
+    u16 pos = start;
 
-    while ((s8)FUN_0600c4d8(obj, pos, 1) != 0) {
+    while (FUN_0600c4d8(obj, pos, 1) != 0) {
         alt -= d;
         if (alt < d)
             return start;
@@ -369,7 +369,7 @@ void FUN_0600cac8(u32 a, s16 b, u32 c)
     FUN_0600ca66(a, r5, bias);
 }
 
-static s32 FUN_0600cb40(u8 *a, u8 *b);
+static s32 FUN_0600cb40(register u8 *a, register u8 *b);
 
 /* @func 0x0600CB32 DECOMPILED */
 s32 FUN_0600cb32(u8 *arg)
@@ -377,7 +377,7 @@ s32 FUN_0600cb32(u8 *arg)
     return FUN_0600cb40((u8 *)G_060A481C, arg);
 }
 
-static s32 FUN_0600cb40(u8 *a, u8 *b)
+static s32 FUN_0600cb40(register u8 *a, register u8 *b)
 {
     return FUN_0600cb56(*(s32 *)(a + 0x1C), *(s32 *)(a + 0x20),
                         *(s32 *)(b + 0x1C), *(s32 *)(b + 0x20));

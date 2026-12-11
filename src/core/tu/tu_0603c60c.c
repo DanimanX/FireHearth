@@ -33,7 +33,7 @@
 #define G_060BFC49 (*(u8  *)0x060BFC49)
 
 /* ROM 0x0603C60C */
-// @func 0x0603C60C DECOMPILED
+// @func 0x0603C60C MATCHING
 void FUN_0603c60c(s16 a0, s16 a1)
 {
     if (a0 != a1) {
@@ -42,7 +42,7 @@ void FUN_0603c60c(s16 a0, s16 a1)
 }
 
 /* ROM 0x0603C622 */
-// @func 0x0603C622 DECOMPILED
+// @func 0x0603C622 MATCHING
 void FUN_0603c622(void)
 {
     switch (G_060A4D02) {

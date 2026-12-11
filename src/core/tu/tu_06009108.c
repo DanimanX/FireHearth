@@ -212,14 +212,14 @@ ObjInfo *FUN_06009166(void)
     return p;
 }
 
-/* @func 0x06009198 DECOMPILED */
+/* @func 0x06009198 MATCHING */
 void FUN_06009198(ObjInfo *p)
 {
     p->next = G_060908C0;
     G_060908C0 = p;
 }
 
-/* @func 0x060091A2 DECOMPILED */
+/* @func 0x060091A2 MATCHING */
 ObjInfo *FUN_060091a2(s32 id)
 {
     ObjInfo *node = G_060908C0;

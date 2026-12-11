@@ -46,14 +46,14 @@ s32 FUN_0600ada4(u16 idx)
 }
 
 /* ROM 0x0600ADB8 */
-// @func 0x0600ADB8 DECOMPILED
+// @func 0x0600ADB8 MATCHING
 s16 FUN_0600adb8(u16 idx)
 {
     return *(s16 *)(0x06090904 + (u16)(idx * 10));
 }
 
 /* ROM 0x0600ADCA */
-// @func 0x0600ADCA DECOMPILED
+// @func 0x0600ADCA MATCHING
 s16 FUN_0600adca(u16 idx)
 {
     return *(s16 *)(0x06090906 + (u16)(idx * 10));

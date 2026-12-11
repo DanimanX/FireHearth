@@ -35,7 +35,7 @@ typedef struct {
 #define CALL_06005B24 ((void (*)(void))0x06005B24)
 
 /* ROM 0x0603F518 */
-// @func 0x0603F518 DECOMPILED
+// @func 0x0603F518 MATCHING
 void FUN_0603f518(u32 a, u32 b, u32 c, const Rect16 *r, s16 x)
 {
     Pt16 quad[4];
