@@ -15,14 +15,18 @@ void FUN_060b3fc0(u32 obj)
     s32 i;
 
     if (obj == 0) {
-        for (i = 0; i < 32; i++) {
-            obj = CALL_060B8BAE(i);
-            if (obj != 0) {
-                ((void (*)(u32))(*(u32 *)(*(u32 *)obj + 0x170)))(obj);
-            }
+        i = 0;
+    loop:
+        obj = CALL_060B8BAE(i);
+        if (obj != 0) {
+            ((void (*)(u32))(((u32 *)(*(u32 *)obj))[0x170 / 4]))(obj);
+        }
+        i++;
+        if (i < 32) {
+            goto loop;
         }
     } else {
-        ((void (*)(u32))(*(u32 *)(*(u32 *)obj + 0x170)))(obj);
+        ((void (*)(u32))(((u32 *)(*(u32 *)obj))[0x170 / 4]))(obj);
     }
 }
 

@@ -4,11 +4,11 @@
  * copy (includes unlisted helper FUN_0601958a at 0x0601958A).
  *
  * Under Hitachi SHC 5.0r32 (-optimize=1 -speed):
- *   - FUN_060194b0 (206B): DECOMPILED (90% of 102 insns; SHC folds constant
- *     addresses 0x060A4816 = 0x060A4818 - 2 and 0x060BFC4A + {7,17,27}).
- *   - FUN_0601957e (12B): DECOMPILED (83% of 6 insns; 2-byte alignment shift
- *     from FUN_060194b0 swaps mov #0,r4 and mov.l).
- *   - FUN_0601959e (82B): DECOMPILED (77% of 41 insns; 2x-unrolled 16-word
+ *   - FUN_060194b0 (206B): PARTIAL (85% of 102 insns; SHC folds constant
+ *     addresses 0x060A4816 = 0x060A4818 - 2 and 0x060BFC4A + {7,17,27};
+ *     case 2 shares clear_pad with case 1 to preserve 2-mod-4 alignment).
+ *   - FUN_0601957e (12B): CLOSE (100% of 6 insns).
+ *   - FUN_0601959e (82B): PARTIAL (87% of 41 insns; 2x-unrolled 16-word
  *     copy loop is byte-identical to retail).
  */
 #include "sh2.h"
@@ -71,6 +71,7 @@ void FUN_060194b0(void)
                     break;
                 case 1:
                 case 2:
+                clear_pad:
                     G_060A4816 = 0;
                     G_060A4818 = 0;
                     break;
@@ -80,9 +81,7 @@ void FUN_060194b0(void)
                 switch (tbl[27]) {
                 case 0:
                 case 1:
-                    G_060A4816 = 0;
-                    G_060A4818 = 0;
-                    break;
+                    goto clear_pad;
                 case 2:
                     G_060A4818 &= 0x0F;
                     G_060A4816 &= 0x0F;
