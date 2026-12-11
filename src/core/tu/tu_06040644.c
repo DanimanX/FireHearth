@@ -1,7 +1,17 @@
-/* ROM 0x06040710 */
-// @func 0x06040710 DECOMPILED
+/* Translation unit tu_06040644 (0x06040644..0x06040F7C, 2360 bytes) */
 #include "sh2.h"
 
+#define G_0607853C ((u8 *)0x0607853C)
+#define G_0607A87D (*(u8 *)0x0607A87D)
+#define G_060A6960 (*(u8 *)0x060A6960)
+#define G_060BFC49 (*(s8 *)0x060BFC49)
+
+extern void FUN_06005b24(void);
+extern void FUN_060190e0(void);
+extern u32  FUN_0602c84c(s16 bank, s16 id, s32 ch);
+extern void FUN_0602c8ca(u32 handle);
+extern void FUN_0602d184(u16 id, s32 vol, s32 arg2);
+extern void FUN_06030a0c(s32 sel);
 extern void FUN_06040010(u8 *ctx);
 extern void FUN_060400b2(u8 *ctx, s8 arg);
 extern void FUN_0604010a(u8 *ctx);
@@ -11,19 +21,75 @@ extern void FUN_0604029c(u8 *ctx, u32 ch, s16 x, s16 y);
 extern void FUN_060403cc(u8 *ctx, u32 ch, s16 x, s16 y, s32 arg4);
 extern void FUN_06040562(u8 *ctx);
 extern s16  FUN_060405ec(u8 **pp);
-extern s16  FUN_06040644(u8 *ctx, u8 *p);
-extern void FUN_06040cca(u8 *ctx, s8 arg);
-extern void FUN_06040cee(u8 *ctx, s32 a, s32 b, s32 c);
-extern u16  FUN_06040d8e(u8 *ctx);
-extern u16  FUN_06040e4c(u8 *ctx, s16 count);
 extern void FUN_0604104c(void *res, u32 slot, u32 sub, u8 *str);
 extern void FUN_060410e8(u32 idx);
 extern void FUN_06041174(void);
-extern void FUN_06005b24(void);
-extern void FUN_0602d184(u16 id, s32 vol, s32 arg2);
-extern u32  FUN_0602c84c(s16 bank, s16 id, s32 ch);
-extern void FUN_0602c8ca(u32 handle);
 
+typedef struct {
+    u8 pad00[0x18];
+    s16 f18;
+    s16 f1a;
+    s16 f1c;
+    s16 f1e;
+    s16 f20;
+} Obj06040cee;
+
+s8   FUN_06040cca(u8 *p, u32 a1);
+void FUN_06040cee(Obj06040cee *obj, s16 a, s16 b, s16 c);
+void FUN_06040d1a(void);
+s32  FUN_06040d8e(u8 *win);
+s32  FUN_06040e4c(s16 *win, s16 count);
+
+/* @func 0x06040644 DECOMPILED */
+s16 FUN_06040644(u8 *ctx, u8 *char_buffer)
+{
+    s32 char_index;
+    s32 accumulated_width;
+    s32 line_height;
+    s8 current_char;
+    s8 prev_char;
+    s32 tab_stop;
+    s32 space_step;
+    u8 *width_table;
+    s32 last_space;
+
+    char_index = 0;
+    last_space = 0;
+    width_table = G_0607853C;
+
+    accumulated_width = *(s16 *)(ctx + 20);
+    line_height = *(s16 *)(ctx + 24);
+    prev_char = (s8)G_0607A87D;
+    tab_stop = *(s16 *)(ctx + 32);
+    space_step = tab_stop / 3;
+
+    while ((current_char = (s8)char_buffer[char_index]) != 0) {
+        if (current_char == 125) {
+            return -1;
+        }
+        if (current_char == 32) {
+            if (*(s16 *)(ctx + 4) + accumulated_width + line_height > *(s16 *)(ctx + 8) + 1) {
+                return (s16)char_index;
+            }
+            accumulated_width -= (s8)width_table[(s8)prev_char];
+            accumulated_width += space_step;
+            prev_char = 0;
+            last_space = char_index;
+        } else {
+            accumulated_width -= (s8)width_table[(s16)(current_char - 32) * 95 + (s8)prev_char];
+            if (*(s16 *)(ctx + 4) + accumulated_width + line_height > *(s16 *)(ctx + 8) + 1) {
+                return (s16)last_space;
+            }
+            accumulated_width += tab_stop;
+            prev_char = (s8)(current_char - 32);
+        }
+        char_index++;
+    }
+
+    return (s16)char_index;
+}
+
+/* @func 0x06040710 DECOMPILED */
 void FUN_06040710(u8 *ctx, s16 msg_id)
 {
     u8 *msg_table;
@@ -149,7 +215,7 @@ void FUN_06040710(u8 *ctx, s16 msg_id)
         case 13:
             t1 = (u16)(*p++);
             t2 = (u16)(*p++);
-            FUN_06040cee(ctx, (s32)t1 + 1, (s32)t2 + 1, 0);
+            FUN_06040cee((Obj06040cee *)ctx, (s16)(t1 + 1), (s16)(t2 + 1), 0);
             break;
 
         case 14:
@@ -157,7 +223,7 @@ void FUN_06040710(u8 *ctx, s16 msg_id)
             break;
 
         case 15:
-            FUN_06040cee(ctx, 0, 0, (s32)(*p++) + 1);
+            FUN_06040cee((Obj06040cee *)ctx, 0, 0, (s16)((*p++) + 1));
             break;
 
         case 16:
@@ -199,9 +265,9 @@ void FUN_06040710(u8 *ctx, s16 msg_id)
         case 19:
             t1 = (u16)(*p++);
             if (t1 == 0) {
-                t2 = FUN_06040d8e(ctx);
+                t2 = (u16)FUN_06040d8e(ctx);
             } else {
-                t2 = FUN_06040e4c(ctx, (s16)t1);
+                t2 = (u16)FUN_06040e4c((s16 *)ctx, (s16)t1);
             }
             cnt = (s32)t2 + 1;
             target = 0;
@@ -273,4 +339,158 @@ void FUN_06040710(u8 *ctx, s16 msg_id)
 
         prev_ch = ch;
     }
+}
+
+/* @func 0x06040CCA DECOMPILED */
+s8 FUN_06040cca(u8 *p, u32 a1)
+{
+    s32 v = (s8)a1;
+    s32 g = G_060BFC49;
+
+    if (v == 0x7F) {
+        p[1] = (u8)g;
+        return (s8)g;
+    }
+    if (v > -127) {
+        p[1] = (u8)v;
+        return (s8)v;
+    }
+    p[1] = (u8)(-g);
+    return (s8)(-g);
+}
+
+/* @func 0x06040CEE DECOMPILED */
+void FUN_06040cee(Obj06040cee *obj, s16 a, s16 b, s16 c)
+{
+    if (a) {
+        obj->f18 = a;
+        obj->f20 = a;
+    }
+    if (b)
+        obj->f1a = b;
+    if (c)
+        obj->f1e = c;
+}
+
+/* @func 0x06040D1A DECOMPILED */
+void FUN_06040d1a(void)
+{
+    u8 saved = G_060A6960;
+    s32 i;
+    s32 j;
+
+    for (i = 4; i != 0; i--) {
+        G_060A6960 = 0xFF;
+
+        for (j = 4; j != 0; j--)
+            FUN_06005b24();
+
+        G_060A6960 = saved;
+
+        for (j = 4; j != 0; j--)
+            FUN_06005b24();
+    }
+}
+
+/* @func 0x06040D8E DECOMPILED */
+s32 FUN_06040d8e(u8 *win)
+{
+    s32 sel;
+    u16 pad;
+
+    sel = 0;
+    *(volatile u8 *)0x060A6960 = 1;
+    *(volatile u8 *)0x060A6961 = 0;
+    *(volatile s16 *)0x060A695C = (s16)(*(s16 *)(win + 4) - 2);
+    *(volatile s16 *)0x060A695E = (s16)(*(s16 *)(win + 6) + *(s16 *)(win + 22) - 32);
+
+    for (;;) {
+        pad = *(volatile u16 *)0x060A13D2;
+        if ((pad & 1u) != 0 || (pad & 2u) != 0) {
+            sel = 1 - sel;
+            *(volatile u8 *)0x060A6960 = (u8)(sel + 1);
+            *(volatile s16 *)0x060A695E = (s16)(*(s16 *)(win + 6) + *(s16 *)(win + 22) + (sel << 4) - 32);
+            FUN_0602c84c(0, 15, 1);
+        }
+
+        FUN_06005b24();
+
+        if (*(volatile u8 *)0x060BFBB8 != 0 && *(volatile u32 *)0x060A4928 != 0 && *(volatile u8 *)0x060BFC49 == 0) {
+            break;
+        }
+        if ((*(volatile u16 *)0x060A13D2 & 0x70u) != 0) {
+            break;
+        }
+    }
+
+    FUN_0602c84c(0, 3, 0);
+    FUN_06040d1a();
+    *(volatile u8 *)0x060A6960 = (u8)0xFFu;
+    return sel;
+}
+
+/* @func 0x06040E4C DECOMPILED */
+s32 FUN_06040e4c(s16 *win, s16 count)
+{
+    s16 *cursor;
+    u16 *pad_ptr;
+    s16 sel;
+    s16 delta;
+
+    *(s8 *)0x060A6960 = 1;
+    *(s8 *)0x060A6961 = 0;
+
+    cursor = (s16 *)0x060A695C;
+    cursor[0] = (s16)(win[2] - 2);
+    cursor[1] = (s16)(win[3] + win[11] - (count << 4));
+
+    sel = 0;
+    if (*(s8 *)0x060A48FA != 0) {
+        sel = *(s8 *)0x060BFC30;
+    }
+
+    pad_ptr = (u16 *)0x060A13D2;
+    for (;;) {
+        delta = 0;
+        if ((*pad_ptr & 1) != 0) {
+            delta = (s16)(delta - 1);
+        }
+        if ((*pad_ptr & 2) != 0) {
+            delta = (s16)(delta + 1);
+        }
+
+        if (delta != 0) {
+            sel = (s16)(sel + delta);
+            if (sel < 0) {
+                sel = (s16)(sel + count);
+            }
+            if (sel >= count) {
+                sel = 0;
+            }
+            FUN_0602c84c(0, 15, 1);
+        }
+
+        if (*(s8 *)0x060A48FA != 0) {
+            *(s8 *)0x060BFC30 = (s8)sel;
+            FUN_060190e0();
+            FUN_06030a0c(sel);
+        }
+
+        cursor[1] = (s16)(win[3] + win[11] - ((count - sel) << 4));
+        FUN_06005b24();
+
+        if (*(s8 *)0x060BFBB8 != 0 &&
+            *(u32 *)0x060A4928 != 0 &&
+            *(s8 *)0x060BFC49 == 0) {
+            break;
+        }
+        if ((*pad_ptr & 112) != 0) {
+            break;
+        }
+    }
+
+    FUN_0602c84c(0, 3, 0);
+    FUN_06040d1a();
+    *(s8 *)0x060A6960 = -1;
+    return (s32)sel;
 }

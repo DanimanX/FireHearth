@@ -1,5 +1,4 @@
-/* ROM 0x060304D0 */
-// @func 0x060304D0 DECOMPILED
+/* Translation unit tu_060304d0 (0x060304D0..0x06030744, 628 bytes) */
 #include "sh2.h"
 
 extern u32 FUN_06006830(u32 path);
@@ -10,9 +9,13 @@ extern void FUN_06055f78(u32 dst, u32 src, u32 len);
 extern void FUN_06007ae8(s32 offset, s32 count, u16 *pal);
 extern void FUN_06006938(u32 fp);
 
-/* Loads sprite character graphics and palettes from the file at 0x060A8AAC
- * according to the descriptor table at 0x0606C8C0 (terminated by -1), uploads
- * pixel data to VDP1 VRAM (0x25C00000), and initializes menu layout defaults. */
+extern void FUN_06030744(s16 a, s16 b);
+extern void FUN_060307aa(s16 a, s16 b);
+extern void FUN_060308a6(s16 a, s16 b);
+extern s32 FUN_06030eda(void);
+extern s32 FUN_06030fbe(void);
+
+/* @func 0x060304D0 DECOMPILED */
 void FUN_060304d0(void)
 {
     u32 fp;
@@ -75,5 +78,35 @@ void FUN_060304d0(void)
         *(s16 *)(0x060A48E0 + 2) = 36;
         *(s16 *)(0x060A48E8 + 0) = 256;
         *(s16 *)(0x060A48E8 + 2) = 20;
+    }
+}
+
+/* @func 0x060306A2 DECOMPILED */
+void FUN_060306a2(void)
+{
+    s16 *state = (s16 *)0x060A49AC;
+
+    if (*(s16 *)0x060BFBCC == 0) {
+        return;
+    }
+
+    switch (*state) {
+    case 0:
+        FUN_06030744(*(s16 *)0x060A48E4, *(s16 *)0x060A48E6);
+        FUN_060307aa(*(s16 *)0x060A48E0, *(s16 *)0x060A48E2);
+        FUN_060308a6(*(s16 *)0x060A48E8, *(s16 *)0x060A48EA);
+        break;
+    case 1:
+        if (FUN_06030eda() != 0) {
+            *state = 2;
+        }
+        break;
+    case 2:
+        break;
+    case 3:
+        if (FUN_06030fbe() != 0) {
+            *state = 0;
+        }
+        break;
     }
 }

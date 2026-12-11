@@ -1,11 +1,11 @@
-/* ROM 0x060274F6 */
-// @func 0x060274F6 DECOMPILED
+/* Translation unit tu_060274f6 (0x060274F6..0x06027754, 606 bytes) */
 #include "sh2.h"
 
 extern u16 FUN_06027150(s32 a, u32 b, s32 c);
 extern u32 FUN_06026e82(u32 src, s16 step);
 extern u8 *FUN_06027cca(s32 plane, s16 x, s16 y);
 
+/* @func 0x060274F6 DECOMPILED */
 void FUN_060274f6(s32 layer, u32 src)
 {
     u32 *layer_tbl;
@@ -93,4 +93,17 @@ void FUN_060274f6(s32 layer, u32 src)
             }
         }
     }
+}
+
+typedef struct {
+    u32 m[4][4];
+} mat4x4_060276bc;
+
+/* @func 0x060276BC DECOMPILED */
+u32 FUN_060276bc(u32 scale, u32 col, u32 row)
+{
+    mat4x4_060276bc tmp;
+
+    tmp = *(const mat4x4_060276bc *)0x060A7D54;
+    return scale * tmp.m[row][col];
 }

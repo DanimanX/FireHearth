@@ -917,7 +917,7 @@ class TestGoldenVectors(unittest.TestCase):
         self._run_harness([
             "src/core/tu/tu_060bb378.c",
             "src/core/batch_01/FUN_060bab54.c",
-            "src/core/batch_06/FUN_0600cb8a.c",
+            "src/core/tu/tu_0600c560.c",
         ], driver)
 
     def test_string_and_range_matchers_06056334_06017a20_06017d86_060b1bc4(self):

@@ -1,5 +1,4 @@
-/* ROM 0x060403CC */
-// @func 0x060403CC DECOMPILED
+/* Translation unit tu_060403cc (0x060403CC..0x06040644, 632 bytes) */
 #include "sh2.h"
 
 extern void FUN_06040238(u8 *ctx);
@@ -8,6 +7,10 @@ extern void FUN_060af756(u16 char_no, u16 color_mode, u16 color,
                          u16 width, u16 height, const void *src);
 extern void FUN_060400b2(u8 *ctx, s8 arg1);
 
+extern void FUN_0603f720(void);
+extern void FUN_06005b24(void);
+
+/* @func 0x060403CC DECOMPILED */
 void FUN_060403cc(u8 *ctx, s16 ch, s16 width, s16 height, u8 no_wrap)
 {
     u8 *prev_ch_ptr;
@@ -79,4 +82,46 @@ void FUN_060403cc(u8 *ctx, s16 ch, s16 width, s16 height, u8 no_wrap)
 
     *(s16 *)(ctx + 20) = (s16)(*(s16 *)(ctx + 20) + *(s16 *)(ctx + 32));
     *prev_ch_ptr = (u8)(ch - 32);
+}
+
+/* @func 0x06040562 DECOMPILED */
+void FUN_06040562(u8 *param)
+{
+    u16 *pos = (u16 *)0x060A695C;
+
+    FUN_0603f720();
+    FUN_0604020a(param);
+
+    *(u8 *)0x060A6960 = 0;
+    *(u8 *)0x060A6961 = 0;
+
+    pos[0] = (u16)(*(u16 *)(param + 8) - 23);
+    pos[1] = (u16)(*(u16 *)(param + 10) - 1);
+
+    do {
+        if (*(s8 *)0x060A48F9 != 0 || ((s8 *)param)[3] != 0) {
+            break;
+        }
+        FUN_06005b24();
+        if (*(s8 *)0x060BFBB8 != 0 && *(u32 *)0x060A4928 != 0) {
+            if (*(s8 *)0x060BFC49 == 0) {
+                break;
+            }
+        }
+    } while ((*(u16 *)0x060A13D2 & 0x70) == 0);
+
+    *(s8 *)0x060A6960 = -1;
+    param[1] = *(u8 *)0x060BFC49;
+    param[2] = 0;
+}
+
+/* @func 0x060405EC DECOMPILED */
+u16 FUN_060405ec(u8 **pp)
+{
+    u16 c = *(*pp)++;
+
+    if (c >= 0x80) {
+        c = (u16)(((c - 0x80) << 8) + *(*pp)++);
+    }
+    return c;
 }

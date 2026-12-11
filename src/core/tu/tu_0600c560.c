@@ -1,6 +1,9 @@
-/* ROM 0x0600C560 */
-// @func 0x0600C560 DECOMPILED
+/* Translation unit tu_0600c560 (0x0600C560..0x0600CBB8, 1624 bytes) */
 #include "sh2.h"
+
+#define G_060A1458 (*(volatile u32 *)0x060A1458)
+#define G_060A145C (*(volatile u32 *)0x060A145C)
+#define G_060A481C (*(volatile u32 *)0x060A481C)
 
 extern s32 FUN_060b1b94(s32 a, s32 b);
 extern s32 FUN_0600b2ac(s32 base, s32 offset, s32 scale);
@@ -9,7 +12,13 @@ extern u32 FUN_0601c2b8(u8 *obj, s32 obj_x, s32 obj_y,
                         s32 a_x1, s32 a_y1, s32 a_x2, s32 a_y2,
                         s32 b_x1, s32 b_y1, s32 b_x2, s32 b_y2);
 extern s32 FUN_0602ba5c(s32 x, s32 y, s32 layer);
+extern s32 FUN_0600c4d8(u32 obj, u32 pos, u32 flags);
+extern u32 FUN_0600c338(u32 p);
 
+u32 FUN_0600ca66(u32 obj, u32 start, u32 step);
+s32 FUN_0600cb56(s32 x0, s32 y0, s32 x1, s32 y1);
+
+/* @func 0x0600C560 DECOMPILED */
 u32 FUN_0600c560(u8 *obj)
 {
     s16 *box;
@@ -258,4 +267,121 @@ u32 FUN_0600c560(u8 *obj)
     }
 
     return 1;
+}
+
+/* @func 0x0600CA10 DECOMPILED */
+s32 FUN_0600ca10(u32 *p, s16 x0, s16 y0, s16 x1, s16 y1)
+{
+    s16 cx;
+    s16 cy;
+
+    cx = (s16)((u32)(p[7] - G_060A1458 + 0x8000u) >> 16);
+    cy = (s16)((u32)(p[8] - G_060A145C + 0x8000u) >> 16);
+
+    if (cx < x0)
+        return 0;
+    if (cx > x1)
+        return 0;
+    if (cy < y0)
+        return 0;
+    if (cy > y1)
+        return 0;
+    return 1;
+}
+
+/* @func 0x0600CA66 DECOMPILED */
+u32 FUN_0600ca66(u32 obj, u32 start, u32 step)
+{
+    s32 half = (s16)step;
+    s32 d = half < 0 ? -half : half;
+    s32 alt = -d;
+    s32 pos = (s32)start;
+
+    for (;;) {
+        if ((s8)FUN_0600c4d8(obj, (u32)pos, 1) != 0) {
+            alt -= d;
+            if ((u32)(u16)alt >= (u32)(u16)d)
+                pos += (s32)step;
+            else
+                return start;
+        } else {
+            return (u32)pos;
+        }
+    }
+}
+
+/* @func 0x0600CAC8 DECOMPILED */
+void FUN_0600cac8(u32 a, u32 b, u32 c)
+{
+    u32 base, t, r5, bias;
+
+    base = FUN_0600c338(G_060A481C);
+    t = base + (u16)b;
+
+    switch (c) {
+    case 0:
+        r5 = (t + 0x1000) & 0xE000;
+        bias = 0x2000;
+        break;
+    case 1:
+        r5 = (t + 0x2000) & 0xC000;
+        bias = 0x4000;
+        break;
+    case 2:
+        r5 = (t & 0xC000) + 0x2000;
+        bias = 0x4000;
+        break;
+    default:
+        r5 = 0xC000;
+        bias = 0;
+        break;
+    }
+
+    if ((s32)((u16)r5 - (u16)t) < 0)
+        bias = (u32)-(s32)bias;
+
+    FUN_0600ca66(a, r5, bias);
+}
+
+/* @func 0x0600CB32 DECOMPILED */
+void FUN_0600cb32(u8 *arg)
+{
+    volatile u8 *g = (volatile u8 *)G_060A481C;
+
+    FUN_0600cb56(*(volatile u32 *)(g + 0x1C), *(volatile u32 *)(g + 0x20),
+                 *(volatile u32 *)(arg + 0x1C), *(volatile u32 *)(arg + 0x20));
+}
+
+/* @func 0x0600CB56 DECOMPILED */
+s32 FUN_0600cb56(s32 x0, s32 y0, s32 x1, s32 y1)
+{
+    s32 dx = (s16)(((u32)(x1 - x0) + 0x8000u) >> 16);
+    s32 dy = (s16)(((u32)(y1 - y0) + 0x8000u) >> 16);
+
+    if (dx < 0)
+        dx = -dx;
+    if (dy < 0)
+        dy = -dy;
+
+    return (s32)((u32)dx * (u32)dx + (u32)dy * (u32)dy);
+}
+
+/* @func 0x0600CB8A DECOMPILED */
+typedef struct {
+    u8 pad[93];
+    s8 f5d;
+} Sub_0600cb8a;
+
+typedef struct {
+    u8 pad[108];
+    Sub_0600cb8a *f6c;
+} Obj_0600cb8a;
+
+s32 FUN_0600cb8a(Obj_0600cb8a *o)
+{
+    Sub_0600cb8a *s = o->f6c;
+
+    if (s != 0)
+        return s->f5d & 1;
+    return 0;
 }
