@@ -1,11 +1,10 @@
 /* Translation unit tu_060bc724 (0x060BC724..0x060BC818, 244 bytes) */
 #include "sh2.h"
 
-extern void FUN_060bd1b0(void);
-extern void FUN_060b273c(void);
+extern void FUN_060bd1b0(u32 *);
+extern s32 FUN_060b273c(void);
 extern void FUN_060bd8ba(void);
-extern void FUN_060bd240(void);
-
+extern void FUN_060bd240(u32 *);
 typedef struct {
     u8 pad000[0x34];
     s32 f34;
@@ -22,10 +21,10 @@ typedef struct {
 
 #define G_CTL (*(CtlBlock_060bc724 * volatile *)0x060C47F8)
 
-#define CALL_060BD1B0 ((void (*)(u32 *))(void *)FUN_060bd1b0)
-#define CALL_060B273C ((s32 (*)(void))(void *)FUN_060b273c)
-#define CALL_060BD8BA ((void (*)(void))(void *)FUN_060bd8ba)
-#define CALL_060BD240 ((void (*)(u32 *))(void *)FUN_060bd240)
+#define CALL_060BD1B0 FUN_060bd1b0
+#define CALL_060B273C FUN_060b273c
+#define CALL_060BD8BA FUN_060bd8ba
+#define CALL_060BD240 FUN_060bd240
 
 /* ROM 0x060BC724 */
 // @func 0x060BC724 DECOMPILED

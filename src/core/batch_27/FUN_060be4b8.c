@@ -2,9 +2,8 @@
 // @func 0x060be4b8 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_060b7a48(void);
-extern void FUN_060b7a5e(void);
-
+extern void FUN_060b7a48(void *);
+extern u32 FUN_060b7a5e(u32, void *);
 /* Builds a 3-field command in a 16-byte frame (the block starts at r15+8)
  * and sends it:
  *
@@ -20,8 +19,8 @@ typedef struct {
     u16 w[4];
 } CmdBuf_060be4b8;
 
-#define FN_060B7A48 ((void (*)(CmdBuf_060be4b8 *))(void *)FUN_060b7a48)
-#define FN_060B7A5E ((u32 (*)(u32, CmdBuf_060be4b8 *))(void *)FUN_060b7a5e)
+#define FN_060B7A48 FUN_060b7a48
+#define FN_060B7A5E FUN_060b7a5e
 
 void FUN_060be4b8(u32 a, u32 b)
 {

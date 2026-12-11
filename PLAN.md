@@ -30,7 +30,7 @@ binary, with a dynamic oracle where it helps.
 | Original Sega compilers | **Both available** | Cygnus `2.7-96q3` (`tools/cc1/`) **and** Hitachi SHC `5.0r32` (`tools/shc/`, run via `tools/shc/cc.py`) — §6 decision now settled: **SHC** |
 | `objdiff` / `asm-differ` | Not installed | `make verify` uses its own comparator and says so |
 
-**Gate 0:** `make test` green with no game data. ✅ (67 tests, 2026-12-11; includes SHC compile through wine, TU pool-literal verifier tests, `TestTraceMame`, `TestSaturnOracle`, `TestBootableRelocationAndDiscPatch`, and `TestGoldenVectors` for pure `MATCHING` functions)
+**Gate 0:** `make test` green with no game data. ✅ (69 tests, 2026-12-11; includes SHC compile through wine, SHC continuation-line translation, relocation-aware TU pool-literal verifier tests, `TestTraceMame`, `TestSaturnOracle`, `TestBootableRelocationAndDiscPatch`, and `TestGoldenVectors` for pure `MATCHING` functions)
 and `make test-ghidra` (SH-2 import + Saturn map + symbol export). ✅
 
 ---
@@ -297,6 +297,25 @@ README coverage block is generated directly from `work/verify_shc.json`.
      `GFS_Init` (returns `115` root ISO9660 entries) -> `SDDRVS.BIN` + `SND_Init`
      -> `smpc_bup_init` -> `FUN_06004f08` (`0x102CB`) -> `mkr_main` loop ->
      opening FMV -> live Title Screen (`FUN_060355a8`, sustained past 1800+ frames).
+7. **Full Cinepak FMV, portability cleanup, and relocation-aware verifier (2026-12-11):**
+   - Made `tools/verify_func.py` relocation-aware for `R_SH_DIR32` `.text` symbol
+     relocations in literal pools, recovering SHC 5.0r32 verification to
+     **128 MATCHING** (`10.0%` byte-identical) and **138 DIFFERS** with **0 errors**
+     in both `make verify` and `make verify SHC=1`. Added SHC `+` continuation-line
+     joining in `tools/shc/shc_asm.py`.
+   - Fixed all 13 remaining literal-pool deref bugs across `src/core/` (including
+     embedding the 92-word retail `MTH_Atan` table in `FUN_060b1e28.c` and fixing
+     SH7604 FRT timer reads `0xFFFFFE12/13` in `FUN_060b998c`), resolved remaining
+     hardcoded call sites (`SND_PauseSeq`/`SND_ContSeq` in `tu_060b2ddc.c`,
+     `tu_060b43d8.c`, `tu_0601d930.c`, `tu_0601deec.c`), and replaced 419
+     function-pointer casts across 94 files with typed `extern` prototypes
+     (**0** GCC `-Wall` `non-compatible type` warnings).
+   - Implemented all 4 16-bpp Cinepak decoder callbacks (`0x060BE7EC`, `0x060BEC14`,
+     `0x060567D8`, `0x060568F8`) in `src/core/tu/tu_060be504.c`, the full
+     `CPK_Task` (`0x060B9760`) in `src/core/tu/tu_060b9360.c`, and fixed the
+     last-sector byte-count subtraction (`o16`/`o20` swap) in `FUN_060bbef0`
+     (`src/core/tu/tu_060bbbc0.c`). Verified full FMV decoding + playback stability
+     through **3000+ frames** (`in_ram=True`, zero exceptions or BIOS reboots).
 
 ---
 

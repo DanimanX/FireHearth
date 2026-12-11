@@ -6,11 +6,10 @@
 
 extern void FUN_060b7ce4(void);
 extern void FUN_060b7d22(void);
-
 #define G_060C46C4 (*(u32 *)0x060C46C4)
 
-#define CALL_060B7CE4 ((void (*)(void))(void *)FUN_060b7ce4)
-#define CALL_060B7D22 ((void (*)(void))(void *)FUN_060b7d22)
+#define CALL_060B7CE4 FUN_060b7ce4
+#define CALL_060B7D22 FUN_060b7d22
 
 /* ROM 0x060B3E6C */
 // @func 0x060B3E6C DECOMPILED

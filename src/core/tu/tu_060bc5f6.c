@@ -11,12 +11,11 @@
  */
 #include "sh2.h"
 
-extern void FUN_060bcff4(void);
-extern void FUN_060bc840(void);
-extern void FUN_060b7814(void);
-extern void FUN_060b279c(void);
-extern void FUN_060bd060(void);
-
+extern void FUN_060bcff4(u32 *);
+extern u32 FUN_060bc840(u8 *);
+extern void FUN_060b7814(u32);
+extern void FUN_060b279c(u32);
+extern void FUN_060bd060(u8 *);
 typedef struct {
     u8  pad0[24];
     s8  slots[32];      /* +0x18 (24) */
@@ -35,11 +34,11 @@ typedef struct {
 
 #define G_060C47F8 (*(Drv_060bc5f6 **)0x060C47F8)
 
-#define CALL_060BCFF4 ((void (*)(u32 *))(void *)FUN_060bcff4)
-#define CALL_060BC840 ((u32 (*)(u8 *))(void *)FUN_060bc840)
-#define CALL_060B7814 ((void (*)(u32))(void *)FUN_060b7814)
-#define CALL_060B279C ((void (*)(u32))(void *)FUN_060b279c)
-#define CALL_060BD060 ((void (*)(u8 *))(void *)FUN_060bd060)
+#define CALL_060BCFF4 FUN_060bcff4
+#define CALL_060BC840 FUN_060bc840
+#define CALL_060B7814 FUN_060b7814
+#define CALL_060B279C FUN_060b279c
+#define CALL_060BD060 FUN_060bd060
 
 /* ROM 0x060BC5F6 */
 // @func 0x060BC5F6 DECOMPILED

@@ -12,22 +12,21 @@
  */
 #include "sh2.h"
 
-extern void FUN_060afb14(void);
-extern void FUN_060afed8(void);
-extern void FUN_060affc4(void);
-extern void FUN_060afdce(void);
+extern void FUN_060afb14(u32);
+extern void FUN_060afed8(u32, void *);
+extern void FUN_060affc4(u32, void *);
+extern void FUN_060afdce(u32, void *);
 extern void FUN_060afbd8(void);
-
 typedef struct {
     s16 x;
     s16 y;
 } XyInt;
 
-#define CALL_060AFB14 ((void (*)(u32))(void *)FUN_060afb14)
-#define CALL_060AFED8 ((void (*)(u32, XyInt *))(void *)FUN_060afed8)
-#define CALL_060AFFC4 ((void (*)(u32, XyInt *))(void *)FUN_060affc4)
-#define CALL_060AFDCE ((void (*)(u32, XyInt *))(void *)FUN_060afdce)
-#define CALL_060AFBD8 ((void (*)(void))(void *)FUN_060afbd8)
+#define CALL_060AFB14 FUN_060afb14
+#define CALL_060AFED8 FUN_060afed8
+#define CALL_060AFFC4 FUN_060affc4
+#define CALL_060AFDCE FUN_060afdce
+#define CALL_060AFBD8 FUN_060afbd8
 
 #define G_060BFBB4 (*(u32 *)0x060BFBB4)
 #define G_060A141A (*(u16 *)0x060A141A)

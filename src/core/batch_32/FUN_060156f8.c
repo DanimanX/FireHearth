@@ -2,10 +2,10 @@
 // @func 0x060156F8 DECOMPILED
 #include "sh2.h"
 
-#define G_06015546 (*(u32 *)0x06015546)
-#define G_060157C2 (*(u16 *)0x060157C2)
-#define G_060157C4 (*(u16 *)0x060157C4)
-#define G_060157C6 (*(u16 *)0x060157C6)
+#define G_06015546 (0x06015546UL)
+#define G_060157C2 ((u16)0x00EEu)
+#define G_060157C4 ((u16)0x00F0u)
+#define G_060157C6 ((u16)0x4CCCu)
 
 extern u32 FUN_06007f5c(u32);
 

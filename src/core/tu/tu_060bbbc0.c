@@ -194,9 +194,9 @@ void *FUN_060bbef0(u8 *flow, s32 nsct_req)
     }
 
     FUN_060bb554((GfsFlow_bbbc0 *)flow, 0, 0, &o16, &o20, &odelta, 0, 0);
-    if (FUN_060bbdd4((GfsCdb_bbbc0 *)cdb) + nsct >= o16 &&
+    if (FUN_060bbdd4((GfsCdb_bbbc0 *)cdb) + nsct >= o20 &&
         odelta != 0 && nsct > 0) {
-        nbytes -= (o20 - odelta);
+        nbytes -= (o16 - odelta);
     }
 
     blk[0] = FUN_060b7808();

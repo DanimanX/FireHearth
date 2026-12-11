@@ -22,10 +22,9 @@
  */
 #include "sh2.h"
 
-extern void FUN_0600ac00(void);
-extern void FUN_0601d0a6(void);
-extern void FUN_0602c84c(void);
-
+extern void FUN_0600ac00(void *);
+extern void FUN_0601d0a6(s32, s32);
+extern void FUN_0602c84c(s32, s32, s32);
 #define G_0609AC3A (*(s8 *)0x0609AC3A)
 #define G_0609AC3B (*(s8 *)0x0609AC3B)
 #define G_0609AC3C (*(s8 *)0x0609AC3C)
@@ -34,9 +33,9 @@ extern void FUN_0602c84c(void);
 #define G_060BFBB8 (*(s8 *)0x060BFBB8)
 #define G_060BFBB9 (*(s8 *)0x060BFBB9)
 
-#define CALL_0600AC00 ((void (*)(void *))(void *)FUN_0600ac00)
-#define CALL_0601D0A6 ((void (*)(s32, s32))(void *)FUN_0601d0a6)
-#define CALL_0602C84C ((void (*)(s32, s32, s32))(void *)FUN_0602c84c)
+#define CALL_0600AC00 FUN_0600ac00
+#define CALL_0601D0A6 FUN_0601d0a6
+#define CALL_0602C84C FUN_0602c84c
 
 extern s32 FUN_0601b368(void *obj);
 extern s32 FUN_0601b5fc(void *obj);

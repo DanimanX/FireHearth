@@ -4,9 +4,9 @@
 
 extern void FUN_060563cc(u32 channel, u32 arg1, u32 arg2);
 
-#define G_060AE958 (*(u16 *)0x060AE958)
-#define G_060AEA64 (*(u16 *)0x060AEA64)
-#define G_060AEA78 (*(u32 *)0x060AEA78)
+#define G_060AE958 ((u16)0x0100u)
+#define G_060AEA64 ((u16)0x0080u)
+#define G_060AEA78 (0x00080000UL)
 
 void FUN_060ae844(u32 flags)
 {
@@ -132,5 +132,11 @@ void FUN_060ae844(u32 flags)
         *(u16 *)(reg_offset + 2) = val;
     }
 
-    G_060AEA78 = 0x00080000;
+    tmp = flags & G_060AEA78;
+    if (tmp) {
+        FUN_060563cc(bit1, bit1, reg_base);
+        val = *(u16 *)(reg_offset + 2);
+        val = (u16)(((val & 0xFFFF) & 0xFFDF) | 0x20);
+        *(u16 *)(reg_offset + 2) = val;
+    }
 }

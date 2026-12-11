@@ -6,17 +6,16 @@
 #include "sh2.h"
 
 extern void FUN_06006c9c(void);
-extern void FUN_06006e04(void);
-extern void FUN_06042e00(void);
+extern void FUN_06006e04(const char *, const char *);
+extern void FUN_06042e00(const char *, ...);
 extern void FUN_06042e04(void);
-extern void FUN_06055fbc(void);
-extern void FUN_060b4638(void);
-extern void gfs_name_to_id(void);
-extern void gfs_open(void);
-extern void gfs_load(void);
-extern void FUN_060b5140(void);
-extern void FUN_060b51fa(void);
-
+extern void FUN_06055fbc(void *, s32, s32);
+extern s32 FUN_060b4638(s32, void *, void *);
+extern s32 gfs_name_to_id(const char *);
+extern s32 gfs_open(s32);
+extern s32 gfs_load(s32, s32, void *, s32);
+extern void FUN_060b5140(s32, s32);
+extern void FUN_060b51fa(s32, s32);
 typedef struct {
     s32 unk0;
     s32 unk4;
@@ -35,17 +34,17 @@ typedef struct {
 #define G_0608F0A0 (*(s16 *)0x0608F0A0)
 #define G_06057AF8 (*(u32 **)0x06057AF8)
 
-#define CALL_06006C9C ((void (*)(void))(void *)FUN_06006c9c)
-#define CALL_06006E04 ((void (*)(const char *, const char *))(void *)FUN_06006e04)
-#define CALL_06042E00 ((void (*)(const char *, ...))(void *)FUN_06042e00)
-#define CALL_06042E04 ((void (*)(void))(void *)FUN_06042e04)
-#define CALL_06055FBC ((void (*)(void *, s32, s32))(void *)FUN_06055fbc)
-#define CALL_060B4638 ((s32 (*)(s32, void *, GfsDirTbl *))(void *)FUN_060b4638)
-#define CALL_060B4814 ((s32 (*)(const char *))(void *)gfs_name_to_id)
-#define CALL_060B48C4 ((s32 (*)(s32))(void *)gfs_open)
-#define CALL_060B4BB6 ((s32 (*)(s32, s32, void *, s32))(void *)gfs_load)
-#define CALL_060B5140 ((void (*)(s32, s32))(void *)FUN_060b5140)
-#define CALL_060B51FA ((void (*)(s32, s32))(void *)FUN_060b51fa)
+#define CALL_06006C9C FUN_06006c9c
+#define CALL_06006E04 FUN_06006e04
+#define CALL_06042E00 FUN_06042e00
+#define CALL_06042E04 FUN_06042e04
+#define CALL_06055FBC FUN_06055fbc
+#define CALL_060B4638 FUN_060b4638
+#define CALL_060B4814 gfs_name_to_id
+#define CALL_060B48C4 gfs_open
+#define CALL_060B4BB6 gfs_load
+#define CALL_060B5140 FUN_060b5140
+#define CALL_060B51FA FUN_060b51fa
 
 /* ROM 0x060067CC */
 // @func 0x060067CC DECOMPILED

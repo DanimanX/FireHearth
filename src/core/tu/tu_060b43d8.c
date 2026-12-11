@@ -33,10 +33,12 @@ void FUN_060b43d8(u32 a0)
     }
 }
 
+extern u32  FUN_060b7c90(void);
+
 /* ROM 0x060B4420 (unnamed function in symbols.txt) */
-void FUN_060b4420(void)
+u32 FUN_060b4420(void)
 {
-    ((void (*)(void))0x060B7C90)();
+    return FUN_060b7c90();
 }
 
 /* ROM 0x060B4428 */

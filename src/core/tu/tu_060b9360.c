@@ -12,12 +12,21 @@
 extern void FUN_060bfa78(u32 a, u32 b, s32 c);
 extern void FUN_060bf980(u32 *a, u32 *b, u32 *c, u32 *d, u32 *e);
 extern void FUN_060b9b12(u8 **handle, s32 *cur_time, s32 *time_scale);
+extern void FUN_060ba0da(u8 **handle, s32 *cur_time, s32 *time_scale);
 extern void FUN_060b8152(u8 **handle, u32 size);
 extern void FUN_060b80c8(u8 **handle, void *addr, u32 size);
 extern s32 FUN_060bf0a8(void *src, s32 a1, s32 a2, void *a3,
                         s32 a4, s32 a5, void *a6, s32 a7, s32 a8);
 extern void FUN_060b7c68(s32 err);
 extern void FUN_060b8198(u8 **handle);
+extern s32 FUN_060b8664(u8 **handle);
+extern void FUN_060b8326(u8 **handle);
+extern void FUN_060b82b6(u8 **handle);
+extern void FUN_060b8be4(u8 *sub, s32 cur_time);
+extern s32 FUN_060b89e0(u8 **handle, u32 next_handle);
+extern void FUN_060bf7d8(u8 **handle);
+extern s32 FUN_060b8f1a(u8 **handle);
+extern void FUN_060b886e(u8 **handle);
 
 /* ROM 0x060B9360 */
 // @func 0x060B9360 DECOMPILED
@@ -282,7 +291,7 @@ u32 FUN_060b998c(void)
     u16 v;
     u32 hi;
 
-    v = (u16)((*(volatile u8 *)0x0000FE12 << 8) | *(volatile u8 *)0x0000FE13);
+    v = (u16)((*(volatile u8 *)0xFFFFFE12 << 8) | *(volatile u8 *)0xFFFFFE13);
 
     if (v < *(vu16 *)0x060C47E8)
         *(vu32 *)0x060C47E4 += 0x100;
@@ -295,17 +304,110 @@ u32 FUN_060b998c(void)
     return hi + *(vu32 *)0x060C47E4;
 }
 
-/* Unlisted Cinepak task step 0x060B9760 (CPK_Task): runs pending buffer
- * management and completes playback cleanly so the game proceeds to the
- * next screen. */
+/* Full Cinepak task step 0x060B9760 (CPK_Task): parses stream header,
+ * dispatches audio/video sample decoding, paces display timing, and handles
+ * seamless next-movie chaining / end-of-stream cleanup. */
 void FUN_060b9760(u8 **handle)
 {
     u8 *ctx = *handle;
     u8 *sub = ctx + 52;
+    u8 *hdr = *(u8 **)(ctx + 0x140);
+    volatile u32 *next_slot = (volatile u32 *)0x060C47D8;
+    s32 state;
+    s32 cur_time;
+    s32 ts;
 
     (*(volatile u32 *)(sub + 0xF8))++;
     FUN_060b8198(handle);
-    if (*(volatile s32 *)(sub + 4) >= 2 && *(volatile s32 *)(sub + 4) < 5) {
+
+    state = *(volatile s32 *)(sub + 4);
+    if (state <= 1 || state >= 5)
+        return;
+
+    if (state == 2) {
+        if (FUN_060b8664(handle) != 0)
+            return;
+        hdr = *(u8 **)(ctx + 0x140);
+    }
+
+    if (*(volatile u32 *)(sub + 56) != 0 &&
+        *(volatile u32 *)(sub + 24) != 0 &&
+        *(volatile u32 *)(sub + 8) == 0) {
+        FUN_060b8326(handle);
+        *(volatile u32 *)(sub + 56) = 0;
+        return;
+    }
+
+    if (*(volatile u32 *)(sub + 12) >= *(volatile u32 *)(hdr + 60)) {
+        FUN_060b82b6(handle);
+        FUN_060b9360((u32 *)handle);
+        if (*(volatile u32 *)(sub + 32) != 0) {
+            FUN_060b9b12(handle, &cur_time, &ts);
+            if (*(volatile s32 *)(sub + 36) > cur_time) {
+                (*(volatile u32 *)(sub + 0xFC))++;
+                return;
+            }
+            FUN_060b8be4(sub, cur_time);
+            return;
+        }
+        FUN_060b82b6(handle);
+        if (*next_slot == 0) {
+            if (*(volatile u32 *)(sub + 44) != 0) {
+                FUN_060ba0da(handle, &cur_time, &ts);
+                if (ts < *(volatile s32 *)(sub + 0x88))
+                    return;
+            } else {
+                FUN_060b9b12(handle, &cur_time, &ts);
+                if (cur_time < *(volatile s32 *)(sub + 0xE8))
+                    return;
+            }
+        }
+        if (*next_slot == 0 || FUN_060b89e0(handle, *next_slot) != 0) {
+            FUN_060bf7d8(handle);
+        }
         *(volatile s32 *)(sub + 4) = 5;
+        *next_slot = 0;
+        return;
+    }
+
+    {
+        u32 idx = *(volatile u32 *)(sub + 12);
+        u8 *ent = hdr + 64 + (idx << 4);
+        if (*(volatile s32 *)(ent + 8) == -1) {
+            if (FUN_060b8f1a(handle) == 0) {
+                (*(volatile u32 *)(sub + 12))++;
+            }
+        }
+    }
+
+    {
+        u32 idx = *(volatile u32 *)(sub + 12);
+        if (idx < *(volatile u32 *)(hdr + 60)) {
+            u8 *ent = hdr + 64 + (idx << 4);
+            if (*(volatile s32 *)(ent + 8) != -1) {
+                if (FUN_060b94fe(handle) == 0) {
+                    (*(volatile u32 *)(sub + 12))++;
+                }
+            }
+        }
+    }
+
+    if (*(volatile u32 *)(sub + 12) == *(volatile u32 *)(hdr + 60)) {
+        FUN_060b82b6(handle);
+        FUN_060b9360((u32 *)handle);
+    }
+
+    if (*(volatile u32 *)(sub + 32) != 0) {
+        FUN_060b9b12(handle, &cur_time, &ts);
+        if (*(volatile s32 *)(sub + 36) > cur_time) {
+            (*(volatile u32 *)(sub + 0xFC))++;
+        } else {
+            FUN_060b8be4(sub, cur_time);
+        }
+    }
+
+    if (*(volatile s32 *)(sub + 4) == 3 && *(volatile u32 *)(sub + 12) > 0) {
+        FUN_060b82b6(handle);
+        FUN_060b886e(handle);
     }
 }

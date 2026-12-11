@@ -16,17 +16,16 @@
  */
 #include "sh2.h"
 
-extern void FUN_0600b432(void);
-extern void FUN_060164e8(void);
+extern void FUN_0600b432(void *);
+extern void FUN_060164e8(void *);
 extern void FUN_0602c4fc(void);
 extern void FUN_06005b24(void);
-extern void FUN_0602bf8e(void);
+extern void FUN_0602bf8e(s32);
 extern void FUN_0603a4e8(void);
 extern void FUN_0603a2d4(void);
 extern void FUN_0603a54c(void);
-extern void FUN_0601b10c(void);
-extern void FUN_0601afd6(void);
-
+extern void FUN_0601b10c(void *, s32, s32);
+extern void FUN_0601afd6(s32, s32, s32);
 typedef struct {
     u8 pad00[16];   /* 0x00 .. 0x0F */
     s8 f_10;        /* 0x10 */
@@ -65,18 +64,23 @@ typedef struct {
 #define G_060BFC4A ((s8 *)0x060BFC4A)
 #define G_060BFC30 (*(s8 *)0x060BFC30)
 
-#define CALL_0600B432 ((void (*)(void *))(void *)FUN_0600b432)
-#define CALL_060164E8 ((void (*)(void *))(void *)FUN_060164e8)
+#define CALL_0600B432 FUN_0600b432
+#define CALL_060164E8 FUN_060164e8
 #define CALL_0602C5A4 ((void (*)(void))0x0602C5A4)
-#define CALL_0602C4FC ((void (*)(void))(void *)FUN_0602c4fc)
-#define CALL_06005B24 ((void (*)(void))(void *)FUN_06005b24)
-#define CALL_0602BF8E ((void (*)(s32))(void *)FUN_0602bf8e)
-#define CALL_0603A4E8 ((void (*)(void))(void *)FUN_0603a4e8)
-#define CALL_0603A2D4 ((void (*)(void))(void *)FUN_0603a2d4)
-#define CALL_0603A54C ((void (*)(void))(void *)FUN_0603a54c)
-#define CALL_0603A4DE ((void (*)(void))0x0603A4DE)
-#define CALL_0601B10C ((void (*)(void *, s32, s32))(void *)FUN_0601b10c)
-#define CALL_0601AFD6 ((void (*)(s32, s32, s32))(void *)FUN_0601afd6)
+#define CALL_0602C4FC FUN_0602c4fc
+#define CALL_06005B24 FUN_06005b24
+#define CALL_0602BF8E FUN_0602bf8e
+#define CALL_0603A4E8 FUN_0603a4e8
+#define CALL_0603A2D4 FUN_0603a2d4
+#define CALL_0603A54C FUN_0603a54c
+extern void FUN_06007ac8(s32, s32, void *);
+static void FUN_0603a4de_inline(void)
+{
+    FUN_06007ac8(0, 0x0400, (void *)0x060A4D66);
+}
+#define CALL_0603A4DE FUN_0603a4de_inline
+#define CALL_0601B10C FUN_0601b10c
+#define CALL_0601AFD6 FUN_0601afd6
 
 extern void FUN_0601cfcc(s32);
 extern void FUN_0601d026(s32, s32);

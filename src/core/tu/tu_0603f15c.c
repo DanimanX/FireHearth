@@ -1,13 +1,12 @@
 /* Translation unit tu_0603f15c (0x0603F15C..0x0603F2D4, 376 bytes) */
 #include "sh2.h"
 
-extern void FUN_060a9a4a(void);
-extern void FUN_060067f0(void);
-extern void FUN_0601dbae(void);
-
-#define CALL_060A9A4A ((void (*)(u32, u32))(void *)FUN_060a9a4a)
-#define CALL_060067F0 ((void (*)(const char *, u32))(void *)FUN_060067f0)
-#define CALL_0601DBAE ((s32 (*)(s16))(void *)FUN_0601dbae)
+extern void FUN_060a9a4a(u32, u32);
+extern void FUN_060067f0(const char *, u32);
+extern s32 FUN_0601dbae(s16);
+#define CALL_060A9A4A FUN_060a9a4a
+#define CALL_060067F0 FUN_060067f0
+#define CALL_0601DBAE FUN_0601dbae
 
 typedef struct {
     char b[13];

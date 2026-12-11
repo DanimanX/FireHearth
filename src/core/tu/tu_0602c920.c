@@ -5,30 +5,29 @@
  */
 #include "sh2.h"
 
-extern void FUN_060b2f44(void);
-extern void FUN_060b2a7c(void);
-extern void gfs_name_to_id(void);
-extern void FUN_06006e04(void);
-extern void gfs_open(void);
-extern void FUN_060b4ae8(void);
-extern void FUN_06006648(void);
-extern void FUN_060b4c60(void);
-extern void gfs_close(void);
-
+extern void FUN_060b2f44(s32);
+extern u8 FUN_060b2a7c(s32);
+extern s32 gfs_name_to_id(s8 *);
+extern void FUN_06006e04(u32, s8 *);
+extern u32 gfs_open(s32);
+extern void FUN_060b4ae8(u32, s32 *, s32 *, s32 *);
+extern void * FUN_06006648(s32);
+extern void FUN_060b4c60(u32, s32, void *, s32);
+extern void gfs_close(u32);
 typedef struct {
     s32 key;
     u32 val;
 } Rec_0602c9e4;
 
-#define CALL_060B2F44       ((void (*)(s32))(void *)FUN_060b2f44)
-#define CALL_060B2A7C       ((u8 (*)(s32))(void *)FUN_060b2a7c)
-#define CALL_GFS_NAME_TO_ID ((s32 (*)(s8 *))(void *)gfs_name_to_id)
-#define CALL_06006E04       ((void (*)(u32, s8 *))(void *)FUN_06006e04)
-#define CALL_GFS_OPEN       ((u32 (*)(s32))(void *)gfs_open)
-#define CALL_060B4AE8       ((void (*)(u32, s32 *, s32 *, s32 *))(void *)FUN_060b4ae8)
-#define CALL_06006648       ((void *(*)(s32))(void *)FUN_06006648)
-#define CALL_060B4C60       ((void (*)(u32, s32, void *, s32))(void *)FUN_060b4c60)
-#define CALL_GFS_CLOSE      ((void (*)(u32))(void *)gfs_close)
+#define CALL_060B2F44       FUN_060b2f44
+#define CALL_060B2A7C       FUN_060b2a7c
+#define CALL_GFS_NAME_TO_ID gfs_name_to_id
+#define CALL_06006E04       FUN_06006e04
+#define CALL_GFS_OPEN       gfs_open
+#define CALL_060B4AE8       FUN_060b4ae8
+#define CALL_06006648       FUN_06006648
+#define CALL_060B4C60       FUN_060b4c60
+#define CALL_GFS_CLOSE      gfs_close
 
 /* ROM 0x0602C920 */
 // @func 0x0602C920 DECOMPILED

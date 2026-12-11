@@ -12,13 +12,15 @@
  */
 #include "sh2.h"
 
-extern void FUN_060b30a0(void);
-extern void FUN_060b2ea2(void);
+extern u8 FUN_060b30a0(s32, s32, s32);
+extern u8 FUN_060b2ea2(s32, s32, s32, s32);
+extern u8 FUN_060b2fb2(s32);
+extern void FUN_060b3028(s32);
 
-#define CALL_060B30A0 ((u8 (*)(s32, s32, s32))(void *)FUN_060b30a0)
-#define CALL_060B2EA2 ((u8 (*)(s32, s32, s32, s32))(void *)FUN_060b2ea2)
-#define CALL_060B2FB2 ((u8 (*)(s32))0x060B2FB2)
-#define CALL_060B3028 ((void (*)(s32))0x060B3028)
+#define CALL_060B30A0 FUN_060b30a0
+#define CALL_060B2EA2 FUN_060b2ea2
+#define CALL_060B2FB2 FUN_060b2fb2
+#define CALL_060B3028 FUN_060b3028
 
 /* ROM 0x0602C6F4 */
 // @func 0x0602C6F4 MATCHING

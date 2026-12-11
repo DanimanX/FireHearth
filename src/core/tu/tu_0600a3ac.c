@@ -13,15 +13,14 @@
  */
 #include "sh2.h"
 
-extern void FUN_06007ffc(void);
-extern void FUN_0600affc(void);
-extern void FUN_0600b006(void);
-
+extern void FUN_06007ffc(void *);
+extern void FUN_0600affc(void *, void *);
+extern void FUN_0600b006(void *, void *);
 #define G_060908FC (*(u32 *)0x060908FC)
 
-#define CALL_06007FFC ((void (*)(void *))(void *)FUN_06007ffc)
-#define CALL_0600AFFC ((void (*)(void *, void *))(void *)FUN_0600affc)
-#define CALL_0600B006 ((void (*)(void *, void *))(void *)FUN_0600b006)
+#define CALL_06007FFC FUN_06007ffc
+#define CALL_0600AFFC FUN_0600affc
+#define CALL_0600B006 FUN_0600b006
 
 typedef struct {
     u8 pad0[6];

@@ -1,9 +1,8 @@
 /* Translation unit tu_060315e0 (0x060315E0..0x060316F0, 272 bytes) */
 #include "sh2.h"
 
-extern void FUN_06056368(void);
-
-#define CALL_06056368 ((void (*)(u8 *, void *))(void *)FUN_06056368)
+extern void FUN_06056368(u8 *, void *);
+#define CALL_06056368 FUN_06056368
 
 /* ROM 0x060315E0 */
 // @func 0x060315E0 DECOMPILED

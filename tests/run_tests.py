@@ -577,6 +577,15 @@ class TestShcAsmTranslate(unittest.TestCase):
         self.assertNotIn("; pool", out)                 # SHC comments dropped
         self.assertIn(".end", out)
 
+    def test_continuation_lines_are_joined(self):
+        src = "\n".join([
+            "          .DATA.L     H'00000000,H'00394A3A",
+            "        + ,H'00000477,H'0039414B",
+        ])
+        out = self.t.translate(src)
+        self.assertIn(".long     0x00000000,0x00394A3A ,0x00000477,0x0039414B", out)
+        self.assertNotIn("\n+", out)
+
     def test_res_directive_widths(self):
         out = self.t.translate(".RES.L 2\n.RES.W 3\n.RES.B 5\n")
         self.assertIn(".space 8", out)
@@ -780,6 +789,27 @@ class TestVerifyPoolMatch(unittest.TestCase):
         self.assertFalse(
             self.V.pool_literals_match(text[2:8], 2, text, 0x06004000,
                                        0x06004000, text[2:]))
+
+    def test_relocated_pool_literal_passes_when_symbol_matches(self):
+        # mov.l @(0, pc), r0 (0xD000) + rts (0x000B) -> pool at offset 4
+        ours = bytes.fromhex("d000 000b 0000 0000")
+        orig = bytes.fromhex("d000 000b 0600 406c")
+        # Without relocation info it must fail
+        self.assertFalse(
+            self.V.pool_literals_match(ours[:4], 0, ours, 0x06004000,
+                                       0x06004000, orig))
+        # With matching relocation at offset 4 -> mkr_main (0x0600406C) it passes
+        self.assertTrue(
+            self.V.pool_literals_match(ours[:4], 0, ours, 0x06004000,
+                                       0x06004000, orig,
+                                       relocs={4: "mkr_main"},
+                                       sym_addrs={"mkr_main": 0x0600406C}))
+        # With mismatched symbol address it must fail
+        self.assertFalse(
+            self.V.pool_literals_match(ours[:4], 0, ours, 0x06004000,
+                                       0x06004000, orig,
+                                       relocs={4: "other_fn"},
+                                       sym_addrs={"other_fn": 0x06004490}))
 
 
 class TestGoldenVectors(unittest.TestCase):

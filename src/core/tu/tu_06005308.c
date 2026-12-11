@@ -15,10 +15,9 @@
  */
 #include "sh2.h"
 
-extern void FUN_06055fbc(void);
-extern void FUN_06042e00(void);
+extern void * FUN_06055fbc(void *, s32, s32);
+extern void FUN_06042e00(const char *, ...);
 extern void FUN_06042e04(void);
-
 typedef struct TaskNode TaskNode;
 typedef void (*TaskFunc)(TaskNode *);
 
@@ -48,9 +47,9 @@ typedef struct {
 #define TASK_POOL(g) ((TaskPool *)((u8 *)0x060A1368 + (s8)((g) * 20)))
 #define G_TASK_MAX   ((u8 *)0x06056A50)
 
-#define CALL_06055FBC ((void *(*)(void *, s32, s32))(void *)FUN_06055fbc)
-#define CALL_06042E00 ((void (*)(const char *, ...))(void *)FUN_06042e00)
-#define CALL_06042E04 ((void (*)(void))(void *)FUN_06042e04)
+#define CALL_06055FBC FUN_06055fbc
+#define CALL_06042E00 FUN_06042e00
+#define CALL_06042E04 FUN_06042e04
 
 TaskNode *FUN_0600539a(TaskNode *obj, TaskFunc func);
 TaskNode *FUN_06005416(TaskNode *node);

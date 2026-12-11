@@ -1,33 +1,32 @@
 /* Translation unit tu_0602e408 (0x0602E408..0x0603049C) */
 #include "sh2.h"
 
-extern void FUN_060acce8(void);
-extern void FUN_060aca88(void);
-extern void sys_push_vblank_handlers(void);
-extern void FUN_0600addc(void);
-extern void FUN_060af224(void);
-extern void FUN_060af3b2(void);
-extern void FUN_060aea80(void);
+extern void FUN_060acce8(u32, u32);
+extern void FUN_060aca88(u32, u32, u32);
+extern void sys_push_vblank_handlers(u32, u32);
+extern void FUN_0600addc(u32);
+extern void FUN_060af224(u32 *);
+extern void FUN_060af3b2(u32, u32, u32, s16, s16);
+extern void FUN_060aea80(u32);
 extern void FUN_060aeb48(void);
 extern void sys_pop_vblank_handlers(void);
 extern void FUN_0600ae10(void);
 extern void FUN_060b400e(void);
 extern void FUN_06004a20(void);
-extern void FUN_06055f78(void);
-
-#define CALL_060ACCE8(a, b) ((void (*)(u32, u32))(void *)FUN_060acce8)(a, b)
-#define CALL_060ACA88(a, b, c) ((void (*)(u32, u32, u32))(void *)FUN_060aca88)(a, b, c)
-#define CALL_06004708(a, b) ((void (*)(u32, u32))(void *)sys_push_vblank_handlers)(a, b)
-#define CALL_0600ADDC(a) ((void (*)(u32))(void *)FUN_0600addc)(a)
-#define CALL_060AF224(p) ((void (*)(u32 *))(void *)FUN_060af224)(p)
-#define CALL_060AF3B2(a, b, c, d, e) ((void (*)(u32, u32, u32, s16, s16))(void *)FUN_060af3b2)(a, b, c, d, e)
-#define CALL_060AEA80(a) ((void (*)(u32))(void *)FUN_060aea80)(a)
-#define CALL_060AEB48() ((void (*)(void))(void *)FUN_060aeb48)()
-#define CALL_060048B0() ((void (*)(void))(void *)sys_pop_vblank_handlers)()
-#define CALL_0600AE10() ((void (*)(void))(void *)FUN_0600ae10)()
-#define CALL_060B400E() ((void (*)(void))(void *)FUN_060b400e)()
-#define CALL_06004A20() ((void (*)(void))(void *)FUN_06004a20)()
-#define CALL_06055F78(dst, src, len) ((void (*)(void *, const void *, u16))(void *)FUN_06055f78)(dst, src, len)
+extern void FUN_06055f78(void *, const void *, u16);
+#define CALL_060ACCE8(a, b) FUN_060acce8(a, b)
+#define CALL_060ACA88(a, b, c) FUN_060aca88(a, b, c)
+#define CALL_06004708(a, b) sys_push_vblank_handlers(a, b)
+#define CALL_0600ADDC(a) FUN_0600addc(a)
+#define CALL_060AF224(p) FUN_060af224(p)
+#define CALL_060AF3B2(a, b, c, d, e) FUN_060af3b2(a, b, c, d, e)
+#define CALL_060AEA80(a) FUN_060aea80(a)
+#define CALL_060AEB48() FUN_060aeb48()
+#define CALL_060048B0() sys_pop_vblank_handlers()
+#define CALL_0600AE10() FUN_0600ae10()
+#define CALL_060B400E() FUN_060b400e()
+#define CALL_06004A20() FUN_06004a20()
+#define CALL_06055F78(dst, src, len) FUN_06055f78(dst, src, len)
 
 static void FUN_0602e4a2(void);
 static void FUN_0602e4b0(void);

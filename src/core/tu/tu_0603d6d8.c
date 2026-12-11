@@ -1,10 +1,9 @@
 /* Translation unit tu_0603d6d8 (0x0603D6D8..0x0603D93C, 612 bytes) */
 #include "sh2.h"
 
-extern void FUN_0603bdbc(void);
-
-#define CALL_0603BDBC     ((void (*)(s32, s32, s32))(void *)FUN_0603bdbc)
-#define CALL_0603BDBC_S16 ((void (*)(s16, s16, s16))(void *)FUN_0603bdbc)
+extern void FUN_0603bdbc();
+#define CALL_0603BDBC     FUN_0603bdbc
+#define CALL_0603BDBC_S16 FUN_0603bdbc
 
 #define G_060A4CF8 (*(s16 *)0x060A4CF8)
 #define G_060A4D0A (*(u8 *)0x060A4D0A)

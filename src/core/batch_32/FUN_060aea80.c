@@ -6,7 +6,7 @@
 #define G_060C3BCE (*(u16 *)0x060C3BCE)
 #define G_060C54F8 (*(u16 *)0x060C54F8)
 #define G_060C54FC (*(u32 *)0x060C54FC)
-#define G_060AEB26 (*(u16 *)0x060AEB26)
+#define G_060AEB26 ((u16)0x7FFFu)
 
 void FUN_060aea80(u32 arg0)
 {

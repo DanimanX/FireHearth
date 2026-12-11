@@ -2,9 +2,8 @@
 // @func 0x060BDD00 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_060b780e(void);
-extern void FUN_060b7a5a(void);
-
+extern u16 FUN_060b780e(void);
+extern s32 FUN_060b7a5a(s32, u32, u32);
 /* Pads the pad port before dispatching an action:
  *   v = FUN_060b780e();            (no argument set: that getter reads a fixed
  *                                   hardware cell)
@@ -15,12 +14,12 @@ extern void FUN_060b7a5a(void);
  * afterwards, so both are parameters. */
 s32 FUN_060bdd00(u32 a, u32 b)
 {
-    u16 v = ((u16 (*)(void))(void *)FUN_060b780e)();
+    u16 v = FUN_060b780e();
 
     if ((v & 0x40) == 0)
         return -1;
     {
-        s32 r = ((s32 (*)(s32, u32, u32))(void *)FUN_060b7a5a)(0, a, b);
+        s32 r = FUN_060b7a5a(0, a, b);
         return r;
     }
 }

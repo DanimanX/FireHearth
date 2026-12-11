@@ -19,24 +19,23 @@ extern void FUN_0603f2d4(void);
 extern void FUN_060043da(void);
 extern void FUN_060aeb48(void);
 extern void FUN_0600612c(void);
-extern void FUN_0600613c(void);
+extern s32 FUN_0600613c(void);
 extern void FUN_06006134(void);
-extern void FUN_06006144(void);
-extern void FUN_060a9a4a(void);
-
+extern s32 FUN_06006144(void);
+extern void FUN_060a9a4a(u32, u32);
 #define G_060A13D2 (*(u16 *)0x060A13D2)
 #define G_002C3220 ((u32 *)0x002C3220)
 #define G_06074888 (*(u32 *)0x06074888)
 
-#define CALL_0603F1F6 ((void (*)(void))(void *)FUN_0603f1f6)
-#define CALL_0603F2D4 ((void (*)(void))(void *)FUN_0603f2d4)
-#define CALL_060043DA ((void (*)(void))(void *)FUN_060043da)
-#define CALL_060AEB48 ((void (*)(void))(void *)FUN_060aeb48)
-#define CALL_0600612C ((void (*)(void))(void *)FUN_0600612c)
-#define CALL_0600613C ((s32 (*)(void))(void *)FUN_0600613c)
-#define CALL_06006134 ((void (*)(void))(void *)FUN_06006134)
-#define CALL_06006144 ((s32 (*)(void))(void *)FUN_06006144)
-#define CALL_060A9A4A ((void (*)(u32, u32))(void *)FUN_060a9a4a)
+#define CALL_0603F1F6 FUN_0603f1f6
+#define CALL_0603F2D4 FUN_0603f2d4
+#define CALL_060043DA FUN_060043da
+#define CALL_060AEB48 FUN_060aeb48
+#define CALL_0600612C FUN_0600612c
+#define CALL_0600613C FUN_0600613c
+#define CALL_06006134 FUN_06006134
+#define CALL_06006144 FUN_06006144
+#define CALL_060A9A4A FUN_060a9a4a
 
 void FUN_0603f092(void);
 

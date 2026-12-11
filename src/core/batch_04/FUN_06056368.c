@@ -2,9 +2,8 @@
 // @func 0x06056368 DECOMPILED
 #include "sh2.h"
 
-extern void mkr_strcpy(void);
-
-#define FN_060564AC ((void (*)(u32, u32))(void *)mkr_strcpy)
+extern void mkr_strcpy(u32, u32);
+#define FN_060564AC mkr_strcpy
 
 /* String copy wrapper; the callee is the 4-bytes-at-a-time strcpy at
  * 0x060564AC, which reads its pointers from **r0 and r1** (`mov r0,r4` /

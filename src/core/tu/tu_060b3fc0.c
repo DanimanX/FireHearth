@@ -4,13 +4,12 @@
  */
 #include "sh2.h"
 
-extern void FUN_060b8bae(void);
+extern u32 FUN_060b8bae(s32);
 extern void FUN_060b7da4(void);
-extern void FUN_060b7c68(void);
-
-#define CALL_060B8BAE ((u32 (*)(s32))(void *)FUN_060b8bae)
-#define CALL_060B7DA4 ((void (*)(void))(void *)FUN_060b7da4)
-#define CALL_060B7C68 ((void (*)(s16))(void *)FUN_060b7c68)
+extern void FUN_060b7c68(s16);
+#define CALL_060B8BAE FUN_060b8bae
+#define CALL_060B7DA4 FUN_060b7da4
+#define CALL_060B7C68 FUN_060b7c68
 
 /* ROM 0x060B3FC0 */
 // @func 0x060B3FC0 DECOMPILED

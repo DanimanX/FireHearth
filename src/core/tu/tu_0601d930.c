@@ -10,23 +10,22 @@ extern void vdp2_disable_display(void);
 extern void FUN_06005b24(void);
 extern void FUN_0600612c(void);
 extern void FUN_06006134(void);
-extern void FUN_0600613c(void);
-extern void FUN_06006144(void);
-extern void FUN_0600d17e(void);
-extern void FUN_06041670(void);
+extern u32 FUN_0600613c(void);
+extern s32 FUN_06006144(void);
+extern u16 FUN_0600d17e(s32);
+extern void FUN_06041670(s16, void *);
 extern void FUN_060416c4(void);
 extern void FUN_0602de62(void);
 extern void FUN_060164e8(void);
-extern void FUN_0601b1f8(void);
-
-#define CALL_06004AF6 ((void (*)(void))(void *)vdp2_enable_display)
-#define CALL_06004B74 ((void (*)(void))(void *)vdp2_disable_display)
-#define CALL_06005B24 ((void (*)(void))(void *)FUN_06005b24)
-#define CALL_0600612C ((void (*)(void))(void *)FUN_0600612c)
-#define CALL_06006134 ((void (*)(void))(void *)FUN_06006134)
-#define CALL_0600613C ((u32 (*)(void))(void *)FUN_0600613c)
-#define CALL_06006144 ((s32 (*)(void))(void *)FUN_06006144)
-#define CALL_0600D17E ((u16 (*)(s32))(void *)FUN_0600d17e)
+extern void FUN_0601b1f8(s32);
+#define CALL_06004AF6 vdp2_enable_display
+#define CALL_06004B74 vdp2_disable_display
+#define CALL_06005B24 FUN_06005b24
+#define CALL_0600612C FUN_0600612c
+#define CALL_06006134 FUN_06006134
+#define CALL_0600613C FUN_0600613c
+#define CALL_06006144 FUN_06006144
+#define CALL_0600D17E FUN_0600d17e
 
 u32 FUN_0601dbae(u16 idx);
 
@@ -201,8 +200,8 @@ void FUN_0601db4e(void)
 /* Unlisted retail helper at ROM 0x0601DB54 */
 void FUN_0601db54(s16 a)
 {
-    ((void (*)(s16, void *))(void *)FUN_06041670)(a, *(void **)0x0609AC5C);
-    ((void (*)(void))(void *)FUN_060416c4)();
+    FUN_06041670(a, *(void **)0x0609AC5C);
+    FUN_060416c4();
 }
 
 /* ROM 0x0601DB64 */
@@ -229,8 +228,15 @@ u32 FUN_0601dbae(u16 idx)
 /* Unlisted retail helper at ROM 0x0601DBD6 */
 void FUN_0601dbd6(s32 a0, s32 a1, s32 a2, s32 a3, s8 a4, s8 a5)
 {
-    ((void (*)(s32, s32, s32, s32, s8, s8))0x0602DE40)(a0, a1, a2, a3, a4, a5);
-    ((void (*)(void))(void *)FUN_0602de62)();
+    {
+        *(volatile u8 *)0x060A1360 = (u8)((u8)a0 | 0x80u);
+        *(volatile u8 *)0x060A1361 = (u8)a1;
+        *(volatile u8 *)0x060A1362 = (u8)a2;
+        *(volatile u8 *)0x060A1363 = (u8)a3;
+        *(volatile u8 *)0x060A1364 = (u8)a4;
+        *(volatile u8 *)0x060A1365 = (u8)a5;
+    }
+    FUN_0602de62();
 }
 
 /* ROM 0x0601DBF4 */
@@ -300,6 +306,6 @@ void FUN_0601dca0(s8 v)
 /* Unlisted retail helper at ROM 0x0601DCB2 */
 void FUN_0601dcb2(void)
 {
-    ((void (*)(void))(void *)FUN_060164e8)();
-    ((void (*)(s32))(void *)FUN_0601b1f8)(0);
+    FUN_060164e8();
+    FUN_0601b1f8(0);
 }

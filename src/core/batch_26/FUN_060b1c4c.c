@@ -2,8 +2,7 @@
 // @func 0x060B1C4C DECOMPILED
 #include "sh2.h"
 
-extern void FUN_060b1c90(void);
-
+extern s32 FUN_060b1c90(s32);
 /* Folds an angle into 0..180 degrees (the literal halves are 0x00B40000 and
  * 0x005A0000, i.e. 180 and 90 in the 20.12-ish scale used by the trig helpers
  * around FUN_060b1c90) and calls FUN_060b1c90 on the folded value:
@@ -20,7 +19,7 @@ extern void FUN_060b1c90(void);
  * `neg` is r14: it is set to 1 in the `bf/s` delay slot, so both the
  * "x >= 180" and the "x > 90" branches keep it, and only the remaining case
  * clears it. */
-#define FN_060B1C90 ((s32 (*)(s32))(void *)FUN_060b1c90)
+#define FN_060B1C90 FUN_060b1c90
 
 s32 FUN_060b1c4c(s32 x)
 {

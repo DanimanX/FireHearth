@@ -18,9 +18,8 @@
  */
 #include "sh2.h"
 
-extern void FUN_06007ac8(void);
-extern void FUN_06007f60(void);
-
+extern void FUN_06007ac8(s32, s32, u16 *);
+extern void * FUN_06007f60(void *);
 typedef struct {
     s16 f00;
     s16 f02;
@@ -46,8 +45,8 @@ typedef struct {
     s8 ff5;
 } Obj_0604ebc0;
 
-#define CALL_06007AC8 ((void (*)(s32, s32, u16 *))(void *)FUN_06007ac8)
-#define CALL_06007F60 ((Obj_0604ebc0 *(*)(Obj_0604ebc0 *))(void *)FUN_06007f60)
+#define CALL_06007AC8 FUN_06007ac8
+#define CALL_06007F60 FUN_06007f60
 
 /* ROM 0x0604EBC0 */
 // @func 0x0604EBC0 DECOMPILED

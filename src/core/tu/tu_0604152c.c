@@ -17,14 +17,13 @@
  */
 #include "sh2.h"
 
-extern void FUN_06006b20(void);
-extern void FUN_0601dbae(void);
-extern void gfs_name_to_id(void);
-extern void FUN_06006830(void);
-extern void FUN_06006da8(void);
-extern void FUN_06006952(void);
-extern void FUN_06041670(void);
-
+extern void FUN_06006b20(void *);
+extern s32 FUN_0601dbae(s16);
+extern s32 gfs_name_to_id(void *);
+extern s32 FUN_06006830(void *);
+extern s32 FUN_06006da8(s32, s32, s32, s32);
+extern void FUN_06006952(s32, void *, s32);
+extern void FUN_06041670(s32, void *);
 typedef struct {
     s16 f00;
     s16 f02;
@@ -50,14 +49,14 @@ typedef struct {
 #define G_0607A884 ((Buf_0604152c *)0x0607A884)
 #define G_0607A88E ((s16 *)0x0607A88E)
 
-#define CALL_06006B20 ((void (*)(void *))(void *)FUN_06006b20)
-#define CALL_0601DBAE ((s32 (*)(s16))(void *)FUN_0601dbae)
-#define CALL_060B4814 ((s32 (*)(Buf_0604152c *))(void *)gfs_name_to_id)
-#define CALL_06006830 ((s32 (*)(Buf_0604152c *))(void *)FUN_06006830)
-#define CALL_06006DA8 ((s32 (*)(s32, s32, s32, s32))(void *)FUN_06006da8)
-#define CALL_06006952 ((void (*)(s32, void *, s32))(void *)FUN_06006952)
+#define CALL_06006B20 FUN_06006b20
+#define CALL_0601DBAE FUN_0601dbae
+#define CALL_060B4814 gfs_name_to_id
+#define CALL_06006830 FUN_06006830
+#define CALL_06006DA8 FUN_06006da8
+#define CALL_06006952 FUN_06006952
 extern void FUN_06006938(s32);
-#define CALL_06041670 ((void (*)(s32, void *))(void *)FUN_06041670)
+#define CALL_06041670 FUN_06041670
 
 void FUN_0604154e(void);
 void FUN_06041572(Slot_0604152c *p);

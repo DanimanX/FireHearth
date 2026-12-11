@@ -1,13 +1,12 @@
 /* Translation unit tu_0602559e (0x0602559E..0x06025634, 150 bytes) */
 #include "sh2.h"
 
-extern void FUN_0602345a(void);
-extern void FUN_0600affc(void);
-extern void FUN_0600b006(void);
-
-#define CALL_0602345A ((void (*)(void *))(void *)FUN_0602345a)
-#define CALL_0600AFFC ((void (*)(void *, void *))(void *)FUN_0600affc)
-#define CALL_0600B006 ((void (*)(void *, void *))(void *)FUN_0600b006)
+extern void FUN_0602345a(void *);
+extern void FUN_0600affc(void *, void *);
+extern void FUN_0600b006(void *, void *);
+#define CALL_0602345A FUN_0602345a
+#define CALL_0600AFFC FUN_0600affc
+#define CALL_0600B006 FUN_0600b006
 
 typedef struct {
     u8 pad[0x6C];

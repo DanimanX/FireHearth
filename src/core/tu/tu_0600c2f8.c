@@ -17,11 +17,10 @@
  */
 #include "sh2.h"
 
-extern void FUN_0600afe0(void);
-extern void FUN_060b1b94(void);
-extern void FUN_0600b3e0(void);
-extern void FUN_0600c560(void);
-
+extern s32 FUN_0600afe0(s32, s16);
+extern s32 FUN_060b1b94(s32, s32);
+extern void FUN_0600b3e0(void *);
+extern void FUN_0600c560(void *);
 typedef struct {
     s32 x;
     s32 y;
@@ -59,10 +58,10 @@ typedef struct {
 #define G_060A481C (*(Obj_0600c2f8 **)0x060A481C)
 #define TAB_06056AF0 ((s32 *)0x06056AF0)
 
-#define CALL_0600AFE0 ((s32 (*)(s32, s16))(void *)FUN_0600afe0)
-#define CALL_060B1B94 ((s32 (*)(s32, s32))(void *)FUN_060b1b94)
-#define CALL_0600B3E0 ((void (*)(void *))(void *)FUN_0600b3e0)
-#define CALL_0600C560 ((void (*)(Obj_0600c2f8 *))(void *)FUN_0600c560)
+#define CALL_0600AFE0 FUN_0600afe0
+#define CALL_060B1B94 FUN_060b1b94
+#define CALL_0600B3E0 FUN_0600b3e0
+#define CALL_0600C560 FUN_0600c560
 
 s16 FUN_0600c338(Obj_0600c2f8 *a0, Obj_0600c2f8 *a1);
 s16 FUN_0600c34e(s32 x1, s32 y1, s32 x2, s32 y2);

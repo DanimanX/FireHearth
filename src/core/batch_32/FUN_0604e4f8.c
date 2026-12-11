@@ -2,11 +2,11 @@
 // @func 0x0604E4F8 DECOMPILED
 #include "sh2.h"
 
-#define G_0604E5BA (*(u16 *)0x0604E5BA)
-#define G_0604E5BC (*(u16 *)0x0604E5BC)
-#define G_0604E5BE (*(u16 *)0x0604E5BE)
-#define G_0604E5C0 (*(u16 *)0x0604E5C0)
-#define G_0604E5C2 (*(u16 *)0x0604E5C2)
+#define G_0604E5BA ((u16)0x00BCu)
+#define G_0604E5BC ((u16)0x0100u)
+#define G_0604E5BE ((u16)0x03F9u)
+#define G_0604E5C0 ((u16)0x0460u)
+#define G_0604E5C2 ((u16)0x0095u)
 
 extern u32 FUN_06007d3e(u16 arg);
 extern u32 FUN_0600b424(u32 arg1, u32 arg2);

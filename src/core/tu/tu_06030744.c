@@ -19,10 +19,9 @@
  */
 #include "sh2.h"
 
-extern void FUN_06007ac8(void);
-extern void FUN_060afdce(void);
-extern void mkr_rand_next(void);
-
+extern void FUN_06007ac8(s16, s16, const void *);
+extern void FUN_060afdce(s16, void *);
+extern s32 mkr_rand_next(void);
 typedef struct {
     s16 x;
     s16 y;
@@ -37,9 +36,9 @@ typedef struct {
     s16 fA;
 } Status_06030744;
 
-#define CALL_06007AC8 ((void (*)(s16, s16, const void *))(void *)FUN_06007ac8)
-#define CALL_060AFDCE ((void (*)(s16, XyInt *))(void *)FUN_060afdce)
-#define CALL_060B21E6 ((s32 (*)(void))(void *)mkr_rand_next)
+#define CALL_06007AC8 FUN_06007ac8
+#define CALL_060AFDCE FUN_060afdce
+#define CALL_060B21E6 mkr_rand_next
 
 extern void FUN_06030abc(void);
 extern void FUN_06030b98(s16 val);

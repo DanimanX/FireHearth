@@ -13,8 +13,7 @@
  */
 #include "sh2.h"
 
-extern void FUN_06007f6c(void);
-
+extern void FUN_06007f6c(u32, u32);
 typedef struct Node_06007e92 {
     u32 unk00;
     struct Node_06007e92 *next;
@@ -29,7 +28,7 @@ typedef struct Node_06007e92 {
 } Node_06007e92;
 
 #define G_060A1368 ((u8 *)0x060A1368)
-#define CALL_06007F6C ((void (*)(u32, u32))(void *)FUN_06007f6c)
+#define CALL_06007F6C FUN_06007f6c
 
 Node_06007e92 *FUN_06007f10(Node_06007e92 *head, u16 id, u16 sub);
 

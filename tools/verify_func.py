@@ -278,14 +278,61 @@ def index_sources(paths: list[str]) -> dict[int, tuple[str, str]]:
     return out
 
 
+def text_relocations(obj: str) -> dict[int, str]:
+    """Return {offset_in_text: c_symbol_name} for R_SH_DIR32 relocations in .text."""
+    proc = subprocess.run([tool("sh-elf-objdump"), "-r", obj],
+                          capture_output=True, text=True, env=env())
+    relocs: dict[int, str] = {}
+    in_text = False
+    rel_re = re.compile(r"^([0-9a-fA-F]+)\s+R_SH_DIR32\s+(\S+)$")
+    for line in proc.stdout.splitlines():
+        if line.startswith("RELOCATION RECORDS FOR ["):
+            in_text = line.startswith("RELOCATION RECORDS FOR [.text]:")
+            continue
+        if not in_text:
+            continue
+        m = rel_re.match(line.strip())
+        if not m:
+            continue
+        off = int(m.group(1), 16)
+        sym = m.group(2)
+        if "+" in sym or "-" in sym:
+            continue
+        if sym.startswith("_"):
+            sym = sym[1:]
+        relocs[off] = sym
+    return relocs
+
+
+def _reloc_matches_word(p_ours: int, ours_word: bytes, orig_word: bytes,
+                        relocs: dict[int, str] | None,
+                        sym_addrs: dict[str, int] | None) -> bool:
+    """Return True if an unrelocated 0x00000000 slot has a DIR32 relocation
+    whose symbol resolves to the retail 32-bit address in ``orig_word``."""
+    if not relocs or not sym_addrs or ours_word != b"\x00\x00\x00\x00":
+        return False
+    sym = relocs.get(p_ours)
+    if not sym:
+        return False
+    expected = int.from_bytes(orig_word, "big")
+    if sym_addrs.get(sym) == expected:
+        return True
+    m = re.match(r"^FUN_(060[0-9a-fA-F]{5})$", sym)
+    return bool(m and int(m.group(1), 16) == expected)
+
+
 def pool_literals_match(code: bytes, off: int, text: bytes,
-                        addr: int, base: int, binary: bytes) -> bool:
+                        addr: int, base: int, binary: bytes,
+                        relocs: dict[int, str] | None = None,
+                        sym_addrs: dict[str, int] | None = None) -> bool:
     """Verify that every PC-relative literal load in ``code`` resolves to the
     exact same bytes in ``text`` as it does in ``binary``.
 
     Without this check, a function whose instructions are byte-identical to
     retail could still point at a different constant in the shared literal
-    pool (or an unrelocated 0x00000000 slot).
+    pool (or an unrelocated 0x00000000 slot). When ``relocs`` and ``sym_addrs``
+    are provided, an unrelocated 0x00000000 pool slot with an R_SH_DIR32
+    relocation to the exact retail symbol address also counts as matching.
     """
     orig_off = addr - base
     for i in range(0, len(code) - 1, 2):
@@ -303,8 +350,12 @@ def pool_literals_match(code: bytes, off: int, text: bytes,
                 return False
             p_ours = ((off + i) & ~3) + 4 + disp * 4
             p_orig = (((addr + i) & ~3) - base) + 4 + disp * 4
-            if (p_ours + 4 > len(text) or p_orig + 4 > len(binary)
-                    or text[p_ours:p_ours + 4] != binary[p_orig:p_orig + 4]):
+            if p_ours + 4 > len(text) or p_orig + 4 > len(binary):
+                return False
+            w_ours = text[p_ours:p_ours + 4]
+            w_orig = binary[p_orig:p_orig + 4]
+            if w_ours != w_orig and not _reloc_matches_word(
+                    p_ours, w_ours, w_orig, relocs, sym_addrs):
                 return False
     return True
 
@@ -312,7 +363,8 @@ def pool_literals_match(code: bytes, off: int, text: bytes,
 def verify_one(src: str, addr: int, name: str, size: int, binary: bytes,
                base: int, outdir: str, state: str = "DECOMPILED",
                frontend: str = "gcc",
-               compile_cache: dict | None = None) -> dict:
+               compile_cache: dict | None = None,
+               sym_addrs: dict[str, int] | None = None) -> dict:
     cache_key = (os.path.abspath(src), frontend)
     if compile_cache is not None and cache_key in compile_cache:
         ok, obj, err = compile_cache[cache_key]
@@ -341,6 +393,7 @@ def verify_one(src: str, addr: int, name: str, size: int, binary: bytes,
                 "src": src}
     off, csize = syms[key]
     text = section_bytes(obj)
+    relocs = text_relocations(obj) if sym_addrs else None
     unsized = (csize == 0)
     if unsized:
         # SHC (as route) and cygnus-2.7-96q3 emit no .size directive, so the
@@ -372,17 +425,27 @@ def verify_one(src: str, addr: int, name: str, size: int, binary: bytes,
         pool_matches = (tail_ours == tail_orig)
         if not pool_matches and len(tail_ours) == len(tail_orig) and (len(tail_ours) & 1) == 0:
             # Allow 2-byte alignment pad differences (gas 0x0000/0x0009 vs
-            # retail 0xFFFF) at 2-mod-4 boundaries inside/before the pool,
-            # while requiring every other halfword to match verbatim.
+            # retail 0xFFFF) at 2-mod-4 boundaries inside/before the pool, and
+            # 4-byte R_SH_DIR32 relocations matching retail symbol addresses.
             ok_pad = True
-            for j in range(0, len(tail_ours), 2):
+            j = 0
+            while j < len(tail_ours):
+                abs_off = off + len(orig) + j
+                if ((abs_off & 3) == 0 and j + 4 <= len(tail_ours)
+                        and _reloc_matches_word(
+                            abs_off, tail_ours[j:j + 4], tail_orig[j:j + 4],
+                            relocs, sym_addrs)):
+                    j += 4
+                    continue
                 a2 = tail_ours[j:j + 2]
                 b2 = tail_orig[j:j + 2]
                 if a2 == b2:
+                    j += 2
                     continue
-                if (((off + len(orig) + j) & 3) == 2
+                if ((abs_off & 3) == 2
                         and a2 in (b"\x00\x00", b"\x00\x09")
                         and b2 in (b"\x00\x00", b"\x00\x09", b"\xff\xff")):
+                    j += 2
                     continue
                 ok_pad = False
                 break
@@ -396,7 +459,8 @@ def verify_one(src: str, addr: int, name: str, size: int, binary: bytes,
         res["cc1_degraded"] = True
 
     if (ours == orig
-            and pool_literals_match(ours, off, text, addr, base, binary)):
+            and pool_literals_match(ours, off, text, addr, base, binary,
+                                    relocs=relocs, sym_addrs=sym_addrs)):
         res.update(verdict="MATCHING", identical=len(orig),
                    similarity=1.0, instructions=0)
         if src in _CC1_DEGRADED:
@@ -531,6 +595,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     symbols = load_symbols(args.symbols)
+    sym_addrs = {name: addr for addr, (name, _) in symbols.items()}
     index = index_sources(paths)
     if not index:
         print("no @func annotations found in the given paths", file=sys.stderr)
@@ -548,7 +613,8 @@ def main(argv: list[str] | None = None) -> int:
             name, size = symbols[addr]
             results.append(verify_one(src, addr, name, size, binary, base,
                                       outdir, state, args.frontend,
-                                      compile_cache=compile_cache))
+                                      compile_cache=compile_cache,
+                                      sym_addrs=sym_addrs))
 
     counts = {}
     for r in results:

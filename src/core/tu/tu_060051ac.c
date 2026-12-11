@@ -14,12 +14,11 @@
  */
 #include "sh2.h"
 
-extern void mkr_malloc(void);
-extern void mkr_free(void);
-extern void FUN_06042e00(void);
+extern void * mkr_malloc(s32, s32);
+extern void mkr_free(void *);
+extern void FUN_06042e00(const char *, ...);
 extern void FUN_06042e04(void);
-extern void FUN_06055fbc(void);
-
+extern void * FUN_06055fbc(void *, s32, s32);
 typedef struct TaskNode TaskNode;
 typedef void (*TaskFunc)(TaskNode *);
 
@@ -47,11 +46,11 @@ typedef struct {
 #define TASK_POOL(g) ((TaskPool *)((u8 *)0x060A1368 + (s8)((g) * 20)))
 #define G_TASK_MAX   ((u8 *)0x06056A50)
 
-#define CALL_06006664 ((TaskNode *(*)(s32, s32))(void *)mkr_malloc)
-#define CALL_06006706 ((void (*)(void *))(void *)mkr_free)
-#define CALL_06042E00 ((void (*)(const char *, ...))(void *)FUN_06042e00)
-#define CALL_06042E04 ((void (*)(void))(void *)FUN_06042e04)
-#define CALL_06055FBC ((void *(*)(void *, s32, s32))(void *)FUN_06055fbc)
+#define CALL_06006664 mkr_malloc
+#define CALL_06006706 mkr_free
+#define CALL_06042E00 FUN_06042e00
+#define CALL_06042E04 FUN_06042e04
+#define CALL_06055FBC FUN_06055fbc
 
 void FUN_060051cc(s32 group);
 static void FUN_06005222(s32 group);

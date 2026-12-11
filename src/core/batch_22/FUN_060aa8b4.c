@@ -2,9 +2,8 @@
 // @func 0x060AA8B4 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_060aa910(void);
-extern void FUN_060aa92e(void);
-
+extern void FUN_060aa910(u8);
+extern void FUN_060aa92e(u32);
 /* Drains a work counter: while the count at 0x060C0D04 is positive and the
  * position at 0x060C0CA4 is below the limit word at 0x060C0C9A, it calls
  * FUN_060aa910(240) and FUN_060aa92e(15), decrements the counter and advances
@@ -21,8 +20,8 @@ extern void FUN_060aa92e(void);
  *   epilogue; pool 0x060AA90C = 0x060C0C9A is read with `mov.w @r2,r2` +
  *   `extu.w`, compared against 0x060C0CA4 with `cmp/ge` and `bf 0x60AA8C6`
  *   jumps back to the body. */
-#define FN_060AA910 ((void (*)(u8))(void *)FUN_060aa910)
-#define FN_060AA92E ((void (*)(u32))(void *)FUN_060aa92e)
+#define FN_060AA910 FUN_060aa910
+#define FN_060AA92E FUN_060aa92e
 
 #define G_060C0C9A (*(volatile u16 *)0x060C0C9A)
 #define G_060C0CA4 (*(volatile u32 *)0x060C0CA4)

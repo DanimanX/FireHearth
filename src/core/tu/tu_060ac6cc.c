@@ -6,7 +6,6 @@
 #include "sh2.h"
 
 extern void FUN_060ac8cc(void);
-
 #define G_060C34DC (*(u32 *)0x060C34DC)
 #define G_060C34E0 (*(u32 *)0x060C34E0)
 #define G_060C34E4 ((u16 *)0x060C34E4)
@@ -26,7 +25,7 @@ extern void FUN_060ac8cc(void);
 
 #define G_060C262C ((u16 *)0x060C262C)
 
-#define CALL_060AC8CC ((void (*)(void))(void *)FUN_060ac8cc)
+#define CALL_060AC8CC FUN_060ac8cc
 
 void FUN_060ac84c(volatile u16 *dst, const volatile u16 *src, u32 n);
 

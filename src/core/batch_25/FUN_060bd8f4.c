@@ -7,8 +7,8 @@ extern void FUN_060b7814(u32 a);
 
 /* Poll limit (mov.w pool word 0x5F34 at 0x060BD93A) and the waited-for bit
  * (word 0x0400 at 0x060BD93C). */
-#define G_060BD93A (*(u16 *)0x060BD93A)
-#define G_060BD93C (*(u16 *)0x060BD93C)
+#define G_060BD93A ((u16)0x5F34u)
+#define G_060BD93C ((u16)0x0400u)
 
 /* Waits for the status read through FUN_060b780e() to report bit 0x0400.
  * The read is zero-extended (`extu.w`) before the `and`; up to 0x5F34

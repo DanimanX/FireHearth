@@ -92,13 +92,13 @@ Out_06007d3e *FUN_06007d3e(u16 handle)
     object = ((Obj_06007d3e *(*)(u32))(void *)FUN_060091a2)(handle);
     if (object == 0) {
         ((void (*)(u32))(void *)FUN_06042e00)(0x060A7564);
-        ((void (*)(void))(void *)FUN_06042e04)();
+        FUN_06042e04();
     }
 
     record = (Rec_06007d3e *)object->f1c;
     if (record == 0) {
         ((void (*)(u32))(void *)FUN_06042e00)(0x060A7584);
-        ((void (*)(void))(void *)FUN_06042e04)();
+        FUN_06042e04();
     }
 
     handle_out = (Out_06007d3e *)FUN_06007ccc(record->f04, (s32)record->f14);

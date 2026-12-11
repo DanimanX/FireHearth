@@ -1,8 +1,8 @@
 /* Translation unit tu_06019624 (0x06019624..0x06019ADC, 1208 bytes) */
 #include "sh2.h"
 
-extern void FUN_06007ba2(void);
-extern void FUN_0602ba1e(void);
+extern u32 * FUN_06007ba2(u32);
+extern u32 FUN_0602ba1e(u32, u32, u32);
 extern void FUN_0600b07c(void);
 
 #define G_0609AAA4 (*(u32 *)0x0609AAA4)
@@ -10,8 +10,8 @@ extern void FUN_0600b07c(void);
 #define G_060A1458 (*(u32 *)0x060A1458)
 #define G_060A4840 (*(u32 *)0x060A4840)
 
-#define CALL_06007BA2 ((u32 *(*)(u32))(void *)FUN_06007ba2)
-#define CALL_0602BA1E ((u32 (*)(u32, u32, u32))(void *)FUN_0602ba1e)
+#define CALL_06007BA2 FUN_06007ba2
+#define CALL_0602BA1E FUN_0602ba1e
 #define CALL_0600B07C ((u32 (*)(u32, u32, u32, u32, u32))(void *)FUN_0600b07c)
 
 /* @func 0x06019624 DECOMPILED */

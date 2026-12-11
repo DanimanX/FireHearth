@@ -1,13 +1,12 @@
 /* Translation unit tu_06050020 (0x06050020..0x060507AC, 1932 bytes) */
 #include "sh2.h"
 
-extern void mkr_rand_next(void);
-extern void FUN_0600ce9a(void);
-extern void FUN_0600b006(void);
-
-#define CALL_mkr_rand_next ((u32 (*)(void))(void *)mkr_rand_next)
-#define CALL_0600ce9a ((s32 (*)(void *, u32))(void *)FUN_0600ce9a)
-#define CALL_0600b006 ((void (*)(void *, const void *))(void *)FUN_0600b006)
+extern u32 mkr_rand_next(void);
+extern s32 FUN_0600ce9a(void *, u32);
+extern void FUN_0600b006(void *, const void *);
+#define CALL_mkr_rand_next mkr_rand_next
+#define CALL_0600ce9a FUN_0600ce9a
+#define CALL_0600b006 FUN_0600b006
 
 typedef struct {
     u8 pad0[12];

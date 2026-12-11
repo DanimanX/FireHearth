@@ -74,3 +74,33 @@ s32 FUN_060b2ea2(u8 a0, u8 a1, u8 a2, u8 a3)
     set_imask(imask);
     return 0;
 }
+
+/* Unlisted SND_PauseSeq (0x060B2FB2) */
+s32 FUN_060b2fb2(u8 seq_no)
+{
+    int imask = get_imask();
+    set_imask(15);
+    if (FUN_060b391e() == 0) {
+        set_imask(imask);
+        return 1;
+    }
+    *(volatile u8 *)(G_SND_CMD_PTR + 2) = seq_no;
+    *(volatile u16 *)G_SND_CMD_PTR = 0x0300;
+    set_imask(imask);
+    return 0;
+}
+
+/* Unlisted SND_ContSeq (0x060B3028) */
+s32 FUN_060b3028(u8 seq_no)
+{
+    int imask = get_imask();
+    set_imask(15);
+    if (FUN_060b391e() == 0) {
+        set_imask(imask);
+        return 1;
+    }
+    *(volatile u8 *)(G_SND_CMD_PTR + 2) = seq_no;
+    *(volatile u16 *)G_SND_CMD_PTR = 0x0400;
+    set_imask(imask);
+    return 0;
+}

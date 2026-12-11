@@ -475,6 +475,226 @@ static u32 read_be24(const u8 *p)
     return (hi | lo) & 0x00FFFFFFU;
 }
 
+static u16 cpk_yuv_to_rgb555(s32 y, s32 u, s32 v)
+{
+    const u16 *clamp5 = (const u16 *)0x060C4844; /* t1 + 32 from FUN_060be504 */
+    s32 r = (y + (v << 1)) >> 3;
+    s32 g = (y - ((u + (v << 1)) >> 1)) >> 3;
+    s32 b = (y + (u << 1)) >> 3;
+
+    if (r < -32) r = -32;
+    else if (r > 63) r = 63;
+    if (g < -32) g = -32;
+    else if (g > 63) g = 63;
+    if (b < -32) b = -32;
+    else if (b > 63) b = 63;
+
+    return (u16)(0x8000u | (clamp5[b] << 10) | (clamp5[g] << 5) | clamp5[r]);
+}
+
+/* Unlisted 16-bpp Cinepak codebook decoder (retail 0x060BE7EC) */
+static void cpk_dec_cb_16bpp_060be7ec(u8 *chunk, u8 *cb)
+{
+    u8 cid = chunk[0];
+    u32 len = read_be24(chunk);
+    u8 *src = chunk + 4;
+    u8 *end = chunk + len;
+    u16 *dst = (u16 *)cb;
+    u32 mask = 0;
+    s32 bits = 0;
+    s32 selective = (cid == 0x21 || cid == 0x23);
+
+    while (src < end) {
+        if (selective) {
+            if (bits == 0) {
+                if (src + 4 > end) {
+                    break;
+                }
+                mask = ((u32)src[0] << 24) | ((u32)src[1] << 16)
+                     | ((u32)src[2] << 8) | (u32)src[3];
+                src += 4;
+                bits = 32;
+            }
+            bits--;
+            if ((s32)mask >= 0) {
+                mask <<= 1;
+                dst += 4;
+                continue;
+            }
+            mask <<= 1;
+        }
+        if (src + 6 > end) {
+            break;
+        }
+        {
+            s32 u = (s8)src[4];
+            s32 v = (s8)src[5];
+            dst[0] = cpk_yuv_to_rgb555((s32)src[0], u, v);
+            dst[1] = cpk_yuv_to_rgb555((s32)src[1], u, v);
+            dst[2] = cpk_yuv_to_rgb555((s32)src[2], u, v);
+            dst[3] = cpk_yuv_to_rgb555((s32)src[3], u, v);
+        }
+        src += 6;
+        dst += 4;
+    }
+}
+
+/* Unlisted 16-bpp Cinepak codebook chroma-key post-pass (retail 0x060BEC14) */
+static void cpk_post_cb_16bpp_060bec14(u32 packed_values, u32 threshold, u8 *cb)
+{
+    u16 *p = (u16 *)cb;
+    s32 kr = (s32)((packed_values >> 16) & 0xFFu) >> 3;
+    s32 kg = (s32)((packed_values >> 8) & 0xFFu) >> 3;
+    s32 kb = (s32)(packed_values & 0xFFu) >> 3;
+    s32 thr = (s32)(threshold >> 3);
+    u32 i;
+
+    for (i = 0; i < 1024; i++) {
+        u16 c = p[i];
+        s32 dr = kr - (s32)(c & 0x1Fu);
+        s32 dg = kg - (s32)((c >> 5) & 0x1Fu);
+        s32 db = kb - (s32)((c >> 10) & 0x1Fu);
+        if (dr < 0) dr = -dr;
+        if (dg < 0) dg = -dg;
+        if (db < 0) db = -db;
+        if (dr + dg + db <= thr) {
+            p[i] = (u16)(c & 0x7FFFu);
+        }
+    }
+}
+
+/* Unlisted 16-bpp Cinepak keyframe V4/V1 block decoder (retail 0x060567D8) */
+static void cpk_dec_v4_16bpp_060567d8(u8 *dst, u32 stride, s32 w, s32 h,
+                                      u8 *src, u32 cb0_u, u32 cb1_u, s32 has_flags)
+{
+    const u16 *const *cb_v4 = (const u16 *const *)cb0_u;
+    const u16 *const *cb_v1 = (const u16 *const *)cb1_u;
+    u8 *row0 = dst;
+    u8 *row1 = row0 + stride;
+    u8 *row2 = row1 + stride;
+    u8 *row3 = row2 + stride;
+    s32 row_skip = (s32)(stride * 4u) - (w << 1);
+    s32 cols = w >> 2;
+    s32 rows = h >> 2;
+    u32 flags = 0;
+    s32 bits = 0;
+    s32 x;
+    s32 y;
+
+    for (y = rows; y > 0; y--) {
+        for (x = cols; x > 0; x--) {
+            s32 is_v4 = 0;
+            if (has_flags != 0) {
+                if (bits == 0) {
+                    flags = ((u32)src[0] << 24) | ((u32)src[1] << 16)
+                          | ((u32)src[2] << 8) | (u32)src[3];
+                    src += 4;
+                    bits = 32;
+                }
+                is_v4 = ((s32)flags < 0);
+                flags <<= 1;
+                bits--;
+            }
+            if (is_v4) {
+                const u16 *p = cb_v4[*src++];
+                ((u16 *)row0)[0] = p[0]; ((u16 *)row0)[1] = p[1];
+                ((u16 *)row1)[0] = p[2]; ((u16 *)row1)[1] = p[3];
+                p = cb_v4[*src++];
+                ((u16 *)row0)[2] = p[0]; ((u16 *)row0)[3] = p[1];
+                ((u16 *)row1)[2] = p[2]; ((u16 *)row1)[3] = p[3];
+                p = cb_v4[*src++];
+                ((u16 *)row2)[0] = p[0]; ((u16 *)row2)[1] = p[1];
+                ((u16 *)row3)[0] = p[2]; ((u16 *)row3)[1] = p[3];
+                p = cb_v4[*src++];
+                ((u16 *)row2)[2] = p[0]; ((u16 *)row2)[3] = p[1];
+                ((u16 *)row3)[2] = p[2]; ((u16 *)row3)[3] = p[3];
+            } else {
+                const u16 *p = cb_v1[*src++];
+                u16 c0 = p[0], c1 = p[1], c2 = p[2], c3 = p[3];
+                ((u16 *)row0)[0] = c0; ((u16 *)row0)[1] = c0;
+                ((u16 *)row1)[0] = c0; ((u16 *)row1)[1] = c0;
+                ((u16 *)row0)[2] = c1; ((u16 *)row0)[3] = c1;
+                ((u16 *)row1)[2] = c1; ((u16 *)row1)[3] = c1;
+                ((u16 *)row2)[0] = c2; ((u16 *)row2)[1] = c2;
+                ((u16 *)row3)[0] = c2; ((u16 *)row3)[1] = c2;
+                ((u16 *)row2)[2] = c3; ((u16 *)row2)[3] = c3;
+                ((u16 *)row3)[2] = c3; ((u16 *)row3)[3] = c3;
+            }
+            row0 += 8; row1 += 8; row2 += 8; row3 += 8;
+        }
+        row0 += row_skip; row1 += row_skip; row2 += row_skip; row3 += row_skip;
+    }
+}
+
+/* Unlisted 16-bpp Cinepak interframe V4/V1 block decoder (retail 0x060568F8) */
+static void cpk_dec_v1_16bpp_060568f8(u8 *dst, u32 stride, s32 w, s32 h,
+                                      u8 *src, u32 cb0_u, u32 cb1_u)
+{
+    const u16 *const *cb_v4 = (const u16 *const *)cb0_u;
+    const u16 *const *cb_v1 = (const u16 *const *)cb1_u;
+    u8 *row0 = dst;
+    u8 *row1 = row0 + stride;
+    u8 *row2 = row1 + stride;
+    u8 *row3 = row2 + stride;
+    s32 row_skip = (s32)(stride * 4u) - (w << 1);
+    s32 cols = w >> 2;
+    s32 rows = h >> 2;
+    u32 flags = 0;
+    s32 bits = 0;
+    s32 x;
+    s32 y;
+
+    for (y = rows; y > 0; y--) {
+        for (x = cols; x > 0; x--) {
+            if (bits == 0) {
+                flags = ((u32)src[0] << 24) | ((u32)src[1] << 16)
+                      | ((u32)src[2] << 8) | (u32)src[3];
+                src += 4;
+                bits = 32;
+            }
+            if ((s32)flags < 0) {
+                flags <<= 1;
+                bits--;
+                if (bits == 0) {
+                    flags = ((u32)src[0] << 24) | ((u32)src[1] << 16)
+                          | ((u32)src[2] << 8) | (u32)src[3];
+                    src += 4;
+                    bits = 32;
+                }
+                if ((s32)flags < 0) {
+                    const u16 *p = cb_v4[*src++];
+                    ((u16 *)row0)[0] = p[0]; ((u16 *)row0)[1] = p[1];
+                    ((u16 *)row1)[0] = p[2]; ((u16 *)row1)[1] = p[3];
+                    p = cb_v4[*src++];
+                    ((u16 *)row0)[2] = p[0]; ((u16 *)row0)[3] = p[1];
+                    ((u16 *)row1)[2] = p[2]; ((u16 *)row1)[3] = p[3];
+                    p = cb_v4[*src++];
+                    ((u16 *)row2)[0] = p[0]; ((u16 *)row2)[1] = p[1];
+                    ((u16 *)row3)[0] = p[2]; ((u16 *)row3)[1] = p[3];
+                    p = cb_v4[*src++];
+                    ((u16 *)row2)[2] = p[0]; ((u16 *)row2)[3] = p[1];
+                    ((u16 *)row3)[2] = p[2]; ((u16 *)row3)[3] = p[3];
+                } else {
+                    const u16 *p = cb_v1[*src++];
+                    u16 c0 = p[0], c1 = p[1], c2 = p[2], c3 = p[3];
+                    ((u16 *)row0)[0] = c0; ((u16 *)row0)[1] = c0;
+                    ((u16 *)row1)[0] = c0; ((u16 *)row1)[1] = c0;
+                    ((u16 *)row0)[2] = c1; ((u16 *)row0)[3] = c1;
+                    ((u16 *)row1)[2] = c1; ((u16 *)row1)[3] = c1;
+                    ((u16 *)row2)[0] = c2; ((u16 *)row2)[1] = c2;
+                    ((u16 *)row3)[0] = c2; ((u16 *)row3)[1] = c2;
+                    ((u16 *)row2)[2] = c3; ((u16 *)row2)[3] = c3;
+                    ((u16 *)row3)[2] = c3; ((u16 *)row3)[3] = c3;
+                }
+            }
+            row0 += 8; row1 += 8; row2 += 8; row3 += 8;
+            flags <<= 1;
+            bits--;
+        }
+        row0 += row_skip; row1 += row_skip; row2 += row_skip; row3 += row_skip;
+    }
+}
+
 /* @func 0x060BF0A8 DECOMPILED */
 s32 FUN_060bf0a8(u8 *src, u8 *dst, u32 stride, u8 *work_cb,
                  u32 unused_arg4, u32 bpp, u32 *cb_ptrs,
@@ -526,10 +746,10 @@ s32 FUN_060bf0a8(u8 *src, u8 *dst, u32 stride, u8 *work_cb,
     } else {
         cb_half_sz = 0x0800U;
         cb_full_sz = 0x1000U;
-        fn_cb_dec  = (cb_dec_fn)0x060BE7EC;
-        fn_cb_post = (cb_post_fn)0x060BEC14;
-        fn_v4      = (v4_dec_fn)0x060567D8;
-        fn_v1      = (v1_dec_fn)0x060568F8;
+        fn_cb_dec  = cpk_dec_cb_16bpp_060be7ec;
+        fn_cb_post = cpk_post_cb_16bpp_060bec14;
+        fn_v4      = cpk_dec_v4_16bpp_060567d8;
+        fn_v1      = cpk_dec_v1_16bpp_060568f8;
     }
 
     frame_end = src + read_be24(src);

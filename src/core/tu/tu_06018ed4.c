@@ -16,13 +16,12 @@
  */
 #include "sh2.h"
 
-extern void FUN_06018e5a(void);
-extern void FUN_0601d1e4(void);
+extern s32 FUN_06018e5a(s32);
+extern s8 FUN_0601d1e4(s32, s32);
 extern void FUN_060190e0(void);
-extern void FUN_06007eb6(void);
-extern void FUN_06007e92(void);
-extern void FUN_06007ffc(void);
-
+extern void * FUN_06007eb6(s32, s32, s32);
+extern void * FUN_06007e92(s32, s32, void *);
+extern void FUN_06007ffc(void *);
 typedef struct Node_06018f3a {
     u32 f00;
     struct Node_06018f3a *next;
@@ -40,12 +39,12 @@ typedef struct Node_06018f3a {
 #define G_0609AB08 (*(u8 *)0x0609AB08)
 #define G_0609AB0E (*(u16 *)0x0609AB0E)
 
-#define CALL_06018E5A ((s32 (*)(s32))(void *)FUN_06018e5a)
-#define CALL_0601D1E4 ((s8 (*)(s32, s32))(void *)FUN_0601d1e4)
-#define CALL_060190E0 ((void (*)(void))(void *)FUN_060190e0)
-#define CALL_06007EB6 ((Node_06018f3a *(*)(s32, s32, s32))(void *)FUN_06007eb6)
-#define CALL_06007E92 ((Node_06018f3a *(*)(s32, s32, Node_06018f3a *))(void *)FUN_06007e92)
-#define CALL_06007FFC ((void (*)(Node_06018f3a *))(void *)FUN_06007ffc)
+#define CALL_06018E5A FUN_06018e5a
+#define CALL_0601D1E4 FUN_0601d1e4
+#define CALL_060190E0 FUN_060190e0
+#define CALL_06007EB6 FUN_06007eb6
+#define CALL_06007E92 FUN_06007e92
+#define CALL_06007FFC FUN_06007ffc
 
 /* ROM 0x06018ED4 */
 // @func 0x06018ED4 DECOMPILED

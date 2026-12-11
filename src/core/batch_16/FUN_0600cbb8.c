@@ -41,5 +41,5 @@ s32 FUN_0600cbb8(u32 obj)
     if ((G_060A13D2 & G_060BFBBC) == 0)
         return -1;
 
-    return (s32)sh2_rd8(item + sh2_rd16(0x0600CC92));
+    return (s32)sh2_rd8(item + 0x00FBu);
 }

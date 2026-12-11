@@ -13,7 +13,7 @@
 #define G_060C466C (*(u32 *)0x060C466C)
 #define G_060C3C08 (*(u32 *)0x060C3C08)
 #define G_060C3C66 (*(u32 *)0x060C3C66)
-#define G_060AFF80 (*(u16 *)0x060AFF80)
+#define G_060AFF80 ((u16)0x0A00u)
 
 extern void FUN_06042e00(void);
 extern void FUN_06042e04(void);

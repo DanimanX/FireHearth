@@ -2,8 +2,7 @@
 // @func 0x060332C0 DECOMPILED
 #include "sh2.h"
 
-extern void FUN_060acba8(void);
-
+extern void FUN_060acba8(int);
 #define G_06074430 (*(volatile u16 *)0x06074430)
 #define G_0607AF8C (*(volatile u8  *)0x0607AF8C)
 #define G_060A6CE8 ((volatile u32 *)0x060A6CE8)
@@ -40,7 +39,7 @@ void FUN_060332c0(void)
 
     table_val = 0x000203ED;
     G_060A6CE8[G_0607AF8C++] = table_val;
-    ((void (*)(int))(void *)FUN_060acba8)(0x0100);
+    FUN_060acba8(0x0100);
 
     table_val = 0x000203EF;
     G_060A6CE8[G_0607AF8C++] = table_val;

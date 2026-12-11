@@ -67,20 +67,20 @@ skip_sub:
     FUN_060afbd8();
 
     if (G_060BFBB8 != 0) {
-        mask_a = *(u16 *)0x06005C22;
+        mask_a = 0x0800u;
         compare_a = G_060A13D0;
         if ((mask_a & compare_a) != 0) {
-            mask_b = *(u16 *)0x06005C24;
+            mask_b = 0x0100u;
             compare_b = G_060A13D2;
             if ((mask_b & compare_b) != 0) {
                 G_060BFBB9 = !G_060BFBB9;
             }
         }
 
-        mask_a = *(u16 *)0x06005C22;
+        mask_a = 0x0800u;
         compare_a = G_060A13D0;
         if ((mask_a & compare_a) != 0) {
-            mask_b = *(u16 *)0x06005C26;
+            mask_b = 0x0400u;
             compare_b = G_060A13D2;
             if ((mask_b & compare_b) != 0) {
                 G_060BFBBA = !G_060BFBBA;

@@ -60,6 +60,9 @@ def translate(text: str) -> str:
         line = re.sub(r";.*$", "", raw)          # SHC comment character
         line = _HEX_RE.sub(lambda m: "0x" + m.group(1), line)
         stripped = line.strip()
+        if stripped.startswith("+") and out:
+            out[-1] = out[-1].rstrip() + " " + stripped[1:].strip()
+            continue
 
         m = _SECTION_RE.search(stripped)
         if m:

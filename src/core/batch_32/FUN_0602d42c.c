@@ -5,7 +5,7 @@
 #define G_060A4920 (*(u32 *)0x060A4920)
 #define G_060A4924 (*(u8  *)0x060A4924)
 #define G_0609D158 (*(u32 *)0x0609D158)
-#define G_0602D4B0 (*(u16 *)0x0602D4B0)
+#define G_0602D4B0 ((u16)0x7800u)
 
 extern void gfs_close(void);
 extern u32 FUN_060b34be(u8 *params);

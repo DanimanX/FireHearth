@@ -4,7 +4,7 @@
 
 #define G_060C264E (*(u16 *)0x060C264E)
 #define G_060C54D8 (*(u16 *)0x060C54D8)
-#define G_060ACA7E (*(u16 *)0x060ACA7E)
+#define G_060ACA7E ((u16)0x0080u)
 
 /* Validates two byte parameters, packs bitfield flags into a word,
    stores the result, and ensures a secondary flag is nonzero. */

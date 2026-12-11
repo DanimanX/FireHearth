@@ -1,11 +1,10 @@
 /* Translation unit tu_060bd840 (0x060BD840..0x060BD8E4, 164 bytes) */
 #include "sh2.h"
 
-extern void FUN_060b2420(void);
-
+extern void FUN_060b2420(void *);
 #define G_060C47F8 (*(u8 **)0x060C47F8)
 
-#define CALL_060B2420 ((void (*)(void *))(void *)FUN_060b2420)
+#define CALL_060B2420 FUN_060b2420
 
 /* @func 0x060BD840 DECOMPILED */
 void FUN_060bd840(void)
