@@ -28,10 +28,8 @@ void FUN_0602cf94(void)
     ((void (*)(s32, s32))G_06000344)(-1, 64);
     *(u8 *)G_0606B974 = 1;
     *(u8 *)G_0606B978 = 3;
-    for (i = 0; i < 100; i++) {
-        if (CALL_060B3450(6) == 0) {
-            break;
-        }
+    i = 0;
+    while (i++ < 100 && CALL_060B3450(6) != 0) {
     }
     h = G_060A4920;
     if (h != 0) {
@@ -47,6 +45,7 @@ void FUN_0602cfe6(void)
     u32 base;
     u32 count;
     u32 p;
+    u32 table_bytes;
     u32 *table;
     u32 *sizes;
 
@@ -59,18 +58,18 @@ void FUN_0602cfe6(void)
     G_060A4918 = base;
 
     count = *(u32 *)base;
-    table = (u32 *)CALL_06006648(count * 4);
+    table_bytes = count * 4;
+    table = (u32 *)CALL_06006648(table_bytes);
     G_060A491C = (u32)table;
     if (table == 0) {
         for (;;) {
         }
     }
 
-    p = G_060A4918 + 4 + count * 4;
     sizes = (u32 *)(G_060A4918 + 4);
+    p = (u32)sizes + table_bytes;
     table = (u32 *)G_060A491C;
-    while (count != 0) {
-        count--;
+    for (; count != 0; count--) {
         *table++ = p;
         p += *sizes++;
     }
@@ -85,8 +84,7 @@ void FUN_0602d046(void)
     if (p != 0) {
         CALL_06006650(p);
         CALL_06006650(G_060A491C);
-        G_060A4918 = 0;
-        G_060A491C = 0;
+        G_060A4918 = G_060A491C = 0;
     }
 }
 
@@ -94,6 +92,19 @@ void FUN_0602d046(void)
 // @func 0x0602D06E DECOMPILED
 void FUN_0602d06e(u16 arg0, u8 arg1, u8 arg2)
 {
+    struct {
+        u8 b0;
+        u8 b1;
+        u8 b2;
+        u8 b3;
+        u16 w4;
+        u8 b6;
+        u8 b7;
+        u8 b8;
+        u8 b9;
+        u8 b10;
+        u8 b11;
+    } cmd;
     u32 idx;
     u32 entry;
     s32 rem;
@@ -107,27 +118,23 @@ void FUN_0602d06e(u16 arg0, u8 arg1, u8 arg2)
     entry = 0x2609D164UL;
     for (rem = 7; rem != 0; rem--, entry += 12UL) {
         if (*(u32 *)(entry + 4) == 0UL) {
-            u8 cmd[12];
-
             *(u32 *)entry = *(u32 *)(G_060A491C + (idx << 2));
             *(u8 *)(entry + 8) = arg1;
             *(u8 *)(entry + 9) = arg1;
             *(u32 *)(entry + 4) = *(u32 *)(G_060A4918 + (idx << 2) + 4);
             *(u8 *)(entry + 10) = 0;
 
-            cmd[0] = 6;
-            cmd[1] = 7;
-            cmd[2] = arg2;
-            *(u16 *)(cmd + 4) = 0x7800U;
-            cmd[6] = 2;
-            cmd[7] = 0;
-            cmd[8] = 2;
-            cmd[9] = 0;
+            cmd.b0 = 6;
+            cmd.b1 = 7;
+            cmd.b2 = arg2;
+            cmd.w4 = 0x7800U;
+            cmd.b6 = 2;
+            cmd.b7 = 0;
+            cmd.b8 = 2;
+            cmd.b9 = 0;
 
-            for (tries = 0; tries < 100; tries++) {
-                if (CALL_060B34BE(cmd) == 0) {
-                    break;
-                }
+            tries = 0;
+            while (tries++ < 100 && CALL_060B34BE((u8 *)&cmd) != 0) {
             }
             return;
         }

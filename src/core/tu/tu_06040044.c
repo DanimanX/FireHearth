@@ -22,6 +22,24 @@ typedef struct {
     s16 h;
 } Entry060a5e0c;
 
+typedef struct {
+    s8 f00;
+    u8 f01;
+    u8 f02;
+    u8 f03;
+    Entry060a5e0c rect;
+    u8 pad0c[8];
+    s16 f14;
+    s16 f16;
+    s16 f18;
+    s16 f1a;
+    s16 f1c;
+    s16 f1e;
+    u8 pad20[2];
+    u8 f22;
+    u8 f23[1];
+} Win06040044;
+
 #define G_0607A87D (*(u8  *)0x0607A87D)
 #define G_060A48F9 (*(s8  *)0x060A48F9)
 #define G_060A5E0C ((Entry060a5e0c *)0x060A5E0C)
@@ -30,40 +48,40 @@ typedef struct {
 
 #define CALL_06005B24 ((void (*)(void))0x06005B24)
 #define CALL_0602C84C ((void (*)(s32, s32, s32))0x0602C84C)
-#define CALL_0603F634 ((void (*)(u8 *))0x0603F634)
-#define CALL_0603F664 ((void (*)(u8 *, s32, s32))0x0603F664)
-#define CALL_0603F720 ((void (*)(u8 *))0x0603F720)
+#define CALL_0603F634 ((void (*)(Win06040044 *))0x0603F634)
+#define CALL_0603F664 ((void (*)(Entry060a5e0c *, s32, s32))0x0603F664)
+#define CALL_0603F720 ((void (*)(Win06040044 *))0x0603F720)
 #define CALL_06040FB4 ((void (*)(void))0x06040FB4)
-#define CALL_0604029C ((void (*)(u8 *, s16, s16, s16))0x0604029C)
+#define CALL_0604029C ((void (*)(Win06040044 *, s16, s16, s16))0x0604029C)
 
-void FUN_0604010a(u8 *win);
-void FUN_06040144(u8 *win, s16 amount);
-void FUN_0604020a(u8 *win);
+void FUN_0604010a(Win06040044 *win);
+void FUN_06040144(Win06040044 *win, s16 amount);
+void FUN_0604020a(Win06040044 *win);
 
 /* ROM 0x06040044 */
 // @func 0x06040044 DECOMPILED
-void FUN_06040044(u8 *win)
+void FUN_06040044(Win06040044 *win)
 {
     s16 i;
 
     CALL_0603F720(win);
     CALL_06040FB4();
-    if ((s8)win[0] < 2) {
-        if ((s8)win[0] == 1)
+    if (win->f00 < 2) {
+        if (win->f00 == 1)
             CALL_0602C84C(0, 1, 1);
         for (i = 10; i > 0; i--) {
-            CALL_0603F664(win + 4, i, 10);
+            CALL_0603F664(&win->rect, i, 10);
             CALL_06005B24();
         }
     }
     FUN_0604010a(win);
-    win[0] = 0xFF;
+    win->f00 = (s8)0xFF;
     G_060A694C--;
 }
 
 /* ROM 0x060400B2 */
 // @func 0x060400B2 DECOMPILED
-void FUN_060400b2(u8 *win, s16 count)
+void FUN_060400b2(Win06040044 *win, s16 count)
 {
     s16 i = count;
 
@@ -73,11 +91,11 @@ void FUN_060400b2(u8 *win, s16 count)
     while (i != 0) {
         if (G_060A48F9 != 0)
             break;
-        if (win[3] != 0)
+        if (win->f03 != 0)
             break;
         CALL_06005B24();
         CALL_0603F634(win);
-        if (count > 0 && win[2] != 0)
+        if (count > 0 && win->f02 != 0)
             break;
         i--;
     }
@@ -85,58 +103,58 @@ void FUN_060400b2(u8 *win, s16 count)
 
 /* ROM 0x0604010A */
 // @func 0x0604010A DECOMPILED
-void FUN_0604010a(u8 *win)
+void FUN_0604010a(Win06040044 *win)
 {
-    s16 n = *(s16 *)(win + 28);
-    u8 *src = win + 35;
+    s32 n = win->f1c;
+    u8 *src = win->f23;
 
     while (n != 0) {
         n--;
         *G_060A6958++ = *src++;
     }
 
-    *(s16 *)(win + 28) = 0;
-    *(s16 *)(win + 20) = 0;
-    *(s16 *)(win + 22) = 0;
+    win->f1c = 0;
+    win->f14 = 0;
+    win->f16 = 0;
 
-    if (win[34] == 0)
+    if (win->f22 == 0)
         CALL_06005B24();
 }
 
 /* ROM 0x06040144 */
 // @func 0x06040144 DECOMPILED
-void FUN_06040144(u8 *win, s16 amount)
+void FUN_06040144(Win06040044 *win, s16 amount)
 {
-    s16 val;
     s16 step;
-    s16 rem;
+    s32 rem;
     u8 *ptr;
     s16 id;
+    s16 h;
 
-    val = *(s16 *)(win + 22) - amount;
-    *(s16 *)(win + 22) = val;
-    if (val < 0)
-        *(s16 *)(win + 22) = 0;
+    win->f16 -= amount;
+    if (win->f16 < 0)
+        win->f16 = 0;
 
     while (amount > 0) {
         if (G_060A48F9 != 0)
             break;
-        if (win[3] != 0)
+        if (win->f03 != 0)
             break;
 
         step = (amount > 2) ? 2 : amount;
-        ptr = win + 35;
-        rem = *(s16 *)(win + 28);
+        ptr = win->f23;
+        rem = win->f1c;
 
         while (rem != 0) {
             id = *ptr++;
-            G_060A5E0C[id].h -= step;
+            h = G_060A5E0C[id].h - step;
+            G_060A5E0C[id].h = h;
             rem--;
 
-            if (G_060A5E0C[id].h < 0) {
+            if (h < 0) {
                 *G_060A6958++ = (u8)id;
-                *(s16 *)(win + 28) -= 1;
-                *(--ptr) = win[35 + *(s16 *)(win + 28)];
+                win->f1c -= 1;
+                *(--ptr) = win->f23[win->f1c];
             } else {
                 G_060A5E0C[id].y -= step;
             }
@@ -150,18 +168,18 @@ void FUN_06040144(u8 *win, s16 amount)
 
 /* ROM 0x06040200 */
 // @func 0x06040200 DECOMPILED
-void FUN_06040200(u8 *win)
+void FUN_06040200(Win06040044 *win)
 {
-    *(s16 *)(win + 20) = 0;
+    win->f14 = 0;
     G_0607A87D = 0;
 }
 
 /* ROM 0x0604020A */
 // @func 0x0604020A DECOMPILED
-void FUN_0604020a(u8 *win)
+void FUN_0604020a(Win06040044 *win)
 {
-    Entry060a5e0c *r = (Entry060a5e0c *)(win + 4);
-    s16 n = *(s16 *)(win + 22) + r->y + *(s16 *)(win + 30) - r->h - 1;
+    Entry060a5e0c *r = &win->rect;
+    s16 n = r->y + win->f16 + win->f1e - r->h - 1;
 
     if (n > 0)
         FUN_06040144(win, n);
@@ -169,24 +187,24 @@ void FUN_0604020a(u8 *win)
 
 /* ROM 0x06040238 */
 // @func 0x06040238 DECOMPILED
-void FUN_06040238(u8 *win)
+void FUN_06040238(Win06040044 *win)
 {
     FUN_0604020a(win);
-    *(s16 *)(win + 20) = 0;
-    *(s16 *)(win + 22) += *(s16 *)(win + 30);
+    win->f14 = 0;
+    win->f16 += win->f1e;
     G_0607A87D = 0;
 }
 
 /* ROM 0x0604025A (unlisted in symbols.txt) */
-void FUN_0604025a(u8 *win, s16 x, s16 y)
+void FUN_0604025a(Win06040044 *win, s16 x, s16 y)
 {
-    *(s16 *)(win + 20) = x;
-    *(s16 *)(win + 22) = y;
+    win->f14 = x;
+    win->f16 = y;
     G_0607A87D = 0;
 }
 
 /* ROM 0x0604026A (unlisted in symbols.txt) */
-void FUN_0604026a(u8 *win, s16 ch)
+void FUN_0604026a(Win06040044 *win, s16 ch)
 {
-    CALL_0604029C(win, ch, *(s16 *)(win + 24), *(s16 *)(win + 26));
+    CALL_0604029C(win, ch, win->f18, win->f1a);
 }

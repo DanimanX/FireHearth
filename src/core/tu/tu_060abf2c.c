@@ -4,23 +4,24 @@
 extern void FUN_060aeb68(void);
 extern void FUN_060ad124(u32 val);
 
-#define G_VDP2_SURF   (*(volatile u32 *)0x060C54D4)
-#define G_VDP2_REGS   ((volatile u8  *)0x060C269C)
-#define G_LSCR_BUF    ((volatile u32 *)0x060C0D14)
-#define G_VCSCR_BUF   ((volatile u32 *)0x060C2514)
-#define G_LSCR_DMA    ((volatile u32 *)0x060C2614)
-#define G_VCSCR_DMA   ((volatile u32 *)0x060C261C)
-#define G_LSCR_CNT    (*(volatile u16 *)0x060C54CC)
-#define G_VCSCR_CNT   (*(volatile u16 *)0x060C54CE)
-#define G_LSCR_FLAG   (*(volatile u16 *)0x060C54D8)
+#define G_VDP2_SURF   (*(u32 *)0x060C54D4)
+#define G_VDP2_REGS   ((u8  *)0x060C269C)
+#define G_LSCR_BUF    ((u32 *)0x060C0D14)
+#define G_VCSCR_BUF   ((u32 *)0x060C2514)
+#define G_LSCR_DMA    ((u32 *)0x060C2614)
+#define G_VCSCR_DMA   ((u32 *)0x060C261C)
+#define G_LSCR_CNT    (*(u16 *)0x060C54CC)
+#define G_VCSCR_CNT   (*(u16 *)0x060C54CE)
+#define G_LSCR_FLAG   (*(u16 *)0x060C54D8)
 
 #define HIGH_WORK_RAM ((u32)0x060C3504)
-#define G_060C350C    ((u32 *)0x060C350C)
-#define G_060C351C    ((u32 *)0x060C351C)
-#define G_060C34E4    ((u16 *)0x060C34E4)
-#define G_060C34F8    ((u16 *)0x060C34F8)
-#define G_060C34E8    ((u32 *)0x060C34E8)
-#define G_060C34F0    ((u32 *)0x060C34F0)
+#define G_060C3504    ((volatile u32 *)0x060C3504)
+#define G_060C350C    ((volatile u32 *)0x060C350C)
+#define G_060C351C    ((volatile u32 *)0x060C351C)
+#define G_060C34E4    ((volatile u16 *)0x060C34E4)
+#define G_060C34F8    ((volatile u16 *)0x060C34F8)
+#define G_060C34E8    ((volatile u32 *)0x060C34E8)
+#define G_060C34F0    ((volatile u32 *)0x060C34F0)
 #define G_060C262C    ((u16 *)0x060C262C)
 #define G_060C2654    ((u16 *)0x060C2654)
 #define G_060C2628    ((u32 *)0x060C2628)
@@ -28,8 +29,8 @@ extern void FUN_060ad124(u32 val);
 #define G_060C26DC    ((u16 *)0x060C26DC)
 #define G_060C26EC    ((u16 *)0x060C26EC)
 
-#define G_060C54D8 (*(volatile u16 *)0x060C54D8)
-#define G_060C54D4 (*(volatile u32 *)0x060C54D4)
+#define G_060C54D8 (*(u16 *)0x060C54D8)
+#define G_060C54D4 (*(u32 *)0x060C54D4)
 
 /* @func 0x060ABF2C DECOMPILED */
 /* Configures VDP2 line-scroll and vertical-cell-scroll shadow registers and
@@ -37,17 +38,15 @@ extern void FUN_060ad124(u32 val);
  * when the active scroll surface ID at 0x060C54D4 is 4 (NBG0) or 8 (NBG1). */
 void FUN_060abf2c(const u8 *param)
 {
-    u32 surf;
     u16 ctl;
-    volatile u32 *lsta_ptr;
-    volatile u32 *vcsta_ptr;
+    u32 *lsta_ptr;
+    u32 *vcsta_ptr;
     u16 step;
     u16 i;
     u16 out_cnt;
-    u32 base_off;
 
-    surf = G_VDP2_SURF;
-    if (surf != 8 && surf != 4) {
+    step = 0;
+    if ((G_VDP2_SURF != 8) & (G_VDP2_SURF != 4)) {
         return;
     }
 
@@ -57,15 +56,15 @@ void FUN_060abf2c(const u8 *param)
               | (((u32)param[0] << 3) & 8)
               | (((u32)param[4] << 4) & 48));
 
-    vcsta_ptr = (volatile u32 *)(G_VDP2_REGS + 44);
+    vcsta_ptr = (u32 *)(G_VDP2_REGS + 44);
     if (G_VDP2_SURF == 8) {
         ctl = (u16)(((u32)ctl << 8) & 0xFF00);
-        lsta_ptr = (volatile u32 *)(G_VDP2_REGS + 52);
+        lsta_ptr = (u32 *)(G_VDP2_REGS + 52);
     } else {
-        lsta_ptr = (volatile u32 *)(G_VDP2_REGS + 48);
+        lsta_ptr = (u32 *)(G_VDP2_REGS + 48);
     }
 
-    *(volatile u16 *)(G_VDP2_REGS + 42) = ctl;
+    *(u16 *)(G_VDP2_REGS + 42) = ctl;
 
     G_LSCR_DMA[0] = *(const u32 *)(param + 8);
     G_LSCR_DMA[1] = 0x060C0D14;
@@ -75,7 +74,6 @@ void FUN_060abf2c(const u8 *param)
     *lsta_ptr = (*(const u32 *)(param + 8) >> 1) & 0x0007FFFF;
     *vcsta_ptr = (*(const u32 *)(param + 12) >> 1) & 0x0007FFFF;
 
-    step = 0;
     if (param[4] == 0) {
         step = 1;
     }
@@ -92,17 +90,16 @@ void FUN_060abf2c(const u8 *param)
     out_cnt = 0;
     i = 0;
     do {
-        base_off = (u32)(s16)(i * 12);
         if (param[2] != 0) {
-            G_LSCR_BUF[out_cnt] = *(const u32 *)(param + 16 + base_off);
+            G_LSCR_BUF[out_cnt] = *(const u32 *)(param + 16 + (s16)(i * 12));
             out_cnt++;
         }
         if (param[1] != 0) {
-            G_LSCR_BUF[out_cnt] = *(const u32 *)(param + 16 + base_off + 4);
+            G_LSCR_BUF[out_cnt] = *(const u32 *)(param + 16 + (s16)(i * 12) + 4);
             out_cnt++;
         }
         if (param[0] != 0) {
-            G_LSCR_BUF[out_cnt] = *(const u32 *)(param + 16 + base_off + 8);
+            G_LSCR_BUF[out_cnt] = *(const u32 *)(param + 16 + (s16)(i * 12) + 8);
             out_cnt++;
         }
         i = (u16)(i + step);
@@ -124,8 +121,40 @@ void FUN_060abf2c(const u8 *param)
     G_LSCR_FLAG = 2;
 }
 
+void FUN_060ac178(void);
+
 /* @func 0x060AC10C DECOMPILED */
 void FUN_060ac10c(void)
+{
+    FUN_060aeb68();
+
+    G_060C3504[0] = 0;
+    G_060C3504[1] = 0;
+
+    G_060C350C[0] = 0;
+    G_060C350C[1] = 0;
+
+    G_060C351C[0] = 0;
+    G_060C351C[1] = 0;
+
+    G_060C34E4[0] = 0;
+    G_060C34E4[1] = 0;
+
+    G_060C34F8[0] = 0;
+    G_060C34F8[1] = 0;
+
+    G_060C34E8[0] = 0;
+    G_060C34E8[1] = 0;
+
+    G_060C34F0[0] = 0;
+    G_060C34F0[1] = 0;
+
+    FUN_060ad124(0);
+    FUN_060ac178();
+}
+
+/* Second function at 0x060AC178 */
+void FUN_060ac178(void)
 {
     u32 zero;
     u32 mask;
@@ -138,37 +167,6 @@ void FUN_060ac10c(void)
     u32 struct_ptr;
     u32 struct2_ptr;
     u32 struct3_ptr;
-
-    FUN_060aeb68();
-
-    zero = 0;
-
-    *(u32 *)HIGH_WORK_RAM = zero;
-    *(u32 *)(HIGH_WORK_RAM + 4) = zero;
-
-    G_060C350C[0] = zero;
-    G_060C350C[1] = zero;
-
-    G_060C351C[0] = zero;
-    G_060C351C[1] = zero;
-
-    G_060C34E4[0] = (u16)zero;
-    G_060C34E4[1] = (u16)zero;
-
-    G_060C34F8[0] = (u16)zero;
-    G_060C34F8[1] = (u16)zero;
-
-    G_060C34E8[0] = zero;
-    G_060C34E8[1] = zero;
-
-    G_060C34F0[0] = zero;
-    G_060C34F0[1] = zero;
-
-    FUN_060ad124(zero);
-
-    return;
-
-    /* Second function at 0x060AC178 */
 
     mask = 0x0000FFFF;
     loop_count = 16;
@@ -193,7 +191,7 @@ void FUN_060ac10c(void)
         shifted = offset << 1;
         offset = offset + 1;
         temp = shifted + 16;
-        G_060C262C[temp >> 1] = (u16)zero;
+        G_060C262C[temp >> 1] = (u16)mask;
     } while (offset < loop_limit);
 
     /* Zero out specific word offsets in base_addr */
@@ -251,7 +249,7 @@ void FUN_060ac10c(void)
     *(u16 *)(struct_ptr + 40) = (u16)zero;
     *(u16 *)(struct_ptr + 42) = (u16)zero;
     *(u32 *)(struct_ptr + 44) = zero;
-    *(u32 *)(struct_ptr + 48) = zero;
+    *(u32 *)(struct_ptr + 48 + zero) = zero;
     *(u32 *)(struct_ptr + 52) = zero;
     *(u32 *)(struct_ptr + 56) = zero;
     *(u32 *)(struct_ptr + 60) = zero;
@@ -262,18 +260,31 @@ void FUN_060ac10c(void)
     G_060C26DC[1] = (u16)zero;
     G_060C26DC[2] = (u16)zero;
     G_060C26DC[3] = (u16)zero;
-    *(u16 *)(struct3_ptr + 8) = (u16)zero;
+    *(u16 *)(struct3_ptr + 8 + zero) = (u16)zero;
     G_060C26DC[5] = (u16)zero;
     *(u32 *)(struct3_ptr + 12) = zero;
 
     /* Zero out struct5_ptr (0x060C26EC) */
-    *(u16 *)(0x060C26EC) = (u16)zero;
+    *(u16 *)(0x060C26EC + zero) = (u16)zero;
     *(u16 *)(0x060C26EC + 2) = (u16)zero;
-    *(u16 *)(0x060C26EC + 4) = (u16)zero;
+    *(u16 *)(0x060C26EC + 4 + zero) = (u16)zero;
     *(u16 *)(0x060C26EC + 6) = (u16)zero;
+    *(u16 *)(0x060C26EC + 8 + zero) = (u16)zero;
+    *(u16 *)(0x060C26EC + 10) = (u16)zero;
+    *(u16 *)(0x060C26EC + 12 + zero) = (u16)zero;
+    *(u16 *)(0x060C26EC + 14) = (u16)zero;
+    *(u16 *)(0x060C26EC + 16 + zero) = (u16)zero;
+    *(u16 *)(0x060C26EC + 18) = (u16)zero;
+    *(u16 *)(0x060C26EC + 20) = (u16)zero;
+    *(u16 *)(0x060C26EC + 22) = (u16)zero;
+    *(u32 *)(0x060C26EC + 24) = zero;
+    *(u32 *)(0x060C26EC + 28) = zero;
+
+    if (G_060C54D8 == 0)
+        G_060C54D8 = 1;
 }
 
-/* @func 0x060AC318 DECOMPILED */
+/* @func 0x060AC318 MATCHING */
 void FUN_060ac318(u32 a0)
 {
     if (G_060C54D8 == 1)
