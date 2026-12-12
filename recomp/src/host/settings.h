@@ -1,0 +1,93 @@
+#pragma once
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+
+// settings.ini: key=value lines, '#' comments. Same format as the other recomp hosts.
+struct Settings {
+    std::string disc;              // .cue / .iso of the user's own disc
+    int window_scale = 3;          // initial window height = 240 * window_scale
+    int render_scale = 1;          // internal resolution multiplier 1..4 (VDP1/VDP2 re-rasterised)
+    int aspect = 0;                // 0 = 4:3, 1 = integer, 2 = stretch (bezel off)
+    bool linear = false;
+    bool show_fps = false;
+    bool fullscreen = false;
+    int volume = 100;              // 0..100
+    int boost_db = 12;             // 0..24 dB before the soft limiter
+    bool audio_remaster = true;    // Original SCSP mix or Remaster DSP
+    bool cdda_replace = true;      // use music/trackNN.flac|ogg when present instead of the disc's CD-DA
+    bool hd_textures = false;      // live xBR on VDP1 sprites / VDP2 tiles
+    bool fmv_upscale = true;       // smooth upscale + deblock of Cinepak movies
+    bool fast_cd = true;           // serve CD reads instantly (off = original seek/read timing)
+    bool bezel = true;             // 16:9 illustrated bezel
+    bool bezel_anim = true;        // glowing gems, magic circles, embers and sparkles
+    bool bezel_hud = true;         // gems follow each knight's HP (needs mapped telemetry)
+    int scanlines = 0;             // 0 = Off, 1 = Subtle, 2 = Strong
+    std::string renderer = "auto"; // auto | vulkan | direct3d12 | metal | opengl | opengles2 | software
+
+    void reset_defaults() {
+        std::string d = disc;
+        *this = Settings{};
+        disc = d;
+    }
+
+    static int clampi(int v, int lo, int hi, int def) { return (v < lo || v > hi) ? def : v; }
+
+    void load(const char* path) {
+        FILE* f = std::fopen(path, "r");
+        if (!f) return;
+        char line[1200];
+        while (std::fgets(line, sizeof line, f)) {
+            char* eq = std::strchr(line, '=');
+            if (line[0] == '#' || !eq) continue;
+            *eq = 0;
+            char* v = eq + 1;
+            v[std::strcspn(v, "\r\n")] = 0;
+            std::string k = line;
+            const int iv = std::atoi(v);
+            if (k == "disc") disc = v;
+            else if (k == "window_scale") window_scale = iv;
+            else if (k == "render_scale") render_scale = iv;
+            else if (k == "aspect") aspect = iv;
+            else if (k == "linear") linear = iv != 0;
+            else if (k == "show_fps") show_fps = iv != 0;
+            else if (k == "fullscreen") fullscreen = iv != 0;
+            else if (k == "volume") volume = iv;
+            else if (k == "boost_db") boost_db = iv;
+            else if (k == "audio_remaster") audio_remaster = iv != 0;
+            else if (k == "cdda_replace") cdda_replace = iv != 0;
+            else if (k == "hd_textures") hd_textures = iv != 0;
+            else if (k == "fmv_upscale") fmv_upscale = iv != 0;
+            else if (k == "fast_cd") fast_cd = iv != 0;
+            else if (k == "bezel") bezel = iv != 0;
+            else if (k == "bezel_anim") bezel_anim = iv != 0;
+            else if (k == "bezel_hud") bezel_hud = iv != 0;
+            else if (k == "scanlines") scanlines = iv;
+            else if (k == "renderer") renderer = v;
+        }
+        std::fclose(f);
+        render_scale = clampi(render_scale, 1, 4, 1);
+        window_scale = clampi(window_scale, 1, 8, 3);
+        volume = clampi(volume, 0, 100, 100);
+        boost_db = clampi(boost_db, 0, 24, 12);
+        aspect = clampi(aspect, 0, 2, 0);
+        scanlines = clampi(scanlines, 0, 2, 0);
+    }
+
+    void save(const char* path) const {
+        FILE* f = std::fopen(path, "w");
+        if (!f) return;
+        std::fprintf(f,
+            "# FireHearth (Magic Knight Rayearth recomp) settings\n"
+            "disc=%s\nwindow_scale=%d\nrender_scale=%d\naspect=%d\nlinear=%d\nshow_fps=%d\nfullscreen=%d\n"
+            "volume=%d\nboost_db=%d\naudio_remaster=%d\ncdda_replace=%d\n"
+            "hd_textures=%d\nfmv_upscale=%d\nfast_cd=%d\n"
+            "bezel=%d\nbezel_anim=%d\nbezel_hud=%d\nscanlines=%d\nrenderer=%s\n",
+            disc.c_str(), window_scale, render_scale, aspect, linear, show_fps, fullscreen,
+            volume, boost_db, audio_remaster, cdda_replace,
+            hd_textures, fmv_upscale, fast_cd,
+            bezel, bezel_anim, bezel_hud, scanlines, renderer.c_str());
+        std::fclose(f);
+    }
+};

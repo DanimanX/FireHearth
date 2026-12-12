@@ -332,6 +332,12 @@ README coverage block is generated directly from `work/verify_shc.json`.
      scripted joypad presses, PPM screenshots and high-work-RAM dumps. With
      it, the rebuilt disc matches retail through intro FMV, title, menu and
      New Game (pixels, audio blocks, pad words `0x060A13DA`/`0x060A13E6`).
+9. **Native PC recompilation started in `recomp/` (2026-12-12):** same repository
+   as the decompilation. Engines: decompiled C + static SH-2 → C recompiler with
+   an own SH-2 interpreter as fallback/`--verify`; new VDP1/VDP2 GPU renderer
+   (SDL_GPU) with a software reference; Musashi 68000 + SCSP for sound; CD block
+   HLE over the user's disc image; no BIOS. Phase 1 (host, disc reader, menu,
+   illustrated 16:9 bezel) done. Plan: [`recomp/docs/PLAN.md`](recomp/docs/PLAN.md).
 
 ---
 
