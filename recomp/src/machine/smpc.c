@@ -1,3 +1,4 @@
+#include <stdio.h>
 /* FireHearth recomp: SMPC (System Manager & Peripheral Control).
  *
  * Registers sit on odd byte addresses (IREG0 at +0x01, COMREG +0x1F, OREG0 +0x21, SR +0x61,
@@ -94,6 +95,10 @@ static void finish_command(saturn_t *s)
         scu_raise(s, SCU_SMPC);
         return;
     }
+    case CMD_SSHON:                                       /* the slave runs BIOS code: real BIOS only */
+        if (s->real_bios) { sh2_reset(&s->ssh2); s->slave_on = 1; }
+        break;
+    case CMD_SSHOFF: s->slave_on = 0; break;
     case CMD_SNDON: scsp_set_68k(s, 1); break;
     case CMD_SNDOFF: scsp_set_68k(s, 0); break;
     case CMD_CKCHG352: m->clock352 = 1; s->cycles_per_line = 1815; break;
@@ -149,6 +154,7 @@ void smpc_write(saturn_t *s, uint32_t off, uint8_t v)
     switch (off) {
     case 0x1F:
         m->comreg = v;
+        if (s->verbose > 1 && v != CMD_INTBACK) fprintf(stderr, "SMPC command %02x pc=%08x\n", v, s->msh2.pc);
         m->intback_phase = 0;
         m->busy_lines = v == CMD_INTBACK ? 2 : 1;
         return;

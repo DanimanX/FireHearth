@@ -92,6 +92,12 @@ uint32_t sh2_onchip_read(sh2_t *c, uint32_t a, int size)
     case 0x10C: case 0x12C: return c->vcrdiv;
     case 0x110: case 0x130: return c->dvdnth;
     case 0x114: case 0x134: return c->dvdntl;
+    case 0x1E0: case 0x1E2: {                           /* BCR1: bit 15 tells the slave apart */
+        uint32_t v = (uint32_t)(c->onchip[0x1E2] << 8 | c->onchip[0x1E3]) | (c->is_slave ? 0x8000u : 0);
+        if (size == 4) return v;
+        if (off == 0x1E0) return 0;
+        return size == 2 ? v : v >> 8;
+    }
     default: break;
     }
     if (size == 4) return (uint32_t)c->onchip[off] << 24 | c->onchip[off + 1] << 16 | c->onchip[off + 2] << 8 | c->onchip[off + 3];
@@ -255,7 +261,11 @@ static void exec_one(sh2_t *c)
     if (c->trace) {
         char buf[64];
         sh2_disasm(pc, op, buf, sizeof buf);
-        fprintf(stderr, "%s %08x: %04x %s\n", c->name, pc, op, buf);
+        if (c->trace > 1)
+            fprintf(stderr, "%s %08x: %04x %-24s r0=%08x r1=%08x r2=%08x r3=%08x r4=%08x r5=%08x sr=%03x\n", c->name, pc, op, buf,
+                    c->r[0], c->r[1], c->r[2], c->r[3], c->r[4], c->r[5], c->sr);
+        else
+            fprintf(stderr, "%s %08x: %04x %s\n", c->name, pc, op, buf);
     }
     exec(c, op, pc, 0);
 }

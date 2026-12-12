@@ -290,12 +290,17 @@ int main(int argc, char** argv) {
         if (!std::strcmp(argv[i], "--interpret")) interpret = true;
         else if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) max_frames = std::atol(argv[++i]);
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) shot = argv[++i];
+        else if (!std::strcmp(argv[i], "--bios") && i + 1 < argc) st.bios = argv[++i];
+        else if (!std::strcmp(argv[i], "--hle-bios")) st.bios.clear();
     }
     long frame_no = 0;
 
     char merr[512];
-    saturn_t* sat = saturn_create(&disc, "backup.ram", merr, sizeof merr);
+    // The original BIOS keeps its own raw backup RAM, separate from the HLE BIOS's file.
+    saturn_t* sat = saturn_create_ex(&disc, st.bios.empty() ? "backup.ram" : "backup-bios.ram",
+                                     st.bios.empty() ? nullptr : st.bios.c_str(), merr, sizeof merr);
     if (!sat) { std::fprintf(stderr, "FireHearth: %s\n", merr); disc_close(&disc); return 1; }
+    std::fprintf(stderr, "bios: %s\n", st.bios.empty() ? "built-in HLE" : st.bios.c_str());
     if (interpret) std::fprintf(stderr, "cpu: SH-2 interpreter (--interpret)\n");
     else if (native_attach(sat, NATIVE_ON, merr, sizeof merr)) std::fprintf(stderr, "cpu: SH-2 interpreter: %s\n", merr);
     else std::fprintf(stderr, "cpu: native code (%d recompiled blocks)\n", fh_native_block_count);

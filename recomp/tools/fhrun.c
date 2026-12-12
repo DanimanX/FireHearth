@@ -1,7 +1,7 @@
 /* fhrun: run the Saturn machine headless (debugging and CI).
  *   fhrun disc.cue [--frames N] [--snap-every K] [--snap F] [--out DIR] [--press FROM-TO:BTN]
  *                  [--trace-from F] [--verbose N] [--dump-hwram F]
- *                  [--native | --verify] [--profile FILE]
+ *                  [--native | --verify] [--profile FILE] [--bios saturn_bios.bin]
  * --native runs the recompiled blocks; --verify also checks each one against the interpreter.
  * --profile writes the block entries of the boot program seen while interpreting (seeds for
  * tools/sh2recomp.py).
@@ -41,7 +41,7 @@ int main(int argc, char **argv)
 {
     const char *disc_path = NULL, *out = ".";
     int frames = 600, snap_every = 0, trace_from = -1, verbose = 0, native = NATIVE_OFF;
-    const char *profile = NULL;
+    const char *profile = NULL, *bios = NULL;
     int snaps[64], nsnaps = 0, dumps[64], ndumps = 0;
     struct { int from, to; uint16_t bit; } press[64];
     int npress = 0;
@@ -56,6 +56,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--native")) native = NATIVE_ON;
         else if (!strcmp(argv[i], "--verify")) native = NATIVE_VERIFY;
         else if (!strcmp(argv[i], "--profile") && i + 1 < argc) profile = argv[++i];
+        else if (!strcmp(argv[i], "--bios") && i + 1 < argc) bios = argv[++i];
         else if (!strcmp(argv[i], "--press") && i + 1 < argc && npress < 64) {
             char btn[16];
             if (sscanf(argv[++i], "%d-%d:%15s", &press[npress].from, &press[npress].to, btn) == 3) {
@@ -68,7 +69,7 @@ int main(int argc, char **argv)
     static disc_t disc;
     char err[256];
     if (disc_open(&disc, disc_path, err, sizeof err)) { fprintf(stderr, "%s\n", err); return 1; }
-    saturn_t *s = saturn_create(&disc, NULL, err, sizeof err);
+    saturn_t *s = saturn_create_ex(&disc, NULL, bios, err, sizeof err);
     if (!s) { fprintf(stderr, "%s\n", err); return 1; }
     s->verbose = verbose;
     if (native != NATIVE_OFF && native_attach(s, native, err, sizeof err)) { fprintf(stderr, "%s\n", err); return 1; }
@@ -81,7 +82,7 @@ int main(int argc, char **argv)
         uint16_t pad = 0xFFFF;
         for (int k = 0; k < npress; k++) if (f >= press[k].from && f <= press[k].to) pad &= (uint16_t)~press[k].bit;
         saturn_set_pad(s, 0, pad);
-        if (f == trace_from) s->msh2.trace = 1;
+        if (f == trace_from) s->msh2.trace = verbose > 3 ? 2 : 1;
         saturn_run_frame(s);
         int snap = snap_every && (f % snap_every) == 0;
         for (int k = 0; k < nsnaps; k++) if (snaps[k] == f) snap = 1;

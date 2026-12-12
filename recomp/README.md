@@ -19,7 +19,9 @@ Phases 1–4 are done (details in [`docs/PLAN.md`](docs/PLAN.md)):
   boots through the intro movie, title and main menu, picture-identical to Yabause;
 - native code: the boot program is recompiled to C at build time from your disc
   and runs 99.6 % of the instructions, checked block by block against the
-  interpreter (`--verify`, zero divergences).
+  interpreter (`--verify`, zero divergences);
+- optional: boot through your own Saturn BIOS (`--bios`), which plays the Saturn
+  logo and loads the disc itself, as on the console.
 
 Sound output (phase 5) and the GPU renderer (phase 6) are next: for now the game
 is silent and drawn at the native 320×224.
@@ -30,6 +32,7 @@ is silent and drawn at the native 320×224.
 cmake -S recomp -B recomp/build -G Ninja -DFH_DISC="/path/to/Magic Knight Rayearth (USA).cue"
 cmake --build recomp/build
 FH_TEST_DISC="/path/to/Magic Knight Rayearth (USA).cue" ctest --test-dir recomp/build
+# optional BIOS tests: also set FH_TEST_BIOS=/path/to/saturn_bios.bin when configuring
 ```
 
 `FH_DISC` lets the build recompile the game's boot program to C from your disc;
@@ -44,9 +47,13 @@ recomp/build/firehearth --check disc.cue          # identify the disc and exit
 recomp/build/firehearth --bezel-preview out.bmp   # render one bezel picture (no display needed)
 recomp/build/firehearth disc.cue --interpret      # force the SH-2 interpreter
 recomp/build/fhrun disc.cue --frames 3000 --verify  # headless run, native code checked
+recomp/build/firehearth disc.cue --bios saturn_bios.bin  # optional: boot through your own BIOS
 ```
 
 The disc can also go next to the executable, in `disc/`, or in `settings.ini` (`disc=`).
+No BIOS is needed; `bios=` in `settings.ini` (or `--bios`) boots through your own
+512 KB Saturn BIOS dump instead of the built-in one, with its own `backup-bios.ram`
+(`--hle-bios` forces the built-in one). BIOS files are not shipped either.
 
 | Key / button | Saturn pad / action |
 |---|---|

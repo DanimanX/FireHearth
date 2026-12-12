@@ -154,4 +154,13 @@ if(DEFINED ENV{FH_TEST_DISC})
     add_test(NAME native_verify COMMAND fhrun "$ENV{FH_TEST_DISC}" --frames 2700 --press 2300-2310:start --verify --out ${CMAKE_BINARY_DIR})
     set_tests_properties(native_verify PROPERTIES PASS_REGULAR_EXPRESSION "divergent 0")
   endif()
+  # With FH_TEST_BIOS=/path/to/saturn_bios.bin as well: the original BIOS boots the disc
+  # (the game's own code then runs, so native blocks are taken), and under it every
+  # recompiled block still matches the interpreter.
+  if(DEFINED ENV{FH_TEST_BIOS} AND FH_DISC)
+    add_test(NAME bios_boot COMMAND fhrun "$ENV{FH_TEST_DISC}" --bios "$ENV{FH_TEST_BIOS}" --frames 1500 --native --out ${CMAKE_BINARY_DIR})
+    set_tests_properties(bios_boot PROPERTIES PASS_REGULAR_EXPRESSION "native: [1-9][0-9]* blocks" FAIL_REGULAR_EXPRESSION "illegal opcode")
+    add_test(NAME bios_native_verify COMMAND fhrun "$ENV{FH_TEST_DISC}" --bios "$ENV{FH_TEST_BIOS}" --frames 1500 --verify --out ${CMAKE_BINARY_DIR})
+    set_tests_properties(bios_native_verify PROPERTIES PASS_REGULAR_EXPRESSION "divergent 0")
+  endif()
 endif()

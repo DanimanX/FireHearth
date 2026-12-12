@@ -188,6 +188,9 @@ struct saturn {
     uint32_t hle_uint[0x80];    /* SETUINT handlers by vector */
     uint32_t scu_mask_var;      /* mirrors 0x06000348 */
     int reset_requested;
+    int real_bios;              /* booted through an original BIOS ROM, no HLE services */
+    sh2_t ssh2;                 /* slave SH-2 (real BIOS mode only) */
+    int slave_on;
     int quit;
 
     /* the boot program as loaded from the disc: the reference the native blocks are checked
@@ -200,6 +203,9 @@ struct saturn {
 
 /* Allocate and power on the machine with the given disc (must stay open). Returns NULL on error. */
 saturn_t *saturn_create(disc_t *disc, const char *bram_path, char *err, int errlen);
+/* Same, booting through an original BIOS ROM image (512 KB) instead of the HLE BIOS. The
+ * backup RAM file then holds the raw 32 KB the BIOS formats and manages itself. */
+saturn_t *saturn_create_ex(disc_t *disc, const char *bram_path, const char *bios_path, char *err, int errlen);
 void saturn_destroy(saturn_t *s);
 /* Run one video frame (263 lines). */
 void saturn_run_frame(saturn_t *s);

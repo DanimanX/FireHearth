@@ -205,6 +205,11 @@ static void bram_rewrite(saturn_t *s, bfile_t *files, int n, const uint8_t *cons
 void bram_load(saturn_t *s)
 {
     memset(s->bram.ram, 0, sizeof s->bram.ram);
+    if (s->real_bios) {                 /* raw contents, formatted by the BIOS */
+        FILE *f = s->bram.path[0] ? fopen(s->bram.path, "rb") : NULL;
+        if (f) { if (fread(s->bram.ram, 1, sizeof s->bram.ram, f) != sizeof s->bram.ram) memset(s->bram.ram, 0, sizeof s->bram.ram); fclose(f); }
+        return;
+    }
     memcpy(s->bram.ram, "FHBRAM01", 8);
     if (!s->bram.path[0]) return;
     FILE *f = fopen(s->bram.path, "rb");

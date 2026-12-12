@@ -14,7 +14,7 @@ recompilation (`recomp/`) live in the same repository.
 | Video | **New VDP1 + VDP2 engine, GPU first** (RT64-style): every frame the VDP1 command list and VDP2 register/VRAM state are turned into GPU draws through SDL_GPU (Vulkan / D3D12 / Metal), GLES2 path for handhelds. A software renderer at native resolution is kept as the reference that is compared pixel by pixel with Yabause | Real 1×–4× re-rasterisation (not upscaling), HD texture replacement, widescreen hacks become possible |
 | Sound | **Emulated**: 68000 (Musashi, MIT) running the disc's `SDDRVS.BIN` + a new SCSP implementation (32 slots, FM, DSP, PCM streaming for FMV), CD-DA mixed from the disc or from replacement files | The sound driver is small and must be sample-exact; nothing to gain recompiling it |
 | CD | **HLE**: the CD block / GFS calls are served from the user's `.cue/.bin`/`.iso` through `src/disc` (instant loads by default, original timing optional) | No CD-block firmware, no BIOS needed |
-| BIOS | **None**: the BIOS services the game calls (SMPC, interrupt vectors, `SYS_*` routines) are reimplemented natively | BYOD only for the disc |
+| BIOS | **None by default**: the BIOS services the game calls (SMPC, interrupt vectors, `SYS_*` routines) are reimplemented natively. **Optional**: `--bios` / `bios=` boots through the user's own BIOS ROM instead (power-on, Saturn logo, the BIOS loads the disc itself; slave SH-2 enabled) | BYOD only for the disc; the original BIOS is there for exact comparisons |
 | Licences | Everything in `recomp/` is MIT; no Ymir (GPL-3) or MAME (mixed) code is copied | Same licence as the other recomp projects |
 
 ## Target picture
@@ -65,6 +65,39 @@ host: window, input (Saturn pad), menu, settings.ini, 16:9 bezel, headless/CI
 | 8 | Bezel telemetry (party HP/MP, spells), Audio Remaster, save states, rebinding | — |
 | 9 | Packages: Linux/Windows/macOS + PortMaster | Tested on a handheld |
 
+## Optional original BIOS (2026-12-12)
+
+`firehearth --bios saturn_bios.bin` (or `bios=` in `settings.ini`) and
+`fhrun --bios` power the machine on from the user's own 512 KB BIOS ROM instead of
+the HLE BIOS: the master SH-2 resets from the ROM vectors, nothing is preloaded, and
+the BIOS plays its animation, authenticates and reads the disc (IP.BIN, then the
+first file through the CD block's file system) as on the console. The HLE BIOS stays
+the default and is unchanged. Backup RAM is kept raw in `backup-bios.ram`, apart from
+the HLE format in `backup.ram`.
+
+What the BIOS needed that the game alone never used: the file ID in *get file info*
+(0x73), the file scope starting after `.` and `..` (0x72, first ID 2; the BIOS issues
+*read file* only then), CD-XA file numbers from the directory, the MASTER bit of BCR1,
+and the **slave SH-2**: SSHON/SSHOFF/SINIT now run a second SH-2 (interpreter) in this
+mode. The game switches it on around frame 720 and installs its own handlers.
+
+Measured against Yabause running the same BIOS, frame for frame **with no offset**
+(every frame 0–800 captured on both):
+
+- game pictures (SEGA licence screen, intro movie, title) are **pixel-identical**, at
+  most 0–8 frames apart (the CD read pacing of the boot differs slightly);
+- the BIOS's own animation lines up to 2 frames, but its textured, Gouraud-shaded VDP1
+  shards and logo fade match 82–99 % of the pixels only: a VDP1 shading difference
+  (renderer work, phase 6);
+- work RAM at frame 2400: the BIOS work area 0x06000000–0x06001FFF differs in 9 bytes
+  (the last CD position the BIOS recorded, and stack leftovers), against 2 415 bytes
+  in the BIOS area in HLE mode; the rest differs where the movie is a few frames apart
+  (Cinepak buffers and statistics);
+- phase 3 under the BIOS: `fhrun --bios … --verify` checked 325 M block executions
+  with **0 divergences** to frame 2400; 68.8 % of the instructions run native (the
+  BIOS code and the slave stay on the interpreter); the native picture is
+  bit-identical to the interpreter's.
+
 ## Phase 3 in detail: native code
 
 - `tools/sh2recomp.py` reads the boot program from the user's disc **at build time**
@@ -89,7 +122,9 @@ host: window, input (Saturn pad), menu, settings.ini, 16:9 bezel, headless/CI
 - `ctest` in `recomp/build`: no-disc message, bezel preview, and with
   `FH_TEST_DISC=/path/disc.cue`: disc identity, boot to the title under the
   interpreter, the windowed app headless, and (built with `FH_DISC`) `native_verify`
-  (0 divergences to the title).
+  (0 divergences to the title). With `FH_TEST_BIOS=/path/saturn_bios.bin` as well:
+  `bios_boot` (the original BIOS boots the disc into the game's own code) and
+  `bios_native_verify` (0 divergences under the BIOS).
 - `tools/fhrun`: headless machine runner (snapshots, scripted pad, RAM dumps,
   `--native`, `--verify`, `--profile`).
 - `tools/compare_frames.py`: our snapshots against Yabause's at 5-bit precision.

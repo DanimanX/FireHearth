@@ -7,6 +7,7 @@
 // settings.ini: key=value lines, '#' comments. Same format as the other recomp hosts.
 struct Settings {
     std::string disc;              // .cue / .iso of the user's own disc
+    std::string bios;              // optional: the user's own Saturn BIOS ROM; empty = built-in HLE BIOS
     int window_scale = 3;          // initial window height = 240 * window_scale
     int render_scale = 1;          // internal resolution multiplier 1..4 (VDP1/VDP2 re-rasterised)
     int aspect = 0;                // 0 = 4:3, 1 = integer, 2 = stretch (bezel off)
@@ -27,9 +28,10 @@ struct Settings {
     std::string renderer = "auto"; // auto | vulkan | direct3d12 | metal | opengl | opengles2 | software
 
     void reset_defaults() {
-        std::string d = disc;
+        std::string d = disc, b = bios;
         *this = Settings{};
         disc = d;
+        bios = b;
     }
 
     static int clampi(int v, int lo, int hi, int def) { return (v < lo || v > hi) ? def : v; }
@@ -47,6 +49,7 @@ struct Settings {
             std::string k = line;
             const int iv = std::atoi(v);
             if (k == "disc") disc = v;
+            else if (k == "bios") bios = v;
             else if (k == "window_scale") window_scale = iv;
             else if (k == "render_scale") render_scale = iv;
             else if (k == "aspect") aspect = iv;
@@ -80,11 +83,11 @@ struct Settings {
         if (!f) return;
         std::fprintf(f,
             "# FireHearth (Magic Knight Rayearth recomp) settings\n"
-            "disc=%s\nwindow_scale=%d\nrender_scale=%d\naspect=%d\nlinear=%d\nshow_fps=%d\nfullscreen=%d\n"
+            "disc=%s\nbios=%s\nwindow_scale=%d\nrender_scale=%d\naspect=%d\nlinear=%d\nshow_fps=%d\nfullscreen=%d\n"
             "volume=%d\nboost_db=%d\naudio_remaster=%d\ncdda_replace=%d\n"
             "hd_textures=%d\nfmv_upscale=%d\nfast_cd=%d\n"
             "bezel=%d\nbezel_anim=%d\nbezel_hud=%d\nscanlines=%d\nrenderer=%s\n",
-            disc.c_str(), window_scale, render_scale, aspect, linear, show_fps, fullscreen,
+            disc.c_str(), bios.c_str(), window_scale, render_scale, aspect, linear, show_fps, fullscreen,
             volume, boost_db, audio_remaster, cdda_replace,
             hd_textures, fmv_upscale, fast_cd,
             bezel, bezel_anim, bezel_hud, scanlines, renderer.c_str());

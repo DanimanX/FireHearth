@@ -107,7 +107,7 @@ static void mmio_write(saturn_t *s, uint32_t a, uint32_t v, int size)
             return;
         }
     case 0x10: sh2_frt_input_capture(&s->msh2); return;      /* MINIT */
-    case 0x18: return;                                       /* SINIT: slave never started */
+    case 0x18: if (s->slave_on) sh2_frt_input_capture(&s->ssh2); return;   /* SINIT */
     case 0x58: cdb_write(s, a, v, size); return;
     case 0x5B: {
         uint32_t off = a & 0xFFF;
@@ -211,6 +211,7 @@ static void run_master(saturn_t *s, int64_t cycles)
 {
     int64_t until = s->msh2.cycles + cycles;
     sh2_run(&s->msh2, until);
+    if (s->slave_on) sh2_run(&s->ssh2, s->ssh2.cycles + cycles);
 }
 
 void saturn_run_frame(saturn_t *s)
@@ -261,8 +262,24 @@ static void set_err(char *err, int n, const char *m) { if (err && n > 0) snprint
 
 saturn_t *saturn_create(disc_t *disc, const char *bram_path, char *err, int errlen)
 {
+    return saturn_create_ex(disc, bram_path, NULL, err, errlen);
+}
+
+saturn_t *saturn_create_ex(disc_t *disc, const char *bram_path, const char *bios_path, char *err, int errlen)
+{
     saturn_t *s = (saturn_t *)calloc(1, sizeof *s);
     if (!s) { set_err(err, errlen, "out of memory"); return NULL; }
+    if (bios_path && bios_path[0]) {
+        FILE *f = fopen(bios_path, "rb");
+        size_t n = 0;
+        if (f) { n = fread(s->bios, 1, sizeof s->bios, f); fclose(f); }
+        if (n != sizeof s->bios) {
+            set_err(err, errlen, f ? "the BIOS file must be the 512 KB Saturn BIOS ROM" : "cannot open the BIOS file");
+            free(s);
+            return NULL;
+        }
+        s->real_bios = 1;
+    }
     s->wram_lo = (uint8_t *)calloc(1, 0x100000);
     s->wram_hi = (uint8_t *)calloc(1, 0x100000);
     s->vdp2.frame = (uint32_t *)calloc(704 * 512, 4);
@@ -273,6 +290,7 @@ saturn_t *saturn_create(disc_t *disc, const char *bram_path, char *err, int errl
 
     sh2_bus_t bus = { b_rd8, b_rd16, b_rd32, b_wr8, b_wr16, b_wr32, b_fetch, b_hle, b_irq_ack, s };
     sh2_init(&s->msh2, &bus, 0);
+    sh2_init(&s->ssh2, &bus, 1);
 
     scu_reset(s);
     smpc_reset(s);
@@ -300,10 +318,16 @@ saturn_t *saturn_create(disc_t *disc, const char *bram_path, char *err, int errl
     }
     uint8_t *prog = disc_load(disc, lba, size);
     if (!prog) { saturn_destroy(s); set_err(err, errlen, "cannot read the boot program"); return NULL; }
-    memcpy(&s->wram_hi[first_read & 0xFFFFF], prog, size);
     s->boot_image = prog;
     s->boot_addr = first_read;
     s->boot_size = size;
+    if (s->real_bios) {
+        /* Power on: the BIOS ROM boots the disc itself (and loads the program above). */
+        memset(s->wram_hi, 0, 0x100000);
+        sh2_reset(&s->msh2);
+        return s;
+    }
+    memcpy(&s->wram_hi[first_read & 0xFFFFF], prog, size);
 
     bios_install(s);
     s->msh2.vbr = 0x06000000u;

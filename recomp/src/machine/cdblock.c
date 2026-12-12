@@ -127,12 +127,18 @@ static void load_dir(saturn_t *s, uint32_t lba, uint32_t size)
             c->fs_entry[c->fs_count].lba = elba;
             c->fs_entry[c->fs_count].size = esz;
             c->fs_entry[c->fs_count].flags = sec[i + 25];
-            c->fs_entry[c->fs_count].fn = sec[i + 28];   /* interleave/unit: file number unused on mode 1 */
+            /* file number: from the CD-XA system use area when present (mode 2 files), else 0 */
+            {
+                uint8_t fn = 0;
+                uint32_t su = i + 33 + sec[i + 32] + ((sec[i + 32] & 1) ? 0 : 1);
+                if (su + 8 <= (uint32_t)i + len && su + 8 <= 2048 && sec[su + 6] == 'X' && sec[su + 7] == 'A') fn = sec[su + 8];
+                c->fs_entry[c->fs_count].fn = fn;
+            }
             c->fs_count++;
             i += len;
         }
     }
-    c->fs_first = 0;
+    c->fs_first = c->fs_count > 2 ? 2 : 0;           /* the scope starts after "." and ".." */
     c->fs_valid = 1;
 }
 
@@ -658,7 +664,7 @@ static void execute(saturn_t *s)
             put32(e, c->fs_entry[id].lba + LEAD);
             put32(e + 4, c->fs_entry[id].size);
             e[8] = 0; e[9] = 0;
-            e[10] = c->fs_entry[id].fn;
+            e[10] = (uint8_t)id;                    /* the file's ID in the directory (the BIOS checks it) */
             e[11] = c->fs_entry[id].flags;
         }
         xfer_words(s, buf, (uint32_t)n * 12);
