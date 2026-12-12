@@ -9,7 +9,7 @@ recompilation (`recomp/`) live in the same repository.
 
 | Area | Decision | Why |
 |---|---|---|
-| Main SH-2 (game code) | **Native C**: the decompiled functions from `../src`, plus a static SH-2 → C recompiler for everything not decompiled yet (overlays `OL00`–`OL15`, slave SH-2 jobs, BIOS-call stubs) | Native speed, debuggable C; full coverage without waiting for the decomp |
+| Main SH-2 (game code) | **Native C from a static SH-2 → C recompiler** (`tools/sh2recomp.py`), using the decomp's function boundaries (`../config/symbols.txt`) and interpreter profiles as seeds. The decompiled C in `../src` cannot be linked as is (absolute Saturn addresses, pointers stored in 32-bit fields, big-endian layouts); its functions get swapped in one by one as they are made portable | Native code for the whole boot program now, independent of decomp progress |
 | SH-2 safety net | **Own SH-2 interpreter** (MIT), generated from the same instruction-semantics table as the recompiler. Unknown/unverified code falls back to it; a write journal with rollback lets `--verify` run native and interpreted side by side and report the first divergence | Same differential model as ReplicantGaiden, but without GPL code |
 | Video | **New VDP1 + VDP2 engine, GPU first** (RT64-style): every frame the VDP1 command list and VDP2 register/VRAM state are turned into GPU draws through SDL_GPU (Vulkan / D3D12 / Metal), GLES2 path for handhelds. A software renderer at native resolution is kept as the reference that is compared pixel by pixel with Yabause | Real 1×–4× re-rasterisation (not upscaling), HD texture replacement, widescreen hacks become possible |
 | Sound | **Emulated**: 68000 (Musashi, MIT) running the disc's `SDDRVS.BIN` + a new SCSP implementation (32 slots, FM, DSP, PCM streaming for FMV), CD-DA mixed from the disc or from replacement files | The sound driver is small and must be sample-exact; nothing to gain recompiling it |
@@ -46,9 +46,8 @@ host: window, input (Saturn pad), menu, settings.ini, 16:9 bezel, headless/CI
   areas). The gems glow with Hikaru/Umi/Fuu HP and the circles flare on spells
   once the party RAM is mapped (`GameTelemetry`); until then only the idle
   animation plays.
-  - The current artwork's opening is 1506×1405 (aspect 1.07), so the 4:3 game has
-    bars above and below. A regenerated picture should use an exact 4:3 opening of
-    1872×1404 at `408,54,2279,1457`; only the `.ini` changes.
+  - The current artwork's opening is `457,0,2229,1511` (full height); the 4:3 game
+    fills it with thin side bars.
 - Headless mode and `--bezel-preview` for CI; `--verify` differential testing.
 - Builds: Linux/Windows/macOS (SDL3) and PortMaster (SDL2/GLES2, `-DFH_SDL2=ON`).
 
@@ -57,18 +56,42 @@ host: window, input (Saturn pad), menu, settings.ini, 16:9 bezel, headless/CI
 | # | Phase | Done when |
 |---|---|---|
 | 1 | Host: CMake, disc reader, settings, menu, bezel, BYOD check | ✅ 2026-12-12: window + bezel + menu; `--check` identifies the USA disc (boot `0`, crc32 `7fb0c226`); ctest green |
-| 2 | Machine core: memory map, SH-2 interpreter, SMPC/SCU/interrupts, BIOS HLE, CD HLE; game boots from the disc's `0` under the interpreter | Work RAM after boot matches Yabause (`tools/libretro_run.py --hwram`) |
-| 3 | Native code: link `../src` functions through a dispatch table (address → C), journal + rollback, `--verify` | Title screen reached with native code, zero divergences |
-| 4 | Software VDP1/VDP2 reference renderer | Attract, title and menu frames identical to Yabause |
+| 2 | Machine core: memory map, SH-2 interpreter, SMPC/SCU/interrupts, BIOS HLE, CD HLE; game boots from the disc's `0` under the interpreter | ✅ 2026-12-12: boots without a BIOS through the intro FMV, title and main menu. Work RAM at the title vs Yabause: program code and static data identical; the remaining 0.6 % is the BIOS work area/stacks (our BIOS is HLE) and timing state (FMV/PCM player buffers, task timers), as Yabause also spent ~700 frames in the BIOS animation |
+| 3 | Native code: dispatch table (address → C), journal + rollback, `--verify` | ✅ 2026-12-12: 21 212 recompiled blocks (112 905 instructions) run 99.6 % of the instructions to the menu; `fhrun --verify` checked 677 M block executions against the interpreter with **0 divergences** (8.4 M touched MMIO and are not replayable); title and menu pictures bit-identical to the interpreter |
+| 4 | Software VDP1/VDP2 reference renderer | ✅ 2026-12-12: title (all frames) and main menu 100 % identical to Yabause at the Saturn's 5-bit colour precision (`tools/compare_frames.py`); intro FMV frames identical whenever both show the same movie frame (the decoders run at their own pace) |
 | 5 | Sound: Musashi + SCSP + CD-DA + Cinepak PCM | Intro FMV audio correlates with Yabause capture |
 | 6 | GPU renderer (SDL_GPU) N×, xBR, CRT, FMV upscale | Matches the reference at 1×; 60 fps at 4× |
 | 7 | Static SH-2 → C recompiler for overlays and slave code | `--verify` clean through a full playthrough segment |
 | 8 | Bezel telemetry (party HP/MP, spells), Audio Remaster, save states, rebinding | — |
 | 9 | Packages: Linux/Windows/macOS + PortMaster | Tested on a handheld |
 
+## Phase 3 in detail: native code
+
+- `tools/sh2recomp.py` reads the boot program from the user's disc **at build time**
+  (`-DFH_DISC=disc.cue`), finds code by recursive descent from the seeds (decomp
+  function entries, `data/native_seeds_usa.txt` from `fhrun --profile`, and
+  program addresses found in PC-relative literals), splits it into basic blocks and
+  writes one C function per block into `build/gen/`. Each instruction becomes
+  `sh2_exec_body(c, OPCODE, PC, 0)` with constants: the interpreter's own semantics
+  (`src/machine/sh2_ops.h`), always inlined and folded by the compiler, so native and
+  interpreted code cannot disagree by construction. Nothing generated is committed.
+- `src/machine/native.c`: before each instruction the interpreter asks the native
+  hook; a block runs when its address is in the table and its bytes in RAM still
+  equal the original program (code later replaced by overlays falls back to the
+  interpreter). Interrupts are taken between blocks.
+- `--verify`: every block runs natively with a journal of its memory writes, the
+  machine is rolled back, the same instructions run through the interpreter, and
+  CPU state plus every written byte are compared. Blocks that touched MMIO are run
+  once and counted as unverifiable.
+
 ## Verification
 
-- `ctest` in `recomp/build`: no-disc message, bezel preview, and (with
-  `FH_TEST_DISC=/path/disc.cue`) the disc identity check.
+- `ctest` in `recomp/build`: no-disc message, bezel preview, and with
+  `FH_TEST_DISC=/path/disc.cue`: disc identity, boot to the title under the
+  interpreter, the windowed app headless, and (built with `FH_DISC`) `native_verify`
+  (0 divergences to the title).
+- `tools/fhrun`: headless machine runner (snapshots, scripted pad, RAM dumps,
+  `--native`, `--verify`, `--profile`).
+- `tools/compare_frames.py`: our snapshots against Yabause's at 5-bit precision.
 - Oracle: Yabause through `tools/libretro_run.py` (frames, audio, work-RAM dumps,
   scripted pad input).

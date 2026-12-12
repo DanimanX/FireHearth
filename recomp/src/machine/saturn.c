@@ -34,6 +34,8 @@ static uint8_t *mem_ptr(saturn_t *s, uint32_t a, int write)
     }
 }
 
+uint8_t *sat_mem_ptr(saturn_t *s, uint32_t a, int write) { return mem_ptr(s, a, write); }
+
 static uint32_t mmio_read(saturn_t *s, uint32_t a, int size)
 {
     a &= 0x07FFFFFFu;
@@ -299,7 +301,9 @@ saturn_t *saturn_create(disc_t *disc, const char *bram_path, char *err, int errl
     uint8_t *prog = disc_load(disc, lba, size);
     if (!prog) { saturn_destroy(s); set_err(err, errlen, "cannot read the boot program"); return NULL; }
     memcpy(&s->wram_hi[first_read & 0xFFFFF], prog, size);
-    free(prog);
+    s->boot_image = prog;
+    s->boot_addr = first_read;
+    s->boot_size = size;
 
     bios_install(s);
     s->msh2.vbr = 0x06000000u;
@@ -314,6 +318,7 @@ void saturn_destroy(saturn_t *s)
 {
     if (!s) return;
     if (s->bram.dirty) bram_save(s);
+    free(s->boot_image);
     free(s->wram_lo);
     free(s->wram_hi);
     free(s->vdp2.frame);

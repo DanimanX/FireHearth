@@ -10,19 +10,31 @@ on the FireHearth decompilation in this repository. Architecture and phases:
 
 ## State
 
-Phase 1 (host) is done: window, settings, in-game menu, illustrated 16:9 bezel
-with animated gems, magic circles and particles, disc identification. The
-Saturn machine (phase 2+) is not connected yet, so the game area shows a test card.
+Phases 1–4 are done (details in [`docs/PLAN.md`](docs/PLAN.md)):
+
+- host: window, settings, in-game menu, illustrated 16:9 bezel with animated
+  gems, magic circles and particles, disc identification;
+- machine: SH-2 interpreter, SCU, SMPC, CD block HLE, VDP1/VDP2 software renderer,
+  SCSP with the game's own sound driver on a 68000 — no BIOS needed. The game
+  boots through the intro movie, title and main menu, picture-identical to Yabause;
+- native code: the boot program is recompiled to C at build time from your disc
+  and runs 99.6 % of the instructions, checked block by block against the
+  interpreter (`--verify`, zero divergences).
+
+Sound output (phase 5) and the GPU renderer (phase 6) are next: for now the game
+is silent and drawn at the native 320×224.
 
 ## Building
 
 ```bash
-cmake -S recomp -B recomp/build -G Ninja
+cmake -S recomp -B recomp/build -G Ninja -DFH_DISC="/path/to/Magic Knight Rayearth (USA).cue"
 cmake --build recomp/build
-ctest --test-dir recomp/build
+FH_TEST_DISC="/path/to/Magic Knight Rayearth (USA).cue" ctest --test-dir recomp/build
 ```
 
-SDL3 is used from the system or downloaded. Handheld build: `-DFH_SDL2=ON`.
+`FH_DISC` lets the build recompile the game's boot program to C from your disc;
+without it everything runs on the SH-2 interpreter. SDL3 is used from the system
+or downloaded. Handheld build: `-DFH_SDL2=ON`.
 
 ## Running
 
@@ -30,12 +42,19 @@ SDL3 is used from the system or downloaded. Handheld build: `-DFH_SDL2=ON`.
 recomp/build/firehearth "/path/to/Magic Knight Rayearth (USA).cue"
 recomp/build/firehearth --check disc.cue          # identify the disc and exit
 recomp/build/firehearth --bezel-preview out.bmp   # render one bezel picture (no display needed)
+recomp/build/firehearth disc.cue --interpret      # force the SH-2 interpreter
+recomp/build/fhrun disc.cue --frames 3000 --verify  # headless run, native code checked
 ```
 
 The disc can also go next to the executable, in `disc/`, or in `settings.ini` (`disc=`).
 
-| Key / button | Action |
+| Key / button | Saturn pad / action |
 |---|---|
+| Arrows, D-pad, left stick | D-pad |
+| Enter, Start | Start |
+| Z / X / C, South / East / R1 | A / B / C |
+| A / S / D, West / North / L1 | X / Y / Z |
+| Q / W, L2 / R2 | L / R |
 | Esc / Tab, Select+Start, Guide | In-game menu |
 | Q/E, L1/R1 | Menu tabs |
 | F11 | Fullscreen |

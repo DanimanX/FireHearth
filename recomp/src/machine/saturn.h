@@ -189,8 +189,10 @@ struct saturn {
     int reset_requested;
     int quit;
 
-    /* native code: address -> function, filled by the recompiled code (phase 3) */
-    int (*native_call)(saturn_t *s, sh2_t *cpu, uint32_t pc);
+    /* the boot program as loaded from the disc: the reference the native blocks are checked
+     * against before they run (overlays may later replace parts of it) */
+    uint8_t *boot_image;
+    uint32_t boot_addr, boot_size;
     int verbose;
     uint64_t unmapped_reads, unmapped_writes;
 };
@@ -202,6 +204,9 @@ void saturn_destroy(saturn_t *s);
 void saturn_run_frame(saturn_t *s);
 /* Set pad state: active-low Saturn standard pad bits (see smpc.c). */
 void saturn_set_pad(saturn_t *s, int port, uint16_t bits);
+
+/* Host pointer for plain memory (RAM, VRAM, CRAM), or NULL for MMIO and read-only areas. */
+uint8_t *sat_mem_ptr(saturn_t *s, uint32_t a, int write);
 
 /* Bus (big-endian) used by the SH-2 and by DMA. */
 uint8_t sat_rd8(saturn_t *s, uint32_t a);

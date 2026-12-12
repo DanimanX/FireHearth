@@ -59,6 +59,15 @@ struct sh2 {
     /* INTC */
     uint16_t ipra, iprb, vcra, vcrb, vcrc, vcrd, vcrwdt, icr_intc;
 
+    /* Native code (phase 3): called before each interpreted instruction; returns nonzero if it
+     * ran a recompiled block starting at pc. NULL = pure interpreter. */
+    int (*native_hook)(sh2_t *c);
+    /* Block-entry profile: one byte per halfword of [entry_base, entry_base + entry_len),
+     * set when execution arrives at that address other than by falling through. */
+    uint8_t *entry_map;
+    uint32_t entry_base, entry_len;
+
+    uint64_t interp_insns;      /* instructions executed by the interpreter loop */
     uint32_t last_pc;           /* for diagnostics */
     int trace;                  /* print every instruction (debug) */
     int illegal;                /* set when an undefined opcode was hit */

@@ -14,6 +14,8 @@
 #include <vector>
 extern "C" {
 #include "disc.h"
+#include "native.h"
+#include "saturn.h"
 #include "saturn_video.h"
 }
 #include "bezel.h"
@@ -109,15 +111,28 @@ static SDL_FRect plain_game_rect(int ow, int oh, int aspect) {
 struct Frame {
     BezelRenderer bezel;
     SDL_Texture* game = nullptr;
+    int gw = SAT_WIDTH, gh = SAT_HEIGHT;      // size of the current game picture
+    int tex_w = 0, tex_h = 0;
+    bool live = false;                        // a machine is supplying pictures
     std::vector<uint32_t> px = std::vector<uint32_t>((size_t)SAT_WIDTH * SAT_HEIGHT);
 
+    // Latest picture from the VDP2 (0x00RRGGBB, w x h).
+    void set_picture(const uint32_t* src, int w, int h) {
+        if (!src || w <= 0 || h <= 0) return;
+        gw = w; gh = h; live = true;
+        px.resize((size_t)w * h);
+        for (size_t i = 0; i < px.size(); i++) px[i] = 0xFF000000u | src[i];
+    }
+
     void draw(SDL_Renderer* ren, int ow, int oh, const Settings& st, const GameTelemetry& tel, float t) {
-        if (!game) {
-            game = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, SAT_WIDTH, SAT_HEIGHT);
-            sat_test_card(px.data());
+        if (!live && !game) sat_test_card(px.data());
+        if (!game || tex_w != gw || tex_h != gh) {
+            if (game) SDL_DestroyTexture(game);
+            game = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, gw, gh);
+            tex_w = gw; tex_h = gh;
         }
         SDL_SetTextureScaleMode(game, st.linear ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
-        SDL_UpdateTexture(game, nullptr, px.data(), SAT_WIDTH * 4);
+        SDL_UpdateTexture(game, nullptr, px.data(), gw * 4);
 
         BezelConfig bc;
         bc.enabled = st.bezel; bc.anim = st.bezel_anim; bc.hud = st.bezel_hud; bc.scanlines = st.scanlines;
@@ -126,14 +141,15 @@ struct Frame {
         SDL_FRect dst = bezel.is_active(ow, oh, bc) ? bezel.compute_game_rect(ow, oh, bc) : plain_game_rect(ow, oh, st.aspect);
         bezel.render_back(ren, ow, oh, bc);
         SDL_RenderTexture(ren, game, nullptr, &dst);
-        draw_scanlines(ren, dst, SAT_HEIGHT, st.scanlines);
+        draw_scanlines(ren, dst, gh, st.scanlines);
         bezel.render_front(ren, ow, oh, tel, bc, t);
+        if (live) return;
 
-        // Phase-1 caption inside the game area.
+        // Without a machine (bezel preview): caption inside the game area.
         const int k = std::max(1, (int)(dst.h / 240.0f));
         SDL_SetRenderScale(ren, (float)k, (float)k);
         SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
-        const char* msg = "Saturn machine not connected yet (phase 2)";
+        const char* msg = "Bezel preview: no game running";
         SDL_RenderDebugText(ren, (dst.x + dst.w * 0.5f) / (float)k - 4.0f * (float)std::strlen(msg),
                             (dst.y + dst.h * 0.88f) / (float)k, msg);
         SDL_SetRenderScale(ren, 1.0f, 1.0f);
@@ -143,6 +159,49 @@ struct Frame {
         bezel.release();
     }
 };
+
+// Saturn standard pad word (active low): keyboard and every connected gamepad, OR-ed together.
+// Keyboard: arrows, Enter=Start, Z/X/C = A/B/C, A/S/D = X/Y/Z, Q/W = L/R.
+static uint16_t read_pad(const std::vector<SDL_Gamepad*>& pads) {
+    enum : uint16_t { RIGHT = 0x8000, LEFT = 0x4000, DOWN = 0x2000, UP = 0x1000, START = 0x0800, A = 0x0400,
+                      C = 0x0200, B = 0x0100, R = 0x0080, X = 0x0040, Y = 0x0020, Z = 0x0010, L = 0x0008 };
+    uint16_t on = 0;
+    const bool* k = SDL_GetKeyboardState(nullptr);
+    if (k[SDL_SCANCODE_RIGHT]) on |= RIGHT;
+    if (k[SDL_SCANCODE_LEFT]) on |= LEFT;
+    if (k[SDL_SCANCODE_DOWN]) on |= DOWN;
+    if (k[SDL_SCANCODE_UP]) on |= UP;
+    if (k[SDL_SCANCODE_RETURN]) on |= START;
+    if (k[SDL_SCANCODE_Z]) on |= A;
+    if (k[SDL_SCANCODE_X]) on |= B;
+    if (k[SDL_SCANCODE_C]) on |= C;
+    if (k[SDL_SCANCODE_A]) on |= X;
+    if (k[SDL_SCANCODE_S]) on |= Y;
+    if (k[SDL_SCANCODE_D]) on |= Z;
+    if (k[SDL_SCANCODE_Q]) on |= L;
+    if (k[SDL_SCANCODE_W]) on |= R;
+    for (SDL_Gamepad* g : pads) {
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) on |= RIGHT;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) on |= LEFT;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) on |= DOWN;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_UP)) on |= UP;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_START)) on |= START;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_SOUTH)) on |= A;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_EAST)) on |= B;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) on |= C;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_WEST)) on |= X;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_NORTH)) on |= Y;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) on |= Z;
+        if (SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16000) on |= L;
+        if (SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16000) on |= R;
+        const int ax = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX), ay = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY);
+        if (ax > 16000) on |= RIGHT;
+        if (ax < -16000) on |= LEFT;
+        if (ay > 16000) on |= DOWN;
+        if (ay < -16000) on |= UP;
+    }
+    return (uint16_t)~on;
+}
 
 static SDL_Renderer* create_renderer(SDL_Window* win, const std::string& pref) {
     SDL_Renderer* ren = nullptr;
@@ -224,6 +283,22 @@ int main(int argc, char** argv) {
     if (!open_disc(disc, disc_path, true)) return 1;
     if (check_only) { disc_close(&disc); return 0; }
     st.disc = disc_path;
+    bool interpret = false;
+    long max_frames = -1;                      // --frames N: quit after N frames (headless tests)
+    const char* shot = nullptr;                // --screenshot F: save the last picture as BMP
+    for (int i = 1; i < argc; i++) {
+        if (!std::strcmp(argv[i], "--interpret")) interpret = true;
+        else if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) max_frames = std::atol(argv[++i]);
+        else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) shot = argv[++i];
+    }
+    long frame_no = 0;
+
+    char merr[512];
+    saturn_t* sat = saturn_create(&disc, "backup.ram", merr, sizeof merr);
+    if (!sat) { std::fprintf(stderr, "FireHearth: %s\n", merr); disc_close(&disc); return 1; }
+    if (interpret) std::fprintf(stderr, "cpu: SH-2 interpreter (--interpret)\n");
+    else if (native_attach(sat, NATIVE_ON, merr, sizeof merr)) std::fprintf(stderr, "cpu: SH-2 interpreter: %s\n", merr);
+    else std::fprintf(stderr, "cpu: native code (%d recompiled blocks)\n", fh_native_block_count);
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) { std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError()); return 1; }
     const int init_h = 240 * st.window_scale;
@@ -288,6 +363,13 @@ int main(int argc, char** argv) {
             }
         }
 
+        if (!menu) {
+            saturn_set_pad(sat, 0, read_pad(pads));
+            saturn_run_frame(sat);
+            fr.set_picture(sat->vdp2.frame, sat->vdp2.frame_w, sat->vdp2.frame_h);
+            if (sat->quit) running = false;
+        }
+
         int ow = 0, oh = 0;
         SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
         const float t = (float)((double)(SDL_GetTicksNS() - t_start) / 1e9);
@@ -296,6 +378,12 @@ int main(int argc, char** argv) {
         if (st.show_fps) {
             SDL_SetRenderDrawColor(ren, 255, 255, 0, 255);
             SDL_RenderDebugTextFormat(ren, 8, 8, "%.1f fps  %s", fps, SDL_GetRendererName(ren));
+        }
+        if (max_frames >= 0 && ++frame_no >= max_frames) {
+            if (shot) {
+                if (SDL_Surface* sf = SDL_RenderReadPixels(ren, nullptr)) { SDL_SaveBMP(sf, shot); SDL_DestroySurface(sf); }
+            }
+            running = false;
         }
         SDL_RenderPresent(ren);
 
@@ -309,6 +397,8 @@ int main(int argc, char** argv) {
     SDL_DestroyRenderer(ren);
     SDL_DestroyWindow(win);
     SDL_Quit();
+    native_detach(sat);
+    saturn_destroy(sat);
     disc_close(&disc);
     return 0;
 }

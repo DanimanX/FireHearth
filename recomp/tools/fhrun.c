@@ -1,10 +1,15 @@
 /* fhrun: run the Saturn machine headless (debugging and CI).
  *   fhrun disc.cue [--frames N] [--snap-every K] [--snap F] [--out DIR] [--press FROM-TO:BTN]
  *                  [--trace-from F] [--verbose N] [--dump-hwram F]
+ *                  [--native | --verify] [--profile FILE]
+ * --native runs the recompiled blocks; --verify also checks each one against the interpreter.
+ * --profile writes the block entries of the boot program seen while interpreting (seeds for
+ * tools/sh2recomp.py).
  * Buttons: up down left right start a b c x y z l r (frames are 0-based). */
 #include "saturn.h"
 #include "disc.h"
 #include "m68k.h"
+#include "native.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -35,7 +40,8 @@ static uint16_t btn_bit(const char *n)
 int main(int argc, char **argv)
 {
     const char *disc_path = NULL, *out = ".";
-    int frames = 600, snap_every = 0, trace_from = -1, verbose = 0;
+    int frames = 600, snap_every = 0, trace_from = -1, verbose = 0, native = NATIVE_OFF;
+    const char *profile = NULL;
     int snaps[64], nsnaps = 0, dumps[64], ndumps = 0;
     struct { int from, to; uint16_t bit; } press[64];
     int npress = 0;
@@ -47,6 +53,9 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--verbose") && i + 1 < argc) verbose = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--native")) native = NATIVE_ON;
+        else if (!strcmp(argv[i], "--verify")) native = NATIVE_VERIFY;
+        else if (!strcmp(argv[i], "--profile") && i + 1 < argc) profile = argv[++i];
         else if (!strcmp(argv[i], "--press") && i + 1 < argc && npress < 64) {
             char btn[16];
             if (sscanf(argv[++i], "%d-%d:%15s", &press[npress].from, &press[npress].to, btn) == 3) {
@@ -62,6 +71,12 @@ int main(int argc, char **argv)
     saturn_t *s = saturn_create(&disc, NULL, err, sizeof err);
     if (!s) { fprintf(stderr, "%s\n", err); return 1; }
     s->verbose = verbose;
+    if (native != NATIVE_OFF && native_attach(s, native, err, sizeof err)) { fprintf(stderr, "%s\n", err); return 1; }
+    if (profile) {
+        s->msh2.entry_base = s->boot_addr;
+        s->msh2.entry_len = s->boot_size;
+        s->msh2.entry_map = calloc(s->boot_size / 2 + 1, 1);
+    }
     for (int f = 0; f < frames && !s->quit; f++) {
         uint16_t pad = 0xFFFF;
         for (int k = 0; k < npress; k++) if (f >= press[k].from && f <= press[k].to) pad &= (uint16_t)~press[k].bit;
@@ -97,7 +112,29 @@ int main(int argc, char **argv)
         }
         fprintf(stderr, "\n");
     }
+    if (native != NATIVE_OFF) {
+        const native_stats_t *st = native_stats();
+        fprintf(stderr, "native: %llu blocks (%llu instructions, %.2f%% of all), %llu stale", (unsigned long long)st->blocks,
+                (unsigned long long)st->insns, 100.0 * (double)st->insns / (double)(st->insns + s->msh2.interp_insns + 1),
+                (unsigned long long)st->stale);
+        if (native == NATIVE_VERIFY)
+            fprintf(stderr, "; verified %llu, unverifiable (MMIO) %llu, divergent %llu", (unsigned long long)st->verified,
+                    (unsigned long long)st->unverified_io, (unsigned long long)st->divergent);
+        fprintf(stderr, "\n");
+    }
+    if (profile) {
+        FILE *f = fopen(profile, "a");
+        int n = 0;
+        if (f) {
+            for (uint32_t k = 0; k < s->boot_size / 2; k++)
+                if (s->msh2.entry_map[k]) { fprintf(f, "%08x\n", s->boot_addr + k * 2); n++; }
+            fclose(f);
+        }
+        fprintf(stderr, "profile: %d block entries appended to %s\n", n, profile);
+        free(s->msh2.entry_map);
+    }
+    int rc = (native == NATIVE_VERIFY && native_stats()->divergent) ? 3 : 0;
     saturn_destroy(s);
     disc_close(&disc);
-    return 0;
+    return rc;
 }

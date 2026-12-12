@@ -64,8 +64,40 @@ target_include_directories(fhmachine PUBLIC src/machine)
 target_link_libraries(fhmachine PUBLIC fhdisc musashi)
 target_compile_options(fhmachine PRIVATE -Wall -Wextra)
 
+# Native code (phase 3): the boot program recompiled to C at build time from YOUR disc.
+# Nothing derived from the game is committed; without FH_DISC everything is interpreted.
+set(FH_DISC "" CACHE FILEPATH "Magic Knight Rayearth (USA) .cue/.iso to recompile the boot program from")
+if(FH_DISC)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(FH_GEN_DIR ${CMAKE_BINARY_DIR}/gen)
+  set(FH_GEN_FILES ${FH_GEN_DIR}/native_table.c)
+  foreach(i RANGE 0 31)
+    if(i LESS 10)
+      list(APPEND FH_GEN_FILES ${FH_GEN_DIR}/native_0${i}.c)
+    else()
+      list(APPEND FH_GEN_FILES ${FH_GEN_DIR}/native_${i}.c)
+    endif()
+  endforeach()
+  add_custom_command(
+    OUTPUT ${FH_GEN_FILES}
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/sh2recomp.py
+            --disc ${FH_DISC}
+            --symbols ${CMAKE_CURRENT_SOURCE_DIR}/../config/symbols.txt
+            --seeds ${CMAKE_CURRENT_SOURCE_DIR}/data/native_seeds_usa.txt
+            --out ${FH_GEN_DIR} --files 32
+    DEPENDS tools/sh2recomp.py data/native_seeds_usa.txt ${CMAKE_CURRENT_SOURCE_DIR}/../config/symbols.txt
+            src/machine/sh2_ops.h
+    COMMENT "Recompiling the boot program to C (sh2recomp)"
+    VERBATIM)
+  add_library(fhnative STATIC src/machine/native.c ${FH_GEN_FILES})
+  set_source_files_properties(${FH_GEN_FILES} PROPERTIES COMPILE_OPTIONS "-w;-O1")
+else()
+  add_library(fhnative STATIC src/machine/native.c src/machine/native_none.c)
+endif()
+target_link_libraries(fhnative PUBLIC fhmachine)
+
 add_executable(fhrun tools/fhrun.c)
-target_link_libraries(fhrun PRIVATE fhmachine)
+target_link_libraries(fhrun PRIVATE fhnative)
 
 add_library(fhvideo STATIC src/video/test_card.c)
 target_include_directories(fhvideo PUBLIC src/video)
@@ -79,7 +111,7 @@ add_executable(firehearth
   src/host/main.cpp
   src/host/bezel.cpp
   src/host/menu.cpp)
-target_link_libraries(firehearth PRIVATE ${FH_SDL_TARGET} fhdisc fhvideo fhimage)
+target_link_libraries(firehearth PRIVATE ${FH_SDL_TARGET} fhnative fhdisc fhvideo fhimage)
 target_compile_options(firehearth PRIVATE -Wall -Wextra)
 target_compile_definitions(firehearth PRIVATE FH_VERSION="${PROJECT_VERSION}"
                                               FH_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
@@ -111,4 +143,15 @@ set_tests_properties(bezel_preview PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dumm
 if(DEFINED ENV{FH_TEST_DISC})
   add_test(NAME disc_check COMMAND firehearth --check "$ENV{FH_TEST_DISC}")
   set_tests_properties(disc_check PROPERTIES PASS_REGULAR_EXPRESSION "crc32 7fb0c226")
+  # The game boots and reaches the title under the interpreter (phase 2).
+  add_test(NAME boot_title COMMAND fhrun "$ENV{FH_TEST_DISC}" --frames 2700 --press 2300-2310:start --out ${CMAKE_BINARY_DIR})
+  set_tests_properties(boot_title PROPERTIES FAIL_REGULAR_EXPRESSION "illegal opcode|soft reset")
+  # The whole window path: machine + bezel, headless.
+  add_test(NAME app_headless COMMAND firehearth "$ENV{FH_TEST_DISC}" --frames 300 --screenshot ${CMAKE_BINARY_DIR}/app_headless.bmp)
+  set_tests_properties(app_headless PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+  if(FH_DISC)
+    # Every recompiled block checked against the interpreter up to the title (phase 3).
+    add_test(NAME native_verify COMMAND fhrun "$ENV{FH_TEST_DISC}" --frames 2700 --press 2300-2310:start --verify --out ${CMAKE_BINARY_DIR})
+    set_tests_properties(native_verify PROPERTIES PASS_REGULAR_EXPRESSION "divergent 0")
+  endif()
 endif()
