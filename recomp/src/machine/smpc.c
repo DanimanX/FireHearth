@@ -3,7 +3,7 @@
  * Registers sit on odd byte addresses (IREG0 at +0x01, COMREG +0x1F, OREG0 +0x21, SR +0x61,
  * SF +0x63). INTBACK returns the status block (SR bit7 = 0) and, after the game toggles the
  * IREG0 continue bit, the peripheral block (SR bit7 = 1), each followed by an SMPC interrupt,
- * which is what the game's handler at 0x060AA0F2 expects. Two standard pads are reported. */
+ * which is what the game's handler at 0x060AA0F2 expects. Port 1 always has a standard pad; port 2 only once the host drives it. */
 #include "saturn.h"
 
 #include <string.h>
@@ -58,6 +58,10 @@ static void fill_peripherals(saturn_t *s)
     int o = 0;
     memset(m->oreg, 0, sizeof m->oreg);
     for (int port = 0; port < 2; port++) {
+        if (port > 0 && !m->pad_connected[port]) {
+            m->oreg[o++] = 0xF0;                          /* direct connection, nothing plugged in */
+            continue;
+        }
         m->oreg[o++] = 0xF1;                              /* direct connection, one peripheral */
         m->oreg[o++] = 0x02;                              /* standard pad, 2 data bytes */
         m->oreg[o++] = (uint8_t)(m->pad[port] >> 8);

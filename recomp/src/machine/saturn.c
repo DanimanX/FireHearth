@@ -252,7 +252,7 @@ void saturn_run_frame(saturn_t *s)
 
 void saturn_set_pad(saturn_t *s, int port, uint16_t bits)
 {
-    if (port >= 0 && port < 2) s->smpc.pad[port] = bits;
+    if (port >= 0 && port < 2) { s->smpc.pad[port] = bits; s->smpc.pad_connected[port] = 1; }
 }
 
 /* ------------------------------------------------------------------ boot */

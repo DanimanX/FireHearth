@@ -20,12 +20,13 @@ enum {
     HLE_BUP_SELPART, HLE_BUP_FORMAT, HLE_BUP_STAT, HLE_BUP_WRITE, HLE_BUP_READ, HLE_BUP_DELETE,
     HLE_BUP_DIR, HLE_BUP_VERIFY, HLE_BUP_GETDATE, HLE_BUP_SETDATE,
     HLE_UINT_EXIT = 0xF0,       /* return path of the SETUINT wrapper */
-    HLE_VECTOR = 0xFC,          /* interrupt wrapper entry, vector = (pc - VEC_STUBS) / 2 */
+    HLE_VEC_DEFAULT = 0xFB,     /* default handler: plain rte */
+    HLE_VECTOR = 0xFC,          /* SCU interrupt entry point, vector from its address (scu_entry) */
     HLE_UNKNOWN_SVC = 0xFD,     /* unimplemented service slot = (pc - SVC_STUBS) / 2 */
     HLE_EXCEPTION = 0xFE        /* unexpected exception vector = (pc - EXC_STUBS) / 2 */
 };
 
-#define STUB_BASE 0x00000400u   /* named services: STUB_BASE + 2n */
+#define STUB_BASE 0x00001000u   /* named services: STUB_BASE + 2n */
 #define VEC_STUBS 0x00000800u   /* 128 interrupt wrapper entries */
 #define SVC_STUBS 0x00000A00u   /* 128 unknown service slots (0x06000200 + 4*i) */
 #define EXC_STUBS 0x00000C00u   /* 128 unexpected exception vectors */
@@ -36,10 +37,36 @@ static uint32_t stub(int n) { return STUB_BASE + 2u * (uint32_t)n; }
 static void wr32(saturn_t *s, uint32_t a, uint32_t v) { sat_wr32(s, a, v); }
 static uint32_t rd32(saturn_t *s, uint32_t a) { return sat_rd32(s, a); }
 
+/* The real BIOS keeps its interrupt entry points in high work RAM, and games store what
+ * SYS_GETUINT/SYS_GETSINT return in their own variables. So that work RAM matches a real
+ * console, our HLE traps sit at the same addresses (the addresses only, not BIOS code):
+ * one 6-byte entry per SCU interrupt from 0x06000840 (HBlank-in has its own at 0x060008F0),
+ * the default handler at 0x0600094A, and 0x0600083C as the "no user handler" value. */
+#define BIOS_NO_UINT   0x0600083Cu
+#define BIOS_DEFAULT   0x0600094Au
+#define BIOS_NMI       0x00000420u
+
+static uint32_t scu_entry(int v)
+{
+    if (v == 0x42) return 0x060008F0u;
+    if (v >= 0x40 && v <= 0x41) return 0x06000840u + 6u * (uint32_t)(v - 0x40);
+    if (v >= 0x43 && v <= 0x4D) return 0x0600084Cu + 6u * (uint32_t)(v - 0x43);
+    if (v >= 0x50 && v <= 0x5F) return 0x0600088Eu + 6u * (uint32_t)(v - 0x50);
+    return 0;
+}
+
 static uint32_t default_vector(int v)
 {
-    if (v >= 0x40 && v < 0x80) return VEC_STUBS + 2u * (uint32_t)v;    /* SCU interrupts */
-    return EXC_STUBS + 2u * (uint32_t)v;
+    uint32_t e = scu_entry(v);
+    if (e) return e;
+    if (v == 11) return BIOS_NMI;
+    return BIOS_DEFAULT;
+}
+
+static int vector_of_entry(uint32_t pc)
+{
+    for (int v = 0x40; v < 0x60; v++) if (scu_entry(v) == pc) return v;
+    return -1;
 }
 
 void bios_install(saturn_t *s)
@@ -54,6 +81,12 @@ void bios_install(saturn_t *s)
     }
     for (i = 1; i <= HLE_BUP_SETDATE; i++) rom_op(s, stub(i), (uint16_t)(0xFF00 | i));
     rom_op(s, stub(HLE_UINT_EXIT), 0xFF00 | HLE_UINT_EXIT);
+    rom_op(s, BIOS_NMI, 0xFF00 | HLE_VEC_DEFAULT);
+    /* entry points in work RAM */
+    for (i = 0x40; i < 0x60; i++) if (scu_entry(i)) sat_wr16(s, scu_entry(i), 0xFF00 | HLE_VECTOR);
+    sat_wr16(s, BIOS_DEFAULT, 0xFF00 | HLE_VEC_DEFAULT);
+    sat_wr16(s, BIOS_NO_UINT, 0x000B);              /* rts */
+    sat_wr16(s, BIOS_NO_UINT + 2, 0x0009);          /* nop */
 
     /* Vector table at 0x06000000 */
     for (i = 0; i < 128; i++) wr32(s, 0x06000000u + 4u * (uint32_t)i, default_vector(i));
@@ -78,7 +111,7 @@ void bios_install(saturn_t *s)
     for (uint32_t a = 0x06000328; a < 0x06000330; a += 4) wr32(s, a, 0);
     for (uint32_t a = 0x06000338; a < 0x06000340; a += 4) wr32(s, a, 0);
     for (uint32_t a = 0x0600034C; a < 0x06000354; a += 4) wr32(s, a, 0);
-    for (i = 0; i < 0x80; i++) s->hle_uint[i] = 0;
+    for (i = 0; i < 0x80; i++) s->hle_uint[i] = BIOS_NO_UINT;
     scu_write(s, 0xA0, s->scu_mask_var);
 }
 
@@ -390,9 +423,8 @@ int bios_hle(saturn_t *s, sh2_t *c, int n)
     switch (n) {
     case HLE_SETUINT: {
         uint32_t v = c->r[4] & 0x7F;
-        s->hle_uint[v] = c->r[5];
-        if (c->r[5] == 0 || v < 0x40) wr32(s, 0x06000000u + 4 * v, default_vector((int)v));
-        else wr32(s, 0x06000000u + 4 * v, VEC_STUBS + 2 * v);
+        s->hle_uint[v] = c->r[5] ? c->r[5] : BIOS_NO_UINT;
+        wr32(s, 0x06000000u + 4 * v, default_vector((int)v));
         return 0;
     }
     case HLE_GETUINT: c->r[0] = s->hle_uint[c->r[4] & 0x7F]; return 0;
@@ -448,9 +480,9 @@ int bios_hle(saturn_t *s, sh2_t *c, int n)
         return 1;
     }
     case HLE_VECTOR: {
-        int v = (int)((pc - VEC_STUBS) / 2);
-        uint32_t h = (v >= 0 && v < 0x80) ? s->hle_uint[v] : 0;
-        if (!h) {                       /* nothing registered: plain rte */
+        int v = vector_of_entry(pc);
+        uint32_t h = v >= 0 ? s->hle_uint[v] : 0;
+        if (!h || h == BIOS_NO_UINT) {  /* nothing registered: plain rte */
             c->pc = pop32(s, c);
             c->sr = pop32(s, c) & 0x3F3;
             return 1;
@@ -465,6 +497,11 @@ int bios_hle(saturn_t *s, sh2_t *c, int n)
         c->cycles += 20;
         return 1;
     }
+    case HLE_VEC_DEFAULT:
+        if (s->verbose) fprintf(stderr, "%s: default interrupt/exception handler entered\n", c->name);
+        c->pc = pop32(s, c);
+        c->sr = pop32(s, c) & 0x3F3;
+        return 1;
     case HLE_UNKNOWN_SVC:
         fprintf(stderr, "unimplemented BIOS service 0x%08x called from %08x\n",
                 0x06000200u + 4 * ((pc - SVC_STUBS) / 2), c->pr);

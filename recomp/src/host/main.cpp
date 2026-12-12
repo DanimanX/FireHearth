@@ -391,7 +391,7 @@ int main(int argc, char** argv) {
         const Uint64 now = SDL_GetTicksNS();
         if (now - fps_t0 >= 1000000000ull) { fps = fps_frames * 1e9 / (double)(now - fps_t0); fps_frames = 0; fps_t0 = now; }
     }
-    st.save("settings.ini");
+    if (max_frames < 0) st.save("settings.ini");      // headless test runs leave the settings alone
     for (SDL_Gamepad* g : pads) SDL_CloseGamepad(g);
     fr.release();
     SDL_DestroyRenderer(ren);

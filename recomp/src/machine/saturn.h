@@ -40,6 +40,7 @@ typedef struct {
     int intback_phase;
     int resd;                   /* reset button disabled */
     uint16_t pad[2];            /* active-low standard pad words, set by the host */
+    uint8_t pad_connected[2];   /* port 1 always; port 2 once the host sets it */
     uint8_t smem[4];
     int clock352;
 } smpc_t;
