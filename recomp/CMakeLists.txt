@@ -39,6 +39,34 @@ add_library(fhdisc STATIC src/disc/disc.c)
 target_include_directories(fhdisc PUBLIC src/disc)
 target_compile_options(fhdisc PRIVATE -Wall -Wextra)
 
+# Musashi 68000 (MIT): runs the game's sound driver
+add_library(musashi STATIC
+  third_party/musashi/m68kcpu.c
+  third_party/musashi/m68kops.c
+  third_party/musashi/m68kdasm.c
+  third_party/musashi/softfloat/softfloat.c)
+target_include_directories(musashi PUBLIC third_party/musashi)
+target_compile_options(musashi PRIVATE -w)
+target_link_libraries(musashi PUBLIC m)
+
+# The Saturn machine: SH-2 interpreter, SCU, SMPC, CD block HLE, VDP1, VDP2, SCSP, BIOS HLE
+add_library(fhmachine STATIC
+  src/machine/sh2.c
+  src/machine/saturn.c
+  src/machine/bios.c
+  src/machine/scu.c
+  src/machine/smpc.c
+  src/machine/cdblock.c
+  src/machine/vdp1.c
+  src/machine/vdp2.c
+  src/machine/scsp.c)
+target_include_directories(fhmachine PUBLIC src/machine)
+target_link_libraries(fhmachine PUBLIC fhdisc musashi)
+target_compile_options(fhmachine PRIVATE -Wall -Wextra)
+
+add_executable(fhrun tools/fhrun.c)
+target_link_libraries(fhrun PRIVATE fhmachine)
+
 add_library(fhvideo STATIC src/video/test_card.c)
 target_include_directories(fhvideo PUBLIC src/video)
 target_compile_options(fhvideo PRIVATE -Wall -Wextra)
