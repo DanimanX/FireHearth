@@ -316,6 +316,22 @@ README coverage block is generated directly from `work/verify_shc.json`.
      last-sector byte-count subtraction (`o16`/`o20` swap) in `FUN_060bbef0`
      (`src/core/tu/tu_060bbbc0.c`). Verified full FMV decoding + playback stability
      through **3000+ frames** (`in_ram=True`, zero exceptions or BIOS reboots).
+8. **FMV picture/audio and controller input fixed against retail (2026-12-12):**
+   - 16-bpp Cinepak block decoders now index the centred codebook pointer
+     tables (`FUN_060b8586`, `ptr = table + 128`) with signed bytes, as the
+     retail `mov.b` does; unsigned indices >= 128 produced blocky black FMV.
+     `FUN_060be562` (24-bpp codebook decoder) rewritten from the retail
+     listing (full/selective chunks, `T[y+2u]<<16 | T[y-((u+2v)>>1)]<<8 | T[y+2v]`).
+   - `FUN_060b99d4`/`FUN_060b9a18` keep the FRT timestamp at `+0x94`, not
+     `+0x90`, which is the sample base `FUN_060bf980` uses for the SCSP PCM
+     ring's free space; the clobber caused a stutter every 0.25 s CPK audio chunk.
+   - The SMPC INTBACK handler (unlisted, `0x060AA0F2..0x060AA6CC`) is now
+     implemented in full instead of a stub that only wrote IREG0, so pad
+     data reaches the PER buffer (`0x060A13D8`) and the game responds to input.
+   - Added `tools/libretro_run.py`: headless Yabause libretro runner with
+     scripted joypad presses, PPM screenshots and high-work-RAM dumps. With
+     it, the rebuilt disc matches retail through intro FMV, title, menu and
+     New Game (pixels, audio blocks, pad words `0x060A13DA`/`0x060A13E6`).
 
 ---
 

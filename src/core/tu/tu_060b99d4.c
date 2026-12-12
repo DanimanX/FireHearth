@@ -21,14 +21,16 @@ extern u32 FUN_060b998c(void);
 /* @func 0x060B99D4 DECOMPILED */
 /* Loads the object pointer from the argument, switches the status register to
    the stack area selected by bits 4-7 = 0xF, calls FUN_060b998c, stores the
-   returned value at offset 52 + G_060B9A76 of that object, then restores the
-   previous stack-area selection. */
+   returned value at offset 52 + 0x94 of that object (pool word 0x060B9A76 =
+   0x0094; FUN_060b9a18 reads the same slot), then restores the previous
+   interrupt mask.  Not +0x90: that is the sample base FUN_060bf980 uses to
+   compute the free space in the SCSP PCM ring. */
 void FUN_060b99d4(u8 **hn)
 {
     u8 *status = *hn + 52;
     int imask = get_imask();
     set_imask(15);
-    *(u32 *)(status + 144) = FUN_060b998c();
+    *(u32 *)(status + 0x94) = FUN_060b998c();
     set_imask(imask);
 }
 
@@ -39,7 +41,7 @@ s32 FUN_060b9a18(u8 **hn)
     int imask = get_imask();
     s32 diff;
     set_imask(15);
-    diff = (s32)FUN_060b998c() - *(s32 *)(status + 144);
+    diff = (s32)FUN_060b998c() - *(s32 *)(status + 0x94);
     set_imask(imask);
     return diff;
 }

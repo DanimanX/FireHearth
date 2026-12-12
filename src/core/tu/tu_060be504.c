@@ -36,140 +36,95 @@ void FUN_060be504(void)
 }
 
 /* @func 0x060BE562 DECOMPILED */
+/* 24-bpp Cinepak codebook decoder.  chunk = one codebook chunk (id 0x20..0x23,
+ * 24-bit big-endian length including its 4-byte header); dst = 256 entries of
+ * four 0x80BBGGRR longs (16 bytes each).
+ *
+ * Evidence (retail 0x060BE562..0x060BE7EA):
+ *   r6 = pool 0x060C4CC4 = the 8-bit clamp table built by FUN_060be504
+ *   (0x060C48C4 + 256 words), indexed with a signed offset.
+ *   r14 = FUN_06055958(len - 4, 6) = entry count; nothing is done unless > 0.
+ *   Dispatch at 0x060BE7C4: id 0x20 and 0x22 take the full loop (0x060BE5D0),
+ *   anything else the selective loop (0x060BE6AC).
+ *   Per entry: u = (s8)e[4], v = (s8)e[5]; r14 = 2v, r13 = 2u,
+ *   r12 = (u + 2v) >> 1 (shar); each of the 4 luma bytes y gives
+ *   T[y + 2u] << 16 | T[y - r12] << 8 | T[y + 2v] | 0x80000000.
+ *   Full loop: count entries, 6 bytes each.  Selective loop: a 32-bit flag
+ *   word before every 32 entries, stop when src + 6 > chunk + len (checked
+ *   before the flag test), a clear flag skips 16 bytes of dst. */
 void FUN_060be562(u8 *src, u8 *dst)
 {
-    u32 packed_header;
-    u32 high_word;
-    u32 low_word;
-    const u32 *table_base;
-    s32 alloc_result;
-    s32 loop_counter;
-    u32 pixel_byte;
-    u32 shift_amount;
-    u32 doubled_shift;
-    u32 half_shift;
-    u32 index_a;
-    u32 index_b;
-    u32 index_c;
-    u32 color_value;
-    u32 temp_a;
-    u32 temp_b;
+    const s32 *clamp8 = (const s32 *)0x060C4CC4;
+    u32 len;
+    u32 *out = (u32 *)dst;
+    u8 cid;
 
-    table_base = (const u32 *)0x060C4CC4;
-
-    high_word = (u32)(*(u16 *)src);
-    low_word = (u32)(*(u16 *)(src + 2));
-
-    high_word = (high_word << 16) & 0xFFFF0000U;
-    low_word = low_word & 0x0000FFFFU;
-    packed_header = (high_word | low_word) & 0x00FFFFFFU;
-
-    alloc_result = (s32)FUN_06055958(packed_header - 4, 6);
-
-    if (alloc_result <= 0) {
+    len = ((u32)*(u16 *)src << 16 | (u32)*(u16 *)(src + 2)) & 0x00FFFFFFU;
+    if ((s32)FUN_06055958(len - 4, 6) <= 0) {
         return;
     }
 
-    pixel_byte = (u32)(*src) & 0xFF;
+    cid = src[0];
+    if (cid == 0x20 || cid == 0x22) {
+        u32 count = FUN_06055958(len - 4, 6);
+        src += 4;
+        while (count != 0) {
+            s32 u = (s8)src[4];
+            s32 v = (s8)src[5];
+            s32 u2 = u + u;
+            s32 v2 = v << 1;
+            s32 g = (u + v2) >> 1;
+            s32 i;
 
-    if (pixel_byte == 32) {
-        goto func_exit;
+            for (i = 0; i < 4; i++) {
+                s32 y = src[i];
+                *out++ = ((u32)clamp8[y + u2] << 16)
+                       | ((u32)clamp8[y - g] << 8)
+                       | (u32)clamp8[y + v2]
+                       | 0x80000000U;
+            }
+            src += 6;
+            count--;
+        }
+    } else {
+        u8 *end = src + len;
+        u32 mask = 0;
+        s32 bits = 0;
+
+        src += 4;
+        for (;;) {
+            if (bits == 0) {
+                mask = ((u32)src[0] << 24) | ((u32)src[1] << 16)
+                     | ((u32)src[2] << 8) | (u32)src[3];
+                src += 4;
+                bits = 32;
+            }
+            if (src + 6 > end) {
+                break;
+            }
+            if ((s32)mask < 0) {
+                s32 u = (s8)src[4];
+                s32 v = (s8)src[5];
+                s32 u2 = u + u;
+                s32 v2 = v << 1;
+                s32 g = (u + v2) >> 1;
+                s32 i;
+
+                for (i = 0; i < 4; i++) {
+                    s32 y = src[i];
+                    *out++ = ((u32)clamp8[y + u2] << 16)
+                           | ((u32)clamp8[y - g] << 8)
+                           | (u32)clamp8[y + v2]
+                           | 0x80000000U;
+                }
+                src += 6;
+            } else {
+                out += 4;
+            }
+            mask <<= 1;
+            bits--;
+        }
     }
-
-    loop_counter = alloc_result;
-
-    if (loop_counter == 0) {
-        goto func_exit;
-    }
-
-    /* 4-pixel-per-entry loop */
-    do {
-        shift_amount = (u32)(*(u8 *)(src + 5));
-        shift_amount = shift_amount << 1;
-        doubled_shift = (u32)(*(u8 *)(src + 4));
-        half_shift = doubled_shift;
-        doubled_shift = doubled_shift + shift_amount;
-        half_shift = half_shift + half_shift;
-        half_shift = half_shift >> 1;
-
-        /* pixel 0 */
-        pixel_byte = (u32)(*src) & 0xFF;
-        src += 1;
-
-        index_a = doubled_shift + pixel_byte;
-        color_value = table_base[index_a] << 16;
-
-        index_b = pixel_byte - half_shift;
-        temp_a = table_base[index_b] << 8;
-        color_value |= temp_a;
-
-        index_c = shift_amount + pixel_byte;
-        temp_b = table_base[index_c];
-        color_value |= temp_b | 0x80000000U;
-
-        *(u32 *)dst = color_value;
-        dst += 4;
-
-        /* pixel 1 */
-        pixel_byte = (u32)(*src) & 0xFF;
-        src += 1;
-
-        index_a = doubled_shift + pixel_byte;
-        color_value = table_base[index_a] << 16;
-
-        index_b = pixel_byte - half_shift;
-        temp_a = table_base[index_b] << 8;
-        color_value |= temp_a;
-
-        index_c = shift_amount + pixel_byte;
-        temp_b = table_base[index_c];
-        color_value |= temp_b | 0x80000000U;
-
-        *(u32 *)dst = color_value;
-        dst += 4;
-
-        /* pixel 2 */
-        pixel_byte = (u32)(*src) & 0xFF;
-        src += 1;
-
-        index_a = doubled_shift + pixel_byte;
-        color_value = table_base[index_a] << 16;
-
-        index_b = pixel_byte - half_shift;
-        temp_a = table_base[index_b] << 8;
-        color_value |= temp_a;
-
-        index_c = shift_amount + pixel_byte;
-        temp_b = table_base[index_c];
-        color_value |= temp_b | 0x80000000U;
-
-        *(u32 *)dst = color_value;
-        dst += 4;
-
-        /* pixel 3 */
-        pixel_byte = (u32)(*src) & 0xFF;
-
-        index_a = doubled_shift + pixel_byte;
-        color_value = table_base[index_a] << 16;
-
-        index_b = pixel_byte - half_shift;
-        temp_a = table_base[index_b] << 8;
-        color_value |= temp_a;
-
-        index_c = shift_amount + pixel_byte;
-        temp_b = table_base[index_c];
-        color_value |= temp_b | 0x80000000U;
-
-        *(u32 *)dst = color_value;
-
-        loop_counter = loop_counter - 1;
-        dst += 4;
-        src += 3;
-
-    } while (loop_counter > 0);
-
-func_exit:
-    return;
 }
 
 /* @func 0x060BEB64 DECOMPILED */
@@ -259,31 +214,31 @@ void FUN_060becd2(u8 *dst, u32 stride, u32 width, u32 height,
             }
 
             if ((s32)flags < 0) {
-                p = cb_v4[*src++];
+                p = cb_v4[(s8)*src++];
                 ((u32 *)row0)[0] = p[0];
                 ((u32 *)row0)[1] = p[1];
                 ((u32 *)row1)[0] = p[2];
                 ((u32 *)row1)[1] = p[3];
 
-                p = cb_v4[*src++];
+                p = cb_v4[(s8)*src++];
                 ((u32 *)row0)[2] = p[0];
                 ((u32 *)row0)[3] = p[1];
                 ((u32 *)row1)[2] = p[2];
                 ((u32 *)row1)[3] = p[3];
 
-                p = cb_v4[*src++];
+                p = cb_v4[(s8)*src++];
                 ((u32 *)row2)[0] = p[0];
                 ((u32 *)row2)[1] = p[1];
                 ((u32 *)row3)[0] = p[2];
                 ((u32 *)row3)[1] = p[3];
 
-                p = cb_v4[*src++];
+                p = cb_v4[(s8)*src++];
                 ((u32 *)row2)[2] = p[0];
                 ((u32 *)row2)[3] = p[1];
                 ((u32 *)row3)[2] = p[2];
                 ((u32 *)row3)[3] = p[3];
             } else {
-                p = cb_v1[*src++];
+                p = cb_v1[(s8)*src++];
                 v = p[0];
                 ((u32 *)row0)[0] = v;
                 ((u32 *)row0)[1] = v;
@@ -393,31 +348,31 @@ void FUN_060beea6(u8 *dst, u32 stride, u32 width, u32 height,
                 }
 
                 if ((s32)flags < 0) {
-                    p = cb_v4[*src++];
+                    p = cb_v4[(s8)*src++];
                     ((u32 *)row0)[0] = p[0];
                     ((u32 *)row0)[1] = p[1];
                     ((u32 *)row1)[0] = p[2];
                     ((u32 *)row1)[1] = p[3];
 
-                    p = cb_v4[*src++];
+                    p = cb_v4[(s8)*src++];
                     ((u32 *)row0)[2] = p[0];
                     ((u32 *)row0)[3] = p[1];
                     ((u32 *)row1)[2] = p[2];
                     ((u32 *)row1)[3] = p[3];
 
-                    p = cb_v4[*src++];
+                    p = cb_v4[(s8)*src++];
                     ((u32 *)row2)[0] = p[0];
                     ((u32 *)row2)[1] = p[1];
                     ((u32 *)row3)[0] = p[2];
                     ((u32 *)row3)[1] = p[3];
 
-                    p = cb_v4[*src++];
+                    p = cb_v4[(s8)*src++];
                     ((u32 *)row2)[2] = p[0];
                     ((u32 *)row2)[3] = p[1];
                     ((u32 *)row3)[2] = p[2];
                     ((u32 *)row3)[3] = p[3];
                 } else {
-                    p = cb_v1[*src++];
+                    p = cb_v1[(s8)*src++];
                     v = p[0];
                     ((u32 *)row0)[0] = v;
                     ((u32 *)row0)[1] = v;
@@ -563,7 +518,10 @@ static void cpk_post_cb_16bpp_060bec14(u32 packed_values, u32 threshold, u8 *cb)
     }
 }
 
-/* Unlisted 16-bpp Cinepak keyframe V4/V1 block decoder (retail 0x060567D8) */
+/* Unlisted 16-bpp Cinepak keyframe V4/V1 block decoder (retail 0x060567D8)
+ * Codebook indices are signed: the retail reads them with mov.b (sign-extending)
+ * because FUN_060b8586 centres each pointer table (ptr = table + 128) and fills
+ * it as ptr[(s8)i].  An unsigned index >= 128 reads past the table. */
 static void cpk_dec_v4_16bpp_060567d8(u8 *dst, u32 stride, s32 w, s32 h,
                                       u8 *src, u32 cb0_u, u32 cb1_u, s32 has_flags)
 {
@@ -596,20 +554,20 @@ static void cpk_dec_v4_16bpp_060567d8(u8 *dst, u32 stride, s32 w, s32 h,
                 bits--;
             }
             if (is_v4) {
-                const u16 *p = cb_v4[*src++];
+                const u16 *p = cb_v4[(s8)*src++];
                 ((u16 *)row0)[0] = p[0]; ((u16 *)row0)[1] = p[1];
                 ((u16 *)row1)[0] = p[2]; ((u16 *)row1)[1] = p[3];
-                p = cb_v4[*src++];
+                p = cb_v4[(s8)*src++];
                 ((u16 *)row0)[2] = p[0]; ((u16 *)row0)[3] = p[1];
                 ((u16 *)row1)[2] = p[2]; ((u16 *)row1)[3] = p[3];
-                p = cb_v4[*src++];
+                p = cb_v4[(s8)*src++];
                 ((u16 *)row2)[0] = p[0]; ((u16 *)row2)[1] = p[1];
                 ((u16 *)row3)[0] = p[2]; ((u16 *)row3)[1] = p[3];
-                p = cb_v4[*src++];
+                p = cb_v4[(s8)*src++];
                 ((u16 *)row2)[2] = p[0]; ((u16 *)row2)[3] = p[1];
                 ((u16 *)row3)[2] = p[2]; ((u16 *)row3)[3] = p[3];
             } else {
-                const u16 *p = cb_v1[*src++];
+                const u16 *p = cb_v1[(s8)*src++];
                 u16 c0 = p[0], c1 = p[1], c2 = p[2], c3 = p[3];
                 ((u16 *)row0)[0] = c0; ((u16 *)row0)[1] = c0;
                 ((u16 *)row1)[0] = c0; ((u16 *)row1)[1] = c0;
@@ -662,20 +620,20 @@ static void cpk_dec_v1_16bpp_060568f8(u8 *dst, u32 stride, s32 w, s32 h,
                     bits = 32;
                 }
                 if ((s32)flags < 0) {
-                    const u16 *p = cb_v4[*src++];
+                    const u16 *p = cb_v4[(s8)*src++];
                     ((u16 *)row0)[0] = p[0]; ((u16 *)row0)[1] = p[1];
                     ((u16 *)row1)[0] = p[2]; ((u16 *)row1)[1] = p[3];
-                    p = cb_v4[*src++];
+                    p = cb_v4[(s8)*src++];
                     ((u16 *)row0)[2] = p[0]; ((u16 *)row0)[3] = p[1];
                     ((u16 *)row1)[2] = p[2]; ((u16 *)row1)[3] = p[3];
-                    p = cb_v4[*src++];
+                    p = cb_v4[(s8)*src++];
                     ((u16 *)row2)[0] = p[0]; ((u16 *)row2)[1] = p[1];
                     ((u16 *)row3)[0] = p[2]; ((u16 *)row3)[1] = p[3];
-                    p = cb_v4[*src++];
+                    p = cb_v4[(s8)*src++];
                     ((u16 *)row2)[2] = p[0]; ((u16 *)row2)[3] = p[1];
                     ((u16 *)row3)[2] = p[2]; ((u16 *)row3)[3] = p[3];
                 } else {
-                    const u16 *p = cb_v1[*src++];
+                    const u16 *p = cb_v1[(s8)*src++];
                     u16 c0 = p[0], c1 = p[1], c2 = p[2], c3 = p[3];
                     ((u16 *)row0)[0] = c0; ((u16 *)row0)[1] = c0;
                     ((u16 *)row1)[0] = c0; ((u16 *)row1)[1] = c0;
