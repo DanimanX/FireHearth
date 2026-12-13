@@ -139,6 +139,10 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
   2.75 times too fast and threw the sound away). Without audio it follows the wall
   clock. `--av-stats` reports it: 30 s at 4× on a 165 Hz screen gave 60.0 machine frames
   per second, 164.5 shown, sound queue 16–60 ms, no underruns, no dropped sound.
+  What reached the sound card (40 s recorded from the output monitor, boot to title,
+  at 4×) against `fhrun --wav` of the same run: correlation 0.998 (median per second,
+  minimum 0.984), the lag constant to the sample over the whole run (no drift, nothing
+  lost or repeated), no silent gap.
 - `--scale N`, `--benchmark` (no vsync, no pacing, frame times) and `--av-stats` on
   `firehearth`.
 
