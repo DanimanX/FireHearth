@@ -7,7 +7,7 @@
 // settings.ini: key=value lines, '#' comments. Same format as the other recomp hosts.
 struct Settings {
     std::string disc;              // .cue / .iso of the user's own disc
-    std::string bios;              // optional: the user's own Saturn BIOS ROM; empty = built-in HLE BIOS
+    std::string bios;              // the user's own Saturn BIOS ROM; empty = look for one (see find_bios), "hle" = built-in
     int window_scale = 3;          // initial window height = 240 * window_scale
     int render_scale = 1;          // internal resolution multiplier 1..8 (GPU video: VDP1/VDP2 redrawn at N x)
     int aspect = 0;                // 0 = 4:3, 1 = integer, 2 = stretch (bezel off)

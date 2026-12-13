@@ -22,8 +22,8 @@ Phases 1–5 are done (details in [`docs/PLAN.md`](docs/PLAN.md)):
   interpreter (`--verify`, zero divergences);
 - sound: SCSP slots, envelopes, FM, effect DSP and CD-DA, played through SDL;
   boot, intro movie and title correlate 0.99 with Yabause;
-- optional: boot through your own Saturn BIOS (`--bios`), which plays the Saturn
-  logo and loads the disc itself, as on the console.
+- your own Saturn BIOS, when found, boots the game as on the console (Saturn logo,
+  the BIOS loads the disc itself); without one, the built-in HLE BIOS does.
 
 - GPU video (SDL_GPU, Vulkan): VDP1 and VDP2 redrawn at 1×–8× the native 320×224
   by compute shaders, bit-identical to the software renderer at 1×; optional xBR,
@@ -54,13 +54,17 @@ recomp/build/firehearth --check disc.cue          # identify the disc and exit
 recomp/build/firehearth --bezel-preview out.bmp   # render one bezel picture (no display needed)
 recomp/build/firehearth disc.cue --interpret      # force the SH-2 interpreter
 recomp/build/fhrun disc.cue --frames 3000 --verify  # headless run, native code checked
-recomp/build/firehearth disc.cue --bios saturn_bios.bin  # optional: boot through your own BIOS
+recomp/build/firehearth disc.cue --bios saturn_bios.bin  # boot through this BIOS file
+recomp/build/firehearth disc.cue --hle-bios               # the built-in HLE BIOS
 ```
 
 The disc can also go next to the executable, in `disc/`, or in `settings.ini` (`disc=`).
-No BIOS is needed; `bios=` in `settings.ini` (or `--bios`) boots through your own
-512 KB Saturn BIOS dump instead of the built-in one, with its own `backup-bios.ram`
-(`--hle-bios` forces the built-in one). BIOS files are not shipped either.
+The game boots through your own 512 KB Saturn BIOS dump (USA/Europe) when it finds
+one: `bios=` in `settings.ini` or `--bios`; otherwise `saturn_bios.bin`,
+`mpr-17933.bin` or `sega1003.bin` in the working folder, `bios/`, `system/` or
+RetroArch's system folder. It keeps its own `backup-bios.ram`. Without a BIOS the
+built-in HLE BIOS runs the game (`bios=hle` or `--hle-bios` forces it). BIOS files
+are not shipped.
 
 | Key / button | Saturn pad / action |
 |---|---|

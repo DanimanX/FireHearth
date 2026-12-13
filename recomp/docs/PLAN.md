@@ -65,14 +65,16 @@ host: window, input (Saturn pad), menu, settings.ini, 16:9 bezel, headless/CI
 | 8 | Bezel telemetry (party HP/MP, spells), Audio Remaster, save states, rebinding | — |
 | 9 | Packages: Linux/Windows/macOS + PortMaster | Tested on a handheld |
 
-## Optional original BIOS (2026-12-12)
+## Original BIOS (2026-12-12, default when found since 2026-12-13)
 
 `firehearth --bios saturn_bios.bin` (or `bios=` in `settings.ini`) and
 `fhrun --bios` power the machine on from the user's own 512 KB BIOS ROM instead of
 the HLE BIOS: the master SH-2 resets from the ROM vectors, nothing is preloaded, and
 the BIOS plays its animation, authenticates and reads the disc (IP.BIN, then the
-first file through the CD block's file system) as on the console. The HLE BIOS stays
-the default and is unchanged. Backup RAM is kept raw in `backup-bios.ram`, apart from
+first file through the CD block's file system) as on the console. Since 2026-12-13
+(user decision) `firehearth` boots this way by default whenever it finds the user's
+BIOS (`settings.ini`, the working folder, `bios/`, `system/`, RetroArch's system
+folder); the HLE BIOS is the fallback (`bios=hle`, `--hle-bios`) and is unchanged. Backup RAM is kept raw in `backup-bios.ram`, apart from
 the HLE format in `backup.ram`.
 
 What the BIOS needed that the game alone never used: the file ID in *get file info*

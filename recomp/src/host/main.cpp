@@ -223,6 +223,26 @@ static uint16_t read_pad(const std::vector<SDL_Gamepad*>& pads) {
     return (uint16_t)~on;
 }
 
+// The Saturn BIOS to boot through: the configured path; "hle" for none; empty to look for
+// the user's own dump (USA/Europe BIOS, which boots the USA disc) next to the game and in
+// RetroArch's system folder. 512 KiB files only.
+static std::string find_bios(const std::string& setting) {
+    namespace fs = std::filesystem;
+    if (setting == "hle") return {};
+    if (!setting.empty()) return setting;
+    std::vector<fs::path> dirs = {".", "bios", "system"};
+    if (const char* x = std::getenv("XDG_CONFIG_HOME")) dirs.push_back(fs::path(x) / "retroarch/system");
+    if (const char* h = std::getenv("HOME")) dirs.push_back(fs::path(h) / ".config/retroarch/system");
+    if (const char* a = std::getenv("APPDATA")) dirs.push_back(fs::path(a) / "RetroArch/system");
+    for (const fs::path& d : dirs)
+        for (const char* n : {"saturn_bios.bin", "mpr-17933.bin", "sega1003.bin"}) {
+            std::error_code ec;
+            const fs::path p = d / n;
+            if (fs::is_regular_file(p, ec) && fs::file_size(p, ec) == 512 * 1024) return p.string();
+        }
+    return {};
+}
+
 #ifdef FH_HAVE_GPU
 // The GPU renderer (phase 6): VDP1/VDP2 redrawn at N x by compute shaders, then xBR / CRT.
 // The SDL renderer that draws the bezel and the menu runs on the same GPU device.
@@ -379,7 +399,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) max_frames = std::atol(argv[++i]);
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) shot = argv[++i];
         else if (!std::strcmp(argv[i], "--bios") && i + 1 < argc) st.bios = argv[++i];
-        else if (!std::strcmp(argv[i], "--hle-bios")) st.bios.clear();
+        else if (!std::strcmp(argv[i], "--hle-bios")) st.bios = "hle";
         else if (!std::strcmp(argv[i], "--software-video")) st.renderer = "software";
         else if (!std::strcmp(argv[i], "--scale") && i + 1 < argc) st.render_scale = std::clamp(std::atoi(argv[++i]), 1, 8);
         else if (!std::strcmp(argv[i], "--benchmark")) benchmark = true;   // no vsync, no pacing; report frame times
@@ -390,11 +410,20 @@ int main(int argc, char** argv) {
     long bench_n = 0;
 
     char merr[512];
-    // The original BIOS keeps its own raw backup RAM, separate from the HLE BIOS's file.
-    saturn_t* sat = saturn_create_ex(&disc, st.bios.empty() ? "backup.ram" : "backup-bios.ram",
-                                     st.bios.empty() ? nullptr : st.bios.c_str(), merr, sizeof merr);
-    if (!sat) { std::fprintf(stderr, "FireHearth: %s\n", merr); disc_close(&disc); return 1; }
-    std::fprintf(stderr, "bios: %s\n", st.bios.empty() ? "built-in HLE" : st.bios.c_str());
+    // The game boots through the user's own BIOS when there is one; the built-in HLE BIOS
+    // is the fallback. The original BIOS keeps its own raw backup RAM file.
+    const std::string bios = find_bios(st.bios);
+    saturn_t* sat = nullptr;
+    if (!bios.empty()) {
+        sat = saturn_create_ex(&disc, "backup-bios.ram", bios.c_str(), merr, sizeof merr);
+        if (sat) std::fprintf(stderr, "bios: %s\n", bios.c_str());
+        else std::fprintf(stderr, "bios: %s: %s (using the built-in HLE BIOS)\n", bios.c_str(), merr);
+    }
+    if (!sat) {
+        sat = saturn_create_ex(&disc, "backup.ram", nullptr, merr, sizeof merr);
+        if (!sat) { std::fprintf(stderr, "FireHearth: %s\n", merr); disc_close(&disc); return 1; }
+        std::fprintf(stderr, "bios: built-in HLE%s\n", st.bios == "hle" ? "" : " (no Saturn BIOS found)");
+    }
     if (interpret) std::fprintf(stderr, "cpu: SH-2 interpreter (--interpret)\n");
     else if (native_attach(sat, NATIVE_ON, merr, sizeof merr)) std::fprintf(stderr, "cpu: SH-2 interpreter: %s\n", merr);
     else std::fprintf(stderr, "cpu: native code (%d recompiled blocks)\n", fh_native_block_count);
