@@ -107,9 +107,9 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
   texel picked inside some long, lopsided textured shards (the row runs on a slightly
   different scale than i·h/(n+1); no closed rule found), and frames 355/365, where the
   two animations are a frame apart in phase (the outlines differ). The colour-offset
-  fade (frames 410–424) matches except line 0: the BIOS writes the offset in its VBlank-OUT handler, which VDP2 can only apply from
-  line 1 (it reads a line's registers before drawing it); Yabause applies it to line 0
-  as well;
+  fade (frames 410–424) matches except line 0: the BIOS writes the offset in its
+  VBlank-OUT handler, which VDP2 can only apply from line 1 (it reads a line's
+  registers before drawing it); Yabause applies it to line 0 as well;
 - work RAM at frame 2400: the BIOS work area 0x06000000–0x06001FFF differs in 9 bytes
   (the last CD position the BIOS recorded, and stack leftovers), against 2 415 bytes
   in the BIOS area in HLE mode; the rest differs where the movie is a few frames apart
