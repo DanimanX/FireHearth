@@ -29,7 +29,7 @@ void v1_replay_event(v1_replay_t *r, const video_log_t *l, const vlog_event_t *e
         break;
     case VE_CPUFB:
         for (uint32_t k = 0; k < e->count; k++) {
-            const uint32_t p = l->px[e->first + k], i = p >> 16;
+            const uint32_t i = l->px[e->first + 2 * k], p = l->px[e->first + 2 * k + 1];
             const int x = (int)(i % V1_FB_W) * n, y = (int)(i / V1_FB_W) * n;
             for (int dy = 0; dy < n; dy++)
                 for (int dx = 0; dx < n; dx++) t.ne[(size_t)(y + dy) * pitch + x + dx] = (uint16_t)p;

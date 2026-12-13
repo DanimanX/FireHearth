@@ -9,6 +9,8 @@
  * ("m|s address count" lines): what the native code does not cover yet.
  * --inputs FILE reads presses from a file (one FROM-TO:BUTTON per line), shifted by a preceding
  * --input-offset N (the original-BIOS boot reaches the game about 700 frames later).
+ * --save-state-at N FILE writes a save state after frame N; --load-state FILE starts from one
+ * (frame numbers then continue from the state's frame).
  * Buttons: up down left right start a b c x y z l r (frames are 0-based). */
 #include "saturn.h"
 #include "disc.h"
@@ -120,6 +122,8 @@ static void write_wav(const char *path, const int16_t *pcm, size_t frames)
 int main(int argc, char **argv)
 {
     const char *disc_path = NULL, *out = ".";
+    int save_at = -1;
+    const char *save_path = NULL, *load_path = NULL;
     int frames = 600, snap_every = 0, trace_from = -1, verbose = 0, native = NATIVE_OFF;
     const char *interp_map = NULL;
     const char *profile = NULL, *bios = NULL, *wav = NULL;
@@ -147,6 +151,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--bios") && i + 1 < argc) bios = argv[++i];
         else if (!strcmp(argv[i], "--wav") && i + 1 < argc) wav = argv[++i];
         else if (!strcmp(argv[i], "--slots") && i + 1 < argc) slots_at = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--save-state-at") && i + 2 < argc) { save_at = atoi(argv[++i]); save_path = argv[++i]; }
+        else if (!strcmp(argv[i], "--load-state") && i + 1 < argc) load_path = argv[++i];
         else if (!strcmp(argv[i], "--press") && i + 1 < argc && npress < 1024) {
             char btn[16];
             if (sscanf(argv[++i], "%d-%d:%15s", &press[npress].from, &press[npress].to, btn) == 3) {
@@ -209,7 +215,15 @@ int main(int argc, char **argv)
         vlog_attach(s, vlog);
         if (v1_replay_init(&rep, replay_scale)) { fprintf(stderr, "out of memory\n"); return 1; }
     }
-    for (int f = 0; f < frames && !s->quit; f++) {
+    int first = 0;
+    if (load_path) {
+        char serr[200];
+        if (saturn_load_state(s, load_path, serr, sizeof serr)) { fprintf(stderr, "load state: %s\n", serr); return 1; }
+        first = (int)s->frame_count;
+        if (vlog) { vlog_attach(s, vlog); vlog_resync_all(s); }
+        fprintf(stderr, "state loaded: frame %d\n", first);
+    }
+    for (int f = first; f < frames && !s->quit; f++) {
         uint16_t pad = 0xFFFF;
         for (int k = 0; k < npress; k++) if (f >= press[k].from && f <= press[k].to) pad &= (uint16_t)~press[k].bit;
         saturn_set_pad(s, 0, pad);
@@ -245,6 +259,11 @@ int main(int argc, char **argv)
                 }
             }
             vlog_clear(vlog);
+        }
+        if (f == save_at) {
+            char serr[200];
+            if (saturn_save_state(s, save_path, serr, sizeof serr)) fprintf(stderr, "save state: %s\n", serr);
+            else fprintf(stderr, "state saved after frame %d\n", f);
         }
         if (f == slots_at) {                                  /* SCSP slot registers, for audio debugging */
             for (int n = 0; n < 32; n++) {

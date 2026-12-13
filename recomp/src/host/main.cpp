@@ -393,10 +393,12 @@ int main(int argc, char** argv) {
     st.disc = disc_path;
     bool interpret = false, benchmark = false, av_stats = false;
     long max_frames = -1;                      // --frames N: quit after N frames (headless tests)
+    const char* start_state = nullptr;         // --load-state F: start from a save state
     const char* shot = nullptr;                // --screenshot F: save the last picture as BMP
     for (int i = 1; i < argc; i++) {
         if (!std::strcmp(argv[i], "--interpret")) interpret = true;
         else if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) max_frames = std::atol(argv[++i]);
+        else if (!std::strcmp(argv[i], "--load-state") && i + 1 < argc) start_state = argv[++i];
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) shot = argv[++i];
         else if (!std::strcmp(argv[i], "--bios") && i + 1 < argc) st.bios = argv[++i];
         else if (!std::strcmp(argv[i], "--hle-bios")) st.bios = "hle";
@@ -511,6 +513,44 @@ int main(int argc, char** argv) {
     int fps_frames = 0;
     double fps = 0;
 
+    // Save states: F2 saves, F4 loads, F6/F7 pick the slot (0-9); files in states/.
+    int slot = 0;
+    std::string osd;
+    Uint64 osd_until = 0;
+    auto notify = [&](const std::string& m) { osd = m; osd_until = SDL_GetTicksNS() + 2500000000ull; std::fprintf(stderr, "%s\n", m.c_str()); };
+    auto state_path = [&]() {
+        char p[64];
+        std::snprintf(p, sizeof p, "states/rayearth-%s-%d.fhs", sat->real_bios ? "bios" : "hle", slot);
+        return std::string(p);
+    };
+    auto save_state = [&]() {
+        std::error_code ec;
+        fs::create_directories("states", ec);
+        char serr[200];
+        if (saturn_save_state(sat, state_path().c_str(), serr, sizeof serr)) notify(std::string("Save failed: ") + serr);
+        else notify("State saved to slot " + std::to_string(slot));
+    };
+    auto load_state = [&]() {
+        char serr[200];
+        if (saturn_load_state(sat, state_path().c_str(), serr, sizeof serr)) { notify("Slot " + std::to_string(slot) + ": " + serr); return; }
+#ifdef FH_HAVE_GPU
+        if (gh.on()) { vlog_attach(sat, gh.log); vlog_resync_all(sat); }   // GPU framebuffers: all words again
+#endif
+        if (audio) rg_audio_clear(audio);
+        scsp_take_samples(sat, pcm.data(), (int)pcm.size() / 2);
+        fr.set_picture(sat->vdp2.frame, sat->vdp2.frame_w, sat->vdp2.frame_h);
+        notify("State loaded from slot " + std::to_string(slot));
+    };
+
+    if (start_state) {
+        char serr[200];
+        if (saturn_load_state(sat, start_state, serr, sizeof serr)) { std::fprintf(stderr, "load state: %s\n", serr); return 1; }
+#ifdef FH_HAVE_GPU
+        if (gh.on()) vlog_attach(sat, gh.log);
+#endif
+        std::fprintf(stderr, "state loaded: frame %lld\n", (long long)sat->frame_count);
+    }
+
     auto apply = [&](const MenuAction& a) {
         if (a.toggle_fullscreen) SDL_SetWindowFullscreen(win, st.fullscreen);
 #ifdef FH_HAVE_GPU
@@ -550,6 +590,9 @@ int main(int argc, char** argv) {
             } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
                 const SDL_Keycode k = RG_EV_KEY(e);
                 if (k == SDLK_ESCAPE || k == SDLK_TAB) { menu = !menu; if (menu) menu_ui.open(); }
+                else if (k == SDLK_F2 && !menu) save_state();
+                else if (k == SDLK_F4 && !menu) load_state();
+                else if (k == SDLK_F6 || k == SDLK_F7) { slot = (slot + (k == SDLK_F7 ? 1 : 9)) % 10; notify("Slot " + std::to_string(slot)); }
                 else if (k == SDLK_F11) { st.fullscreen = !st.fullscreen; SDL_SetWindowFullscreen(win, st.fullscreen); }
                 else if (menu) apply(menu_ui.handle_key(k, st));
             }
@@ -589,6 +632,14 @@ int main(int argc, char** argv) {
 #endif
         fr.draw(ren, ow, oh, st, tel, t, gpu_pic, gpu_pic && st.scanlines > 0);
         if (menu) menu_ui.render(ren, ow, oh, st, FH_VERSION);
+        if (!osd.empty() && SDL_GetTicksNS() < osd_until) {
+            const float y = (float)oh - 24.0f;
+            SDL_SetRenderDrawColor(ren, 0, 0, 0, 200);
+            const SDL_FRect bg{8.0f, y - 6.0f, 8.0f * (float)osd.size() + 16.0f, 20.0f};
+            SDL_RenderFillRect(ren, &bg);
+            SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
+            SDL_RenderDebugText(ren, 16.0f, y, osd.c_str());
+        }
         if (st.show_fps) {
             SDL_SetRenderDrawColor(ren, 255, 255, 0, 255);
             SDL_RenderDebugTextFormat(ren, 8, 8, "%.1f fps  %s", fps, SDL_GetRendererName(ren));

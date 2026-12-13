@@ -22,7 +22,7 @@ typedef struct {
     int fb;                         /* VDP1 framebuffer index (VE_ERASE, VE_DRAW, VE_CPUFB) */
     int x0, y0, x1, y1;             /* VE_ERASE: 1x rectangle, x1 exclusive, y1 inclusive */
     uint16_t value;
-    uint32_t first, count;          /* VE_DRAW: commands; VE_CPUFB: entries of px[] */
+    uint32_t first, count;          /* VE_DRAW: commands; VE_CPUFB: px[first..] holds count pairs */
     int snap;                       /* VE_DRAW: VDP1 VRAM snapshot; VE_COMPOSE: VDP2 snapshot */
 } vlog_event_t;
 
@@ -42,7 +42,7 @@ typedef struct video_log {
     int nev, cap_ev;
     v1_cmd_t *cmd;
     uint32_t ncmd, cap_cmd;
-    uint32_t *px;                   /* VE_CPUFB entries: word index << 16 | value */
+    uint32_t *px;                   /* VE_CPUFB entries: pairs of word index (0..0x1FFFF), value */
     uint32_t npx, cap_px;
     uint8_t (*vram)[0x80000];       /* VDP1 VRAM snapshots */
     int nvram, cap_vram;
@@ -64,6 +64,9 @@ void vlog_attach(struct saturn *s, video_log_t *l);
 /* Records CPU changes to the framebuffers up to now (the host calls it after each frame
  * so that the replay ends where the machine is). */
 void vlog_sync(struct saturn *s);
+/* After the machine's framebuffers were replaced (save state): the next sync sends every
+ * word of both, whatever the replaying renderer holds now. */
+void vlog_resync_all(struct saturn *s);
 
 /* Machine hooks (no-ops without a log). */
 void vlog_erase(struct saturn *s, int fb, int x0, int y0, int x1, int y1, uint16_t value);

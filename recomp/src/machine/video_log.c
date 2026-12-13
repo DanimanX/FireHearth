@@ -40,6 +40,14 @@ void vlog_attach(saturn_t *s, video_log_t *l)
     if (l) { vlog_clear(l); memset(l->shadow, 0, sizeof l->shadow); }
 }
 
+void vlog_resync_all(saturn_t *s)
+{
+    video_log_t *l = s->vlog;
+    if (!l) return;
+    for (int b = 0; b < 2; b++)
+        for (int i = 0; i < 0x40000; i++) l->shadow[b][i] = (uint8_t)~s->vdp1.fb[b][i];
+}
+
 static vlog_event_t *add_event(video_log_t *l, int type)
 {
     GROW(l->ev, l->nev + 1, l->cap_ev, l->nev + 1);
@@ -60,14 +68,15 @@ static void sync_cpu(saturn_t *s, video_log_t *l)
         const uint32_t first = l->npx;
         for (uint32_t i = 0; i < 0x20000; i++) {
             if (fb[i * 2] == sh[i * 2] && fb[i * 2 + 1] == sh[i * 2 + 1]) continue;
-            GROW(l->px, l->npx + 1, l->cap_px, l->npx + 1);
-            l->px[l->npx++] = i << 16 | (uint32_t)(fb[i * 2] << 8 | fb[i * 2 + 1]);
+            GROW(l->px, l->npx + 2, l->cap_px, l->npx + 2);
+            l->px[l->npx++] = i;
+            l->px[l->npx++] = (uint32_t)(fb[i * 2] << 8 | fb[i * 2 + 1]);
         }
         memcpy(sh, fb, sizeof l->shadow[b]);
         vlog_event_t *e = add_event(l, VE_CPUFB);
         e->fb = b;
         e->first = first;
-        e->count = l->npx - first;
+        e->count = (l->npx - first) / 2;
     }
 }
 

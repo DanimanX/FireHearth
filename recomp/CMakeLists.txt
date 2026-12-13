@@ -44,6 +44,7 @@ add_library(musashi STATIC
   third_party/musashi/m68kcpu.c
   third_party/musashi/m68kops.c
   third_party/musashi/m68kdasm.c
+  third_party/musashi/m68k_state.c
   third_party/musashi/softfloat/softfloat.c)
 target_include_directories(musashi PUBLIC third_party/musashi)
 target_compile_options(musashi PRIVATE -w)
@@ -63,7 +64,8 @@ add_library(fhmachine STATIC
   src/machine/video_log.c
   src/machine/video_replay.c
   src/machine/vdp2.c
-  src/machine/scsp.c)
+  src/machine/scsp.c
+  src/machine/savestate.c)
 target_include_directories(fhmachine PUBLIC src/machine)
 target_link_libraries(fhmachine PUBLIC fhdisc musashi)
 target_compile_options(fhmachine PRIVATE -Wall -Wextra)

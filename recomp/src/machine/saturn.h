@@ -121,6 +121,7 @@ typedef struct {
     uint32_t cdda_fad;          /* last CD-DA sector played */
     int16_t cdda_ring[8192 * 2];/* CD-DA stereo frames waiting for the SCSP mixer */
     uint32_t cdda_rd, cdda_wr;
+    int result_unread;          /* last command's result registers not read yet */
 } cdb_t;
 
 /* ----------------------------------------------------------------- VDP1 */
@@ -300,6 +301,12 @@ void scsp_run_line(saturn_t *s);
 void scsp_set_68k(saturn_t *s, int on);
 /* Moves up to max generated stereo frames (interleaved int16) to dst; returns how many. */
 int scsp_take_samples(saturn_t *s, int16_t *dst, int max);
+
+/* Save states: the whole machine (CPUs, RAM, VRAM, chips, CD block, 68000) to a file. The
+ * file only loads back into a machine made from the same disc and boot mode. Return 0 on
+ * success; on error write a message to err. */
+int saturn_save_state(saturn_t *s, const char *path, char *err, int errlen);
+int saturn_load_state(saturn_t *s, const char *path, char *err, int errlen);
 
 void bram_load(saturn_t *s);
 void bram_save(saturn_t *s);

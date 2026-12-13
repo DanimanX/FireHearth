@@ -77,6 +77,12 @@ are not shipped.
 | Esc / Tab, Select+Start, Guide | In-game menu |
 | Q/E, L1/R1 | Menu tabs |
 | F11 | Fullscreen |
+| F2 / F4 | Save / load state (current slot) |
+| F6 / F7 | Previous / next state slot (0–9) |
+
+Save states hold the whole machine (both SH-2s, RAM, VDP1/VDP2, SCSP and 68000, CD
+block) in `states/rayearth-bios-N.fhs` or `rayearth-hle-N.fhs`. A state only loads into
+the same disc and boot mode, from the same build. `--load-state FILE` starts from one.
 
 ## Bezel
 

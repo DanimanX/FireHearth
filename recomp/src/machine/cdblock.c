@@ -19,7 +19,7 @@ enum { XF_NONE = 0, XF_SECTORS, XF_BUFFER };
 #define FLAG_PERI 0x20
 #define LEAD 150
 
-static int result_unread;
+#define result_unread (s->cdb.result_unread)
 
 /* ---------------------------------------------------------------- helpers */
 
