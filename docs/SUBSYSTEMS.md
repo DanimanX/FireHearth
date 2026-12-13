@@ -136,3 +136,21 @@ disc: Hikaru 2/3/10, Umi 2/3/3, Fuu 3/2/6). `0x060BFC68` is the gem count, clamp
 watching the in-game HP/MP gauges and portrait change; all three start at 3/3 HP, 3/3 MP.
 The community's USA Action Replay codes write the same bytes (Unlimited HP/MP: Hikaru
 `0x060BFC4B..4E`, Umi `0x060BFC55..58`, Fuu `0x060BFC5F..62`; Unlimited Jewels `0x060BFC68`).
+
+### Casting magic in the field (confirmed 2026-12-13)
+
+- Game pad word `0x060A13D0` (held) / `0x060A13D2` (pressed); bits seen on the USA disc:
+  Up `0x0001`, B `0x0010`, C `0x0020`, A `0x0040`, Z `0x0100`, Y `0x0200`, X `0x0400`,
+  R `0x0800`, L `0x1000`. The default action masks (`FUN_06005e20`) are `0x060BFBBC` = A
+  (attack), `0x060BFBBE` = C (cast the selected spell, `FUN_06016296` → `FUN_0601638a`),
+  `0x060BFBC2` = X (held 10 frames: the magic charge in `FUN_060163da`).
+- `FUN_06027f50(stage)` decides whether magic works in a stage: it returns 0 when event flag
+  `0x3D7` is set, otherwise byte `+0x1F` of the stage's 52-byte entry at `0x06068B1C`
+  (stages 0..9: 0 0 0 0 2 0 0 1 1 0). The C cast is also refused in stage 7
+  (`G_060BFBCC == 7`). This is why nothing can be cast in Tokyo Tower (stage 1).
+- Checked: after a warp to stage 8, a Cephiro forest (`0x060BFBCC` = 8, map substate
+  `0x060A141C` = 4), with Hikaru given 1 spell (`+6` = 1), pressing C casts Fire Arrow on screen.
+  The game drops her MP from 3 to 1 in one frame, which is spell 0's cost. The bezel's
+  `TelemetryReader`, run over the per-frame RAM dumps, reports `casting = 0`, `cast_spell = 0`
+  from that frame on. The learned count itself was still poked, because the warp skips
+  the scene where the story teaches the spell.
