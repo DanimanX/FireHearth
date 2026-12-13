@@ -6,9 +6,9 @@ moment comes about 700 frames earlier than in Yabause; and both run the FMV deco
 its own pace. For every one of our pictures this finds the best-matching oracle picture
 within --window frames of (frame + --offset) and reports how many pixels are identical.
 
-Yabause's libretro core outputs RGB565 (5 bits << 3) while our VDP2 expands 5-bit colour
-by bit replication (31 -> 255), so the comparison is done at the Saturn's own 5-bit
-precision per channel.
+Yabause's libretro core outputs RGB565, so the comparison is done at the Saturn's own
+5-bit precision per channel (our VDP2 keeps the hardware's 8-bit values, 5-bit colour
+entering as c << 3).
 
 Usage:
   fhrun disc.cue --frames 3301 --press 2300-2310:start --press 3005-3015:start \

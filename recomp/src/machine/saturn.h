@@ -132,6 +132,7 @@ typedef struct {
     uint16_t edsr, lopr, copr, modr;
     int fb_change_pending;      /* manual change requested (FCM=1, FCT=1) */
     int erase_pending;          /* manual erase requested (FCM=1, FCT=0) */
+    int erase_armed;            /* manual erase runs during the field being displayed */
     int draw_pending;           /* PTMR=1 written */
     /* drawing state */
     int16_t sys_clip_x, sys_clip_y, user_clip_x0, user_clip_y0, user_clip_x1, user_clip_y1;

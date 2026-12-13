@@ -1,5 +1,5 @@
 /* fhrun: run the Saturn machine headless (debugging and CI).
- *   fhrun disc.cue [--frames N] [--snap-every K] [--snap F] [--out DIR] [--press FROM-TO:BTN]
+ *   fhrun disc.cue [--frames N] [--snap-every K] [--snap F] [--dump-video F] [--out DIR] [--press FROM-TO:BTN]
  *                  [--trace-from F] [--verbose N] [--dump-hwram F]
  *                  [--native | --verify] [--profile FILE] [--bios saturn_bios.bin] [--wav out.wav]
  * --native runs the recompiled blocks; --verify also checks each one against the interpreter.
@@ -13,6 +13,26 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* Video state dump (--dump-video F): "FHVD" 1, then VDP1 VRAM, both framebuffers, the
+ * draw-buffer index and TVMR/FBCR/PTMR/EWDR/EWLR/EWRR, then VDP2 VRAM, CRAM, registers
+ * and the per-line register copies (16-bit values in host order). */
+static void video_dump(const saturn_t *s, FILE *fp)
+{
+    const vdp1_t *v1 = &s->vdp1;
+    const vdp2_t *v2 = &s->vdp2;
+    uint32_t hdr[2] = { 0x44564846u, 1 }, dfb = (uint32_t)v1->draw_fb;
+    uint16_t r1[6] = { v1->tvmr, v1->fbcr, v1->ptmr, v1->ewdr, v1->ewlr, v1->ewrr };
+    fwrite(hdr, 4, 2, fp);
+    fwrite(v1->vram, 1, sizeof v1->vram, fp);
+    fwrite(v1->fb, 1, sizeof v1->fb, fp);
+    fwrite(&dfb, 4, 1, fp);
+    fwrite(r1, 2, 6, fp);
+    fwrite(v2->vram, 1, sizeof v2->vram, fp);
+    fwrite(v2->cram, 1, sizeof v2->cram, fp);
+    fwrite(v2->regs, 1, sizeof v2->regs, fp);
+    fwrite(v2->line_regs, 1, sizeof v2->line_regs, fp);
+}
 
 static void write_ppm(const char *path, const uint32_t *px, int w, int h)
 {
@@ -60,7 +80,7 @@ int main(int argc, char **argv)
     int slots_at = -1;
     int16_t *pcm = NULL;
     size_t pcm_frames = 0, pcm_cap = 0;
-    int snaps[64], nsnaps = 0, dumps[64], ndumps = 0;
+    int snaps[64], nsnaps = 0, dumps[64], ndumps = 0, vdumps[64], nvdumps = 0;
     struct { int from, to; uint16_t bit; } press[64];
     int npress = 0;
     for (int i = 1; i < argc; i++) {
@@ -68,6 +88,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--snap-every") && i + 1 < argc) snap_every = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--snap") && i + 1 < argc && nsnaps < 64) snaps[nsnaps++] = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--dump-hwram") && i + 1 < argc && ndumps < 64) dumps[ndumps++] = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--dump-video") && i + 1 < argc && nvdumps < 64) vdumps[nvdumps++] = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--verbose") && i + 1 < argc) verbose = atoi(argv[++i]);
@@ -144,6 +165,12 @@ int main(int argc, char **argv)
             char p[1200];
             snprintf(p, sizeof p, "%s/f%05d.ppm", out, f);
             write_ppm(p, s->vdp2.frame, s->vdp2.frame_w, s->vdp2.frame_h);
+        }
+        for (int k = 0; k < nvdumps; k++) if (vdumps[k] == f) {
+            char p[1200];
+            snprintf(p, sizeof p, "%s/video%05d.bin", out, f);
+            FILE *fp = fopen(p, "wb");
+            if (fp) { video_dump(s, fp); fclose(fp); }
         }
         for (int k = 0; k < ndumps; k++) if (dumps[k] == f) {
             char p[1200];

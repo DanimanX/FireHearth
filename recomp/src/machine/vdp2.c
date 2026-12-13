@@ -81,10 +81,13 @@ void vdp2_latch_line(saturn_t *s, int line)
 static inline uint16_t vram16(const vdp2_t *v, uint32_t a) { a &= 0x7FFFE; return (uint16_t)(v->vram[a] << 8 | v->vram[a + 1]); }
 static inline uint32_t vram32(const vdp2_t *v, uint32_t a) { return (uint32_t)vram16(v, a) << 16 | vram16(v, a + 2); }
 
+/* VDP2 works on 8 bits per channel: a 5-bit colour enters as c << 3 with the low bits zero
+ * (so the brightest 5-bit white is 0xF8), and colour calculation and colour offset act on
+ * those 8-bit values. The picture keeps them as the hardware outputs them. */
 static inline uint32_t rgb555(uint16_t c)
 {
     uint32_t r = c & 0x1F, g = (c >> 5) & 0x1F, b = (c >> 10) & 0x1F;
-    return (r << 3 | r >> 2) << 16 | (g << 3 | g >> 2) << 8 | (b << 3 | b >> 2);
+    return r << 19 | g << 11 | b << 3;
 }
 
 static uint32_t cram_color(const vdp2_t *v, const uint16_t *r, uint32_t idx, uint8_t *msb)

@@ -359,15 +359,14 @@ void vdp1_vblank_in(saturn_t *s)
     vdp1_t *v = &s->vdp1;
     const int fcm = (v->fbcr >> 1) & 1, fct = v->fbcr & 1;
     int changed = 0;
+    /* A manual erase (FCM=1, FCT=0) clears the display buffer while the field after the
+     * request is scanned out: that field still shows the old picture, so the erase is
+     * applied here, at the end of it, before any change. */
+    if (v->erase_armed) { erase_fb(v, v->draw_fb ^ 1); v->erase_armed = 0; }
     if (!fcm) { swap(s); erase_fb(v, v->draw_fb); changed = 1; }   /* 1-cycle mode: change + erase */
-    else if (v->fb_change_pending) {
-        swap(s);
-        changed = 1;
-        v->fb_change_pending = 0;
-        if (v->erase_pending) { erase_fb(v, v->draw_fb); v->erase_pending = 0; }
-    } else if (v->erase_pending) {
-        erase_fb(v, v->draw_fb ^ 1);                   /* manual erase of the displayed buffer */
-        v->erase_pending = 0;
+    else {
+        if (v->erase_pending) { v->erase_armed = 1; v->erase_pending = 0; }
+        if (v->fb_change_pending) { swap(s); changed = 1; v->fb_change_pending = 0; }
     }
     (void)fct;
     if (v->tvmr & 8) erase_fb(v, v->draw_fb);         /* VBE */

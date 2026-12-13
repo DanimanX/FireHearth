@@ -86,9 +86,15 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
 
 - game pictures (SEGA licence screen, intro movie, title) are **pixel-identical**, at
   most 0–8 frames apart (the CD read pacing of the boot differs slightly);
-- the BIOS's own animation lines up to 2 frames, but its textured, Gouraud-shaded VDP1
-  shards and logo fade match 82–99 % of the pixels only: a VDP1 shading difference
-  (renderer work, phase 6);
+- the BIOS's own animation lines up to 3 frames: 58 of 114 sampled pictures are
+  identical, the mean is 98.4 % of the pixels. Two renderer fixes made it so (phase 6
+  preparation): a manual VDP1 erase (FBCR FCM=1, FCT=0) clears the display buffer
+  during the *next* field, so that field still shows it (the logo used to vanish), and
+  VDP2 takes 5-bit colour in as `c << 3`, so a colour offset of −1 darkens it as on the
+  console. What is left is in the textured, Gouraud-shaded shards (frames 300–360,
+  81–94 %): ±1 texel along the distorted sprites, where Yabause steps the texture its
+  own way; no stepping rule tried matches it better, and Yabause is not hardware;
+  frames 415–421 of the logo fade have Yabause's colour offset one step behind;
 - work RAM at frame 2400: the BIOS work area 0x06000000–0x06001FFF differs in 9 bytes
   (the last CD position the BIOS recorded, and stack leftovers), against 2 415 bytes
   in the BIOS area in HLE mode; the rest differs where the movie is a few frames apart
