@@ -9,7 +9,8 @@ int MenuUI::item_count(int t) const {
     case 0: return 7;   // VIDEO: HD textures, scale, FMV upscale, aspect, filter, fullscreen, FPS
     case 1: return 4;   // AUDIO: engine, volume, boost, CD music
     case 2: return 4;   // BEZEL: bezel, animation, HP gems, scanlines
-    case 3: return 4;   // SYSTEM: fast CD, save & resume, defaults, quit
+    case 3: return SB_COUNT + 1;   // INPUT: one row per Saturn button, reset bindings
+    case 4: return 4;   // SYSTEM: fast CD, save & resume, defaults, quit
     default: return 1;
     }
 }
@@ -54,7 +55,10 @@ MenuAction MenuUI::handle_key(SDL_Keycode k, Settings& st) {
         else if (sel == 1) st.bezel_anim = !st.bezel_anim;
         else if (sel == 2) st.bezel_hud = !st.bezel_hud;
         else if (sel == 3) st.scanlines = (st.scanlines + step + 3) % 3;
-    } else if (tab == 3) {
+    } else if (tab == kInputTab) {
+        if (enter && sel < SB_COUNT) capture = sel;
+        else if (enter && sel == SB_COUNT) st.reset_bindings();
+    } else if (tab == 4) {
         if (sel == 0) st.fast_cd = !st.fast_cd;
         else if (sel == 1 && enter) { st.save("settings.ini"); act.close_menu = true; }
         else if (sel == 2 && enter) { st.reset_defaults(); act.video_changed = true; }
@@ -98,7 +102,7 @@ void MenuUI::render(SDL_Renderer* ren, int ow, int oh, const Settings& st, const
     SDL_SetRenderDrawColor(ren, 255, 236, 190, 255);
     centered(py + 9.0f, title);
 
-    static const char* const kTabs[kNumTabs] = {"VIDEO", "AUDIO", "BEZEL", "SYSTEM"};
+    static const char* const kTabs[kNumTabs] = {"VIDEO", "AUDIO", "BEZEL", "INPUT", "SYSTEM"};
     const float tab_y = py + 24.0f, tab_h = 16.0f, tab_w = (pw - 24.0f) / (float)kNumTabs;
     for (int t = 0; t < kNumTabs; ++t) {
         const float tx = px + 12.0f + (float)t * tab_w;
@@ -119,7 +123,7 @@ void MenuUI::render(SDL_Renderer* ren, int ow, int oh, const Settings& st, const
 
     static const char* const kAspects[] = {"4:3 original", "Integer", "Stretch"};
     static const char* const kScan[] = {"Off", "Subtle", "Strong"};
-    char lines[7][72];
+    char lines[SB_COUNT + 1][72];
     const char* help = "";
     const char* const kTabHelp = "Left/Right or Q/E (L1/R1) to switch tabs";
     const int n = item_count(tab);
@@ -156,6 +160,16 @@ void MenuUI::render(SDL_Renderer* ren, int ow, int oh, const Settings& st, const
             "Rayearth bezel (hides on 4:3 screens)", "Gems, magic circles, embers, sparkles",
             "Gems glow with Hikaru/Umi/Fuu HP", "CRT beam and mask (GPU) or scanlines"};
         help = sel >= 0 ? kHelp[sel] : kTabHelp;
+    } else if (tab == kInputTab) {
+        for (int b = 0; b < SB_COUNT; b++) {
+            const char* kn = st.key[b].empty() ? "-" : st.key[b].c_str();
+            if (b == capture) std::snprintf(lines[b], 72, "%-6s  press a key or pad button...", kSatButtons[b].label);
+            else std::snprintf(lines[b], 72, "%-6s  Key %-11.11s Pad %s", kSatButtons[b].label, kn, pad_input_name(st.pad[b]));
+        }
+        std::snprintf(lines[SB_COUNT], 72, "Reset Bindings");
+        help = capture >= 0 ? "Esc cancels, Backspace clears the key"
+             : sel == SB_COUNT ? "Back to the default keys and buttons"
+             : sel >= 0 ? "Enter/South, then the new key or button" : kTabHelp;
     } else {
         std::snprintf(lines[0], 72, "Fast CD Loading   < %s >", st.fast_cd ? "On" : "Off (original)");
         std::snprintf(lines[1], 72, "Save Settings & Resume");
@@ -167,15 +181,16 @@ void MenuUI::render(SDL_Renderer* ren, int ow, int oh, const Settings& st, const
         help = sel >= 0 ? kHelp[sel] : kTabHelp;
     }
 
-    const float row_h = 17.0f, y0 = tab_y + tab_h + 12.0f;
+    const float row_h = tab == kInputTab ? 9.0f : 17.0f, y0 = tab_y + tab_h + (tab == kInputTab ? 6.0f : 12.0f);
+    const float hl_h = tab == kInputTab ? 9.0f : 15.0f, hl_y = tab == kInputTab ? 1.0f : 4.0f;
     for (int i = 0; i < n; ++i) {
         const float y = y0 + (float)i * row_h;
         if (i == sel) {
             SDL_SetRenderDrawColor(ren, 86, 22, 30, 245);
-            SDL_FRect hl{px + 14.0f, y - 4.0f, pw - 28.0f, 15.0f};
+            SDL_FRect hl{px + 14.0f, y - hl_y, pw - 28.0f, hl_h};
             SDL_RenderFillRect(ren, &hl);
             SDL_SetRenderDrawColor(ren, 240, 190, 80, 255);
-            SDL_FRect ind{px + 14.0f, y - 4.0f, 3.0f, 15.0f};
+            SDL_FRect ind{px + 14.0f, y - hl_y, 3.0f, hl_h};
             SDL_RenderFillRect(ren, &ind);
         }
         SDL_SetRenderDrawColor(ren, i == sel ? 255 : 205, i == sel ? 228 : 180, i == sel ? 150 : 170, 255);

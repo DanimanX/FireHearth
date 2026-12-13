@@ -9,14 +9,16 @@ struct MenuAction {
     bool video_changed = false;     // renderer must rebuild (scale, HD textures)
 };
 
-// Tabbed in-game menu: [ VIDEO ] [ AUDIO ] [ BEZEL ] [ SYSTEM ]
+// Tabbed in-game menu: [ VIDEO ] [ AUDIO ] [ BEZEL ] [ INPUT ] [ SYSTEM ]
 class MenuUI {
 public:
-    static constexpr int kNumTabs = 4;
+    static constexpr int kNumTabs = 5;
+    static constexpr int kInputTab = 3;
     int tab = 0;
     int sel = 0;                    // -1 = tab bar focused
+    int capture = -1;               // INPUT tab: Saturn button waiting for a key or pad input
 
-    void open() { sel = 0; }
+    void open() { sel = 0; capture = -1; }
     void next_tab();
     void prev_tab();
     MenuAction handle_key(SDL_Keycode k, Settings& st);

@@ -67,6 +67,10 @@ RetroArch's system folder. It keeps its own `backup-bios.ram`. Without a BIOS th
 built-in HLE BIOS runs the game (`bios=hle` or `--hle-bios` forces it). BIOS files
 are not shipped.
 
+Default controls; the menu's INPUT tab rebinds every Saturn button to one key and one
+gamepad input (Enter or South on a row, then press the new one; Backspace clears the
+key), kept in `settings.ini` as `key_<button>=` / `pad_<button>=`.
+
 | Key / button | Saturn pad / action |
 |---|---|
 | Arrows, D-pad, left stick | D-pad |

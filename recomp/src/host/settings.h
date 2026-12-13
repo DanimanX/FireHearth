@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include "input_map.h"
 
 // settings.ini: key=value lines, '#' comments. Same format as the other recomp hosts.
 struct Settings {
@@ -26,6 +27,13 @@ struct Settings {
     bool bezel_hud = true;         // gems follow each knight's HP (needs mapped telemetry)
     int scanlines = 0;             // 0 = Off, 1 = Subtle, 2 = Strong
     std::string renderer = "auto"; // auto | gpu (GPU video, Vulkan) | vulkan | direct3d12 | metal | opengl | opengles2 | software
+    std::string key[SB_COUNT];     // keyboard key per Saturn button (SDL scancode name, "" = none)
+    int pad[SB_COUNT];             // gamepad input per Saturn button (input_map.h)
+
+    Settings() { reset_bindings(); }
+    void reset_bindings() {
+        for (int i = 0; i < SB_COUNT; i++) { key[i] = kSatButtons[i].key; pad[i] = pad_input_from_name(kSatButtons[i].pad); }
+    }
 
     void reset_defaults() {
         std::string d = disc, b = bios;
@@ -68,6 +76,12 @@ struct Settings {
             else if (k == "bezel_hud") bezel_hud = iv != 0;
             else if (k == "scanlines") scanlines = iv;
             else if (k == "renderer") renderer = v;
+            else if (k.rfind("key_", 0) == 0 || k.rfind("pad_", 0) == 0) {
+                for (int b = 0; b < SB_COUNT; b++) {
+                    if (k.compare(4, std::string::npos, kSatButtons[b].name)) continue;
+                    if (k[0] == 'k') key[b] = v; else pad[b] = pad_input_from_name(v);
+                }
+            }
         }
         std::fclose(f);
         render_scale = clampi(render_scale, 1, 8, 1);
@@ -91,6 +105,10 @@ struct Settings {
             volume, boost_db, audio_remaster, cdda_replace,
             hd_textures, fmv_upscale, fast_cd,
             bezel, bezel_anim, bezel_hud, scanlines, renderer.c_str());
+        std::fprintf(f, "# controls: key_<button>=SDL key name (empty = none), pad_<button>=south east west north\n"
+                        "# back guide start lstick rstick l1 r1 l2 r2 up down left right none\n");
+        for (int b = 0; b < SB_COUNT; b++) std::fprintf(f, "key_%s=%s\n", kSatButtons[b].name, key[b].c_str());
+        for (int b = 0; b < SB_COUNT; b++) std::fprintf(f, "pad_%s=%s\n", kSatButtons[b].name, pad_input_name(pad[b]));
         std::fclose(f);
     }
 };

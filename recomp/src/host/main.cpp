@@ -180,45 +180,31 @@ struct Frame {
     }
 };
 
-// Saturn standard pad word (active low): keyboard and every connected gamepad, OR-ed together.
-// Keyboard: arrows, Enter=Start, Z/X/C = A/B/C, A/S/D = X/Y/Z, Q/W = L/R.
-static uint16_t read_pad(const std::vector<SDL_Gamepad*>& pads) {
-    enum : uint16_t { RIGHT = 0x8000, LEFT = 0x4000, DOWN = 0x2000, UP = 0x1000, START = 0x0800, A = 0x0400,
-                      C = 0x0200, B = 0x0100, R = 0x0080, X = 0x0040, Y = 0x0020, Z = 0x0010, L = 0x0008 };
+// Saturn standard pad word (active low): keyboard and every connected gamepad, OR-ed together,
+// through the bindings in settings.ini (input_map.h); the left stick also drives the D-pad.
+static bool pad_input_down(SDL_Gamepad* g, int p) {
+    if (p == kPadL2) return SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16000;
+    if (p == kPadR2) return SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16000;
+    return p >= 0 && p < 15 && SDL_GetGamepadButton(g, (SDL_GamepadButton)p);
+}
+
+static uint16_t read_pad(const std::vector<SDL_Gamepad*>& pads, const Settings& st) {
     uint16_t on = 0;
-    const bool* k = SDL_GetKeyboardState(nullptr);
-    if (k[SDL_SCANCODE_RIGHT]) on |= RIGHT;
-    if (k[SDL_SCANCODE_LEFT]) on |= LEFT;
-    if (k[SDL_SCANCODE_DOWN]) on |= DOWN;
-    if (k[SDL_SCANCODE_UP]) on |= UP;
-    if (k[SDL_SCANCODE_RETURN]) on |= START;
-    if (k[SDL_SCANCODE_Z]) on |= A;
-    if (k[SDL_SCANCODE_X]) on |= B;
-    if (k[SDL_SCANCODE_C]) on |= C;
-    if (k[SDL_SCANCODE_A]) on |= X;
-    if (k[SDL_SCANCODE_S]) on |= Y;
-    if (k[SDL_SCANCODE_D]) on |= Z;
-    if (k[SDL_SCANCODE_Q]) on |= L;
-    if (k[SDL_SCANCODE_W]) on |= R;
+    int nk = 0;
+    const auto* k = SDL_GetKeyboardState(&nk);
+    for (int b = 0; b < SB_COUNT; b++) {
+        if (st.key[b].empty()) continue;
+        const SDL_Scancode sc = SDL_GetScancodeFromName(st.key[b].c_str());
+        if (sc != SDL_SCANCODE_UNKNOWN && (int)sc < nk && k[sc]) on |= kSatButtons[b].bit;
+    }
     for (SDL_Gamepad* g : pads) {
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) on |= RIGHT;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) on |= LEFT;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) on |= DOWN;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_UP)) on |= UP;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_START)) on |= START;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_SOUTH)) on |= A;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_EAST)) on |= B;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) on |= C;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_WEST)) on |= X;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_NORTH)) on |= Y;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) on |= Z;
-        if (SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16000) on |= L;
-        if (SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16000) on |= R;
+        for (int b = 0; b < SB_COUNT; b++)
+            if (pad_input_down(g, st.pad[b])) on |= kSatButtons[b].bit;
         const int ax = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX), ay = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY);
-        if (ax > 16000) on |= RIGHT;
-        if (ax < -16000) on |= LEFT;
-        if (ay > 16000) on |= DOWN;
-        if (ay < -16000) on |= UP;
+        if (ax > 16000) on |= kSatButtons[SB_RIGHT].bit;
+        if (ax < -16000) on |= kSatButtons[SB_LEFT].bit;
+        if (ay > 16000) on |= kSatButtons[SB_DOWN].bit;
+        if (ay < -16000) on |= kSatButtons[SB_UP].bit;
     }
     return (uint16_t)~on;
 }
@@ -326,16 +312,19 @@ static SDL_Renderer* create_renderer(SDL_Window* win, const std::string& pref, v
     return ren;
 }
 
-// --bezel-preview out.bmp [--with-menu] [--no-bezel] [--hp a,b,c] [--time s]: one picture with
+// --bezel-preview out.bmp [--with-menu [--menu-tab N [--menu-sel N]]] [--no-bezel] [--hp a,b,c] [--time s]: one picture with
 // the software renderer, for checking the bezel layout without a display.
 static int bezel_preview(int argc, char** argv, const char* out_bmp) {
     Settings st;
     GameTelemetry tel;
     bool with_menu = false;
+    int menu_tab = 2, menu_sel = 0;
     float t = 1.0f;
     int ow = 1920, oh = 1080;
     for (int j = 1; j < argc; j++) {
         if (!std::strcmp(argv[j], "--with-menu")) with_menu = true;
+        else if (!std::strcmp(argv[j], "--menu-tab") && j + 1 < argc) menu_tab = std::atoi(argv[++j]);
+        else if (!std::strcmp(argv[j], "--menu-sel") && j + 1 < argc) menu_sel = std::atoi(argv[++j]);
         else if (!std::strcmp(argv[j], "--no-bezel")) st.bezel = false;
         else if (!std::strcmp(argv[j], "--scanlines") && j + 1 < argc) st.scanlines = std::atoi(argv[++j]);
         else if (!std::strcmp(argv[j], "--time") && j + 1 < argc) t = (float)std::atof(argv[++j]);
@@ -353,7 +342,7 @@ static int bezel_preview(int argc, char** argv, const char* out_bmp) {
     Frame fr;
     if (!fr.bezel.load(asset_dirs(argv[0]), "rayearth_16x9")) std::fprintf(stderr, "bezel artwork not found\n");
     fr.draw(r, ow, oh, st, tel, t);
-    if (with_menu) { MenuUI m; m.tab = 2; m.render(r, ow, oh, st, FH_VERSION); }
+    if (with_menu) { MenuUI m; m.tab = menu_tab; m.sel = menu_sel; m.render(r, ow, oh, st, FH_VERSION); }
     int rc = 1;
     if (SDL_Surface* sf = SDL_RenderReadPixels(r, nullptr)) { rc = SDL_SaveBMP(sf, out_bmp) ? 0 : 1; SDL_DestroySurface(sf); }
     fr.release();
@@ -571,6 +560,20 @@ int main(int argc, char** argv) {
             } else if (e.type == SDL_EVENT_GAMEPAD_REMOVED) {
                 for (size_t i = 0; i < pads.size(); i++)
                     if (SDL_GetGamepadID(pads[i]) == RG_EV_PAD_WHICH(e)) { SDL_CloseGamepad(pads[i]); pads.erase(pads.begin() + (long)i); break; }
+            } else if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && menu && menu_ui.capture >= 0) {
+                st.pad[menu_ui.capture] = RG_EV_BTN(e);      // INPUT tab: bind this button
+                menu_ui.capture = -1;
+            } else if (e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && menu && menu_ui.capture >= 0) {
+                const int ax = RG_EV_AXIS(e);
+                if (RG_EV_AXIS_VALUE(e) > 16000 && (ax == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || ax == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) {
+                    st.pad[menu_ui.capture] = ax == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? kPadL2 : kPadR2;
+                    menu_ui.capture = -1;
+                }
+            } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && menu && menu_ui.capture >= 0) {
+                const SDL_Keycode k = RG_EV_KEY(e);
+                if (k == SDLK_BACKSPACE || k == SDLK_DELETE) st.key[menu_ui.capture].clear();
+                else if (k != SDLK_ESCAPE) st.key[menu_ui.capture] = SDL_GetScancodeName(RG_EV_SCANCODE(e));
+                menu_ui.capture = -1;
             } else if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
                 const int b = RG_EV_BTN(e);
                 SDL_Gamepad* g = nullptr;
@@ -604,7 +607,7 @@ int main(int argc, char** argv) {
 #endif
         const int due = menu ? 0 : frames_due();
         for (int k = 0; k < due && running; k++) {
-            saturn_set_pad(sat, 0, read_pad(pads));
+            saturn_set_pad(sat, 0, read_pad(pads, st));
             saturn_run_frame(sat);
             emu_frames++;
             push_audio();

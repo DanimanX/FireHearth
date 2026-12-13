@@ -11,6 +11,9 @@
 #define RG_EV_BTN(e)            ((e).gbutton.button)
 #define RG_EV_BTN_WHICH(e)      ((e).gbutton.which)
 #define RG_EV_KEY(e)            ((e).key.key)
+#define RG_EV_SCANCODE(e)       ((e).key.scancode)
+#define RG_EV_AXIS(e)           ((e).gaxis.axis)
+#define RG_EV_AXIS_VALUE(e)     ((e).gaxis.value)
 #define RG_WINDOW_FULLSCREEN    SDL_WINDOW_FULLSCREEN
 static inline SDL_AudioStream* rg_audio_open(int hz) {
     SDL_AudioSpec spec{SDL_AUDIO_S16, 2, hz};
@@ -42,6 +45,10 @@ static inline void rg_audio_clear(SDL_AudioStream* s) { SDL_ClearAudioStream(s);
 #define RG_EV_BTN(e)            ((e).cbutton.button)
 #define RG_EV_BTN_WHICH(e)      ((e).cbutton.which)
 #define RG_EV_KEY(e)            ((e).key.keysym.sym)
+#define RG_EV_SCANCODE(e)       ((e).key.keysym.scancode)
+#define RG_EV_AXIS(e)           ((e).caxis.axis)
+#define RG_EV_AXIS_VALUE(e)     ((e).caxis.value)
+#define SDL_EVENT_GAMEPAD_AXIS_MOTION SDL_CONTROLLERAXISMOTION
 #define RG_WINDOW_FULLSCREEN    SDL_WINDOW_FULLSCREEN_DESKTOP
 
 // ---- types / constants -------------------------------------------------------------------------------------------
@@ -70,6 +77,12 @@ typedef SDL_GameControllerAxis SDL_GamepadAxis;
 #define SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER SDL_CONTROLLER_BUTTON_RIGHTSHOULDER
 #define SDL_GAMEPAD_AXIS_LEFTX SDL_CONTROLLER_AXIS_LEFTX
 #define SDL_GAMEPAD_AXIS_LEFTY SDL_CONTROLLER_AXIS_LEFTY
+#ifndef SDL_GAMEPAD_AXIS_LEFT_TRIGGER
+#define SDL_GAMEPAD_AXIS_LEFT_TRIGGER SDL_CONTROLLER_AXIS_TRIGGERLEFT
+#define SDL_GAMEPAD_AXIS_RIGHT_TRIGGER SDL_CONTROLLER_AXIS_TRIGGERRIGHT
+#endif
+#define SDL_GAMEPAD_BUTTON_LEFT_STICK SDL_CONTROLLER_BUTTON_LEFTSTICK
+#define SDL_GAMEPAD_BUTTON_RIGHT_STICK SDL_CONTROLLER_BUTTON_RIGHTSTICK
 #define SDL_SCALEMODE_NEAREST SDL_ScaleModeNearest
 #define SDL_SCALEMODE_LINEAR SDL_ScaleModeLinear
 #define SDLK_P SDLK_p
