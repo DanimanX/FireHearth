@@ -1,7 +1,7 @@
 /* fhrun: run the Saturn machine headless (debugging and CI).
  *   fhrun disc.cue [--frames N] [--snap-every K] [--snap F] [--out DIR] [--press FROM-TO:BTN]
  *                  [--trace-from F] [--verbose N] [--dump-hwram F]
- *                  [--native | --verify] [--profile FILE] [--bios saturn_bios.bin]
+ *                  [--native | --verify] [--profile FILE] [--bios saturn_bios.bin] [--wav out.wav]
  * --native runs the recompiled blocks; --verify also checks each one against the interpreter.
  * --profile writes the block entries of the boot program seen while interpreting (seeds for
  * tools/sh2recomp.py).
@@ -37,11 +37,29 @@ static uint16_t btn_bit(const char *n)
     return 0;
 }
 
+static void put_le(FILE *f, uint32_t v, int n) { for (int i = 0; i < n; i++) fputc((int)(v >> (8 * i)) & 0xFF, f); }
+
+/* 16-bit stereo 44.1 kHz WAV (the SCSP output) */
+static void write_wav(const char *path, const int16_t *pcm, size_t frames)
+{
+    FILE *f = fopen(path, "wb");
+    if (!f) { fprintf(stderr, "cannot write %s\n", path); return; }
+    uint32_t bytes = (uint32_t)(frames * 4);
+    fwrite("RIFF", 1, 4, f); put_le(f, 36 + bytes, 4); fwrite("WAVEfmt ", 1, 8, f);
+    put_le(f, 16, 4); put_le(f, 1, 2); put_le(f, 2, 2); put_le(f, 44100, 4); put_le(f, 44100 * 4, 4);
+    put_le(f, 4, 2); put_le(f, 16, 2); fwrite("data", 1, 4, f); put_le(f, bytes, 4);
+    for (size_t i = 0; i < frames * 2; i++) put_le(f, (uint16_t)pcm[i], 2);
+    fclose(f);
+}
+
 int main(int argc, char **argv)
 {
     const char *disc_path = NULL, *out = ".";
     int frames = 600, snap_every = 0, trace_from = -1, verbose = 0, native = NATIVE_OFF;
-    const char *profile = NULL, *bios = NULL;
+    const char *profile = NULL, *bios = NULL, *wav = NULL;
+    int slots_at = -1;
+    int16_t *pcm = NULL;
+    size_t pcm_frames = 0, pcm_cap = 0;
     int snaps[64], nsnaps = 0, dumps[64], ndumps = 0;
     struct { int from, to; uint16_t bit; } press[64];
     int npress = 0;
@@ -57,6 +75,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--verify")) native = NATIVE_VERIFY;
         else if (!strcmp(argv[i], "--profile") && i + 1 < argc) profile = argv[++i];
         else if (!strcmp(argv[i], "--bios") && i + 1 < argc) bios = argv[++i];
+        else if (!strcmp(argv[i], "--wav") && i + 1 < argc) wav = argv[++i];
+        else if (!strcmp(argv[i], "--slots") && i + 1 < argc) slots_at = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--press") && i + 1 < argc && npress < 64) {
             char btn[16];
             if (sscanf(argv[++i], "%d-%d:%15s", &press[npress].from, &press[npress].to, btn) == 3) {
@@ -84,6 +104,40 @@ int main(int argc, char **argv)
         saturn_set_pad(s, 0, pad);
         if (f == trace_from) s->msh2.trace = verbose > 3 ? 2 : 1;
         saturn_run_frame(s);
+        if (f == slots_at) {                                  /* SCSP slot registers, for audio debugging */
+            for (int n = 0; n < 32; n++) {
+                fprintf(stderr, "slot %2d %s", n, s->scsp.slot[n].playing ? "on " : "off");
+                for (int r = 0; r < 12; r++) fprintf(stderr, " %04x", s->scsp.regs[n * 0x10 + r]);
+                fprintf(stderr, "\n");
+            }
+            fprintf(stderr, "dsp prog:");
+            for (int st = 0; st < 128; st++) {
+                const uint16_t *w = &s->scsp.regs[0x400 + st * 4];
+                if (w[0] | w[1] | w[2] | w[3]) fprintf(stderr, " [%d]%04x%04x%04x%04x", st, w[0], w[1], w[2], w[3]);
+            }
+            fprintf(stderr, "\ncoef:");
+            for (int k = 0; k < 64; k++) fprintf(stderr, " %04x", s->scsp.regs[0x380 + k]);
+            fprintf(stderr, "\nmadrs:");
+            for (int k = 0; k < 32; k++) fprintf(stderr, " %04x", s->scsp.regs[0x3C0 + k]);
+            fprintf(stderr, "\nefreg:");
+            for (int k = 0; k < 16; k++) fprintf(stderr, " %d", s->scsp.dsp.efreg[k]);
+            fprintf(stderr, "\n");
+            fprintf(stderr, "common:");
+            for (int r = 0; r < 0x18; r++) fprintf(stderr, " %04x", s->scsp.regs[0x200 + r]);
+            fprintf(stderr, "\n");
+        }
+        {
+            int16_t buf[8192 * 2];
+            int n = scsp_take_samples(s, buf, 8192);
+            if (wav && n > 0) {
+                if (pcm_frames + (size_t)n > pcm_cap) {
+                    pcm_cap = (pcm_frames + (size_t)n) * 2;
+                    pcm = (int16_t *)realloc(pcm, pcm_cap * 4);
+                }
+                memcpy(pcm + pcm_frames * 2, buf, (size_t)n * 4);
+                pcm_frames += (size_t)n;
+            }
+        }
         int snap = snap_every && (f % snap_every) == 0;
         for (int k = 0; k < nsnaps; k++) if (snaps[k] == f) snap = 1;
         if (snap) {
@@ -137,5 +191,7 @@ int main(int argc, char **argv)
     int rc = (native == NATIVE_VERIFY && native_stats()->divergent) ? 3 : 0;
     saturn_destroy(s);
     disc_close(&disc);
+    if (wav) write_wav(wav, pcm, pcm_frames);
+    free(pcm);
     return rc;
 }

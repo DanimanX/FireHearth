@@ -75,6 +75,7 @@ static int is_bbus(uint32_t a)
 
 static void dma_transfer(saturn_t *s, uint32_t r, uint32_t w, uint32_t count, uint32_t ad, uint32_t *r_out, uint32_t *w_out)
 {
+    if (s->verbose > 1) fprintf(stderr, "SCU DMA %08x -> %08x count %x ad %x\n", r, w, count, ad);
     uint32_t radd = (ad & 0x100) ? 4 : 0;
     uint32_t wadd = (ad & 7) ? 1u << (ad & 7) : 0;
     if (is_bbus(w)) {
@@ -151,7 +152,7 @@ uint32_t scu_read(saturn_t *s, uint32_t off)
     }
     switch (off) {
     case 0x7C: return 0;                    /* DSTA: DMA always finished */
-    case 0x80: return 0;                    /* DSP not running */
+    case 0x80: case 0x84: case 0x88: case 0x8C: return scu_dsp_read(s, off);
     case 0x90: return u->t0c;
     case 0x94: return u->t1s;
     case 0x98: return u->t1md;
@@ -189,6 +190,7 @@ void scu_write(saturn_t *s, uint32_t off, uint32_t v)
     }
     switch (off) {
     case 0x60: break;                       /* DSTP */
+    case 0x80: case 0x84: case 0x88: case 0x8C: scu_dsp_write(s, off, v); break;
     case 0x90: u->t0c = v & 0x3FF; break;
     case 0x94: u->t1s = v & 0x1FF; break;
     case 0x98: u->t1md = v; break;

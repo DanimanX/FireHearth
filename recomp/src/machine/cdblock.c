@@ -232,6 +232,15 @@ void cdb_line(saturn_t *s)
                 }
                 deliver_sector(s, c->fad);
             } else {
+                /* CD-DA plays at 1x whatever the data speed: wait while the mixer has enough */
+                if (((c->cdda_wr - c->cdda_rd) & 0xFFFFFFFFu) > 8192 - 588) break;
+                uint8_t raw[2352];
+                if (!disc_read_raw(s->disc, c->fad - LEAD, raw)) {
+                    for (int i = 0; i < 588; i++, c->cdda_wr++) {
+                        c->cdda_ring[(c->cdda_wr & 8191) * 2] = (int16_t)(raw[i * 4] | raw[i * 4 + 1] << 8);
+                        c->cdda_ring[(c->cdda_wr & 8191) * 2 + 1] = (int16_t)(raw[i * 4 + 2] | raw[i * 4 + 3] << 8);
+                    }
+                }
                 c->cdda_fad = c->fad;
             }
             c->fad++;

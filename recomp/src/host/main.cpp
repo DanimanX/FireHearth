@@ -305,7 +305,7 @@ int main(int argc, char** argv) {
     else if (native_attach(sat, NATIVE_ON, merr, sizeof merr)) std::fprintf(stderr, "cpu: SH-2 interpreter: %s\n", merr);
     else std::fprintf(stderr, "cpu: native code (%d recompiled blocks)\n", fh_native_block_count);
 
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) { std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError()); return 1; }
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO)) { std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError()); return 1; }
     const int init_h = 240 * st.window_scale;
     const int init_w = st.bezel ? init_h * 16 / 9 : init_h * 4 / 3;
     SDL_Window* win = SDL_CreateWindow("Magic Knight Rayearth - FireHearth " FH_VERSION, init_w, init_h,
@@ -319,6 +319,24 @@ int main(int argc, char** argv) {
     Frame fr;
     if (!fr.bezel.load(asset_dirs(argv[0]), "rayearth_16x9"))
         std::fprintf(stderr, "bezel artwork not found (assets/bezel/rayearth_16x9.ini): running without bezel\n");
+
+    // Sound: the SCSP mix at 44.1 kHz, scaled by volume and boost, then a soft limiter.
+    auto audio = max_frames < 0 ? rg_audio_open(44100) : nullptr;
+    if (max_frames < 0 && !audio) std::fprintf(stderr, "audio: %s (running silent)\n", SDL_GetError());
+    std::vector<int16_t> pcm(8192 * 2);
+    auto push_audio = [&]() {
+        const int n = scsp_take_samples(sat, pcm.data(), (int)pcm.size() / 2);
+        if (!audio || n <= 0) return;
+        const float gain = (float)st.volume / 100.0f * std::pow(10.0f, (float)st.boost_db / 20.0f);
+        for (int i = 0; i < n * 2; i++) {
+            const float x = (float)pcm[i] / 32768.0f * gain;
+            const float m = std::fabs(x);                                  // linear to 0.5, then tanh knee to 1.0
+            const float y = m < 0.5f ? m : 0.5f + 0.5f * std::tanh((m - 0.5f) * 2.0f);
+            pcm[i] = (int16_t)std::lrint((x < 0 ? -y : y) * 32767.0f);
+        }
+        if (SDL_GetAudioStreamQueued(audio) > 44100 * 4 / 5) return;     // over ~200 ms behind: drop to keep latency
+        SDL_PutAudioStreamData(audio, pcm.data(), n * 4);
+    };
 
     GameTelemetry tel;                         // filled by the machine once the party RAM is mapped
     MenuUI menu_ui;
@@ -335,7 +353,9 @@ int main(int argc, char** argv) {
         if (a.quit_app) running = false;
     };
 
+    bool menu_was = false;
     while (running) {
+        if (audio && menu != menu_was) { rg_audio_pause(audio, menu); menu_was = menu; }
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_EVENT_QUIT) running = false;
@@ -371,6 +391,7 @@ int main(int argc, char** argv) {
         if (!menu) {
             saturn_set_pad(sat, 0, read_pad(pads));
             saturn_run_frame(sat);
+            push_audio();
             fr.set_picture(sat->vdp2.frame, sat->vdp2.frame_w, sat->vdp2.frame_h);
             if (sat->quit) running = false;
         }
@@ -397,6 +418,7 @@ int main(int argc, char** argv) {
         if (now - fps_t0 >= 1000000000ull) { fps = fps_frames * 1e9 / (double)(now - fps_t0); fps_frames = 0; fps_t0 = now; }
     }
     if (max_frames < 0) st.save("settings.ini");      // headless test runs leave the settings alone
+    if (audio) SDL_DestroyAudioStream(audio);
     for (SDL_Gamepad* g : pads) SDL_CloseGamepad(g);
     fr.release();
     SDL_DestroyRenderer(ren);

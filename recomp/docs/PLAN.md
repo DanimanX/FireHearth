@@ -59,7 +59,7 @@ host: window, input (Saturn pad), menu, settings.ini, 16:9 bezel, headless/CI
 | 2 | Machine core: memory map, SH-2 interpreter, SMPC/SCU/interrupts, BIOS HLE, CD HLE; game boots from the disc's `0` under the interpreter | ✅ 2026-12-12: boots without a BIOS through intro, title and main menu. Work RAM at the title vs Yabause (START pressed on the same movie frame): **all 1 MB identical except 45 bytes outside the BIOS area**, each explained: SMPC real-time clock (wall time of each run), CPU-speed timing (FRT latch, frame counter since boot, Cinepak player time/drop statistics: neither machine is cycle-exact), and the CD status after the game's `seek 0xFFFFFF` (= pause where you are, per the CD block manual; Yabause reports track 2 / FAD 0x0FFFFF instead). The BIOS area 0x06000000–0x06003FFF holds the real BIOS's own code and stack, which this BIOS-less design cannot reproduce; its interrupt entry points are mirrored at the real addresses (0x06000840…, 0x0600094A, 0x0600083C) so the handler values games save match |
 | 3 | Native code: dispatch table (address → C), journal + rollback, `--verify` | ✅ 2026-12-12: 21 212 recompiled blocks (112 905 instructions) run 99.6 % of the instructions to the menu; `fhrun --verify` checked 677 M block executions against the interpreter with **0 divergences** (8.4 M touched MMIO and are not replayable); title and menu pictures bit-identical to the interpreter |
 | 4 | Software VDP1/VDP2 reference renderer | ✅ 2026-12-12, at the Saturn's 5-bit colour precision (`tools/compare_frames.py`): **attract** — every 10th frame from 0 to 2290 (230 pictures, 215 with real content, intro movie and title logo) has an identical Yabause frame, in the same order (Yabause captured at every frame); **title and main menu** — every 50th frame from 2600 to 3700 identical |
-| 5 | Sound: Musashi + SCSP + CD-DA + Cinepak PCM | Intro FMV audio correlates with Yabause capture |
+| 5 | Sound: Musashi + SCSP + CD-DA + Cinepak PCM | ✅ 2026-12-12: 40 s of boot, intro movie and title against Yabause (`tools/compare_audio.py`, 50 ms blocks): **median correlation 0.990, 97 % of blocks above 0.7**; movie and title 0.99 with matching loudness; the BIOS jingle 0.75–0.80 (see below) |
 | 6 | GPU renderer (SDL_GPU) N×, xBR, CRT, FMV upscale | Matches the reference at 1×; 60 fps at 4× |
 | 7 | Static SH-2 → C recompiler for overlays and slave code | `--verify` clean through a full playthrough segment |
 | 8 | Bezel telemetry (party HP/MP, spells), Audio Remaster, save states, rebinding | — |
@@ -98,6 +98,28 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
   BIOS code and the slave stay on the interpreter); the native picture is
   bit-identical to the interpreter's.
 
+## Phase 5 in detail: sound
+
+- `src/machine/scsp.c`: 32 slots (PCM 8/16-bit, loop modes, noise, FM through the
+  slot output stack), envelopes, direct pan/level mixing, the 128-step effect DSP
+  (ring buffer, 16-bit float memory, coefficients, address registers) and its EFREG
+  outputs, CD-DA into the DSP's EXTS inputs, master volume. The 68000 runs 256 cycles
+  per sample; the sample clock follows the SH-2 clock (735 samples per frame).
+- `src/machine/scu_dsp.c`: the SCU DSP. The original BIOS fills its startup-sound
+  stream in sound RAM through a DSP DMA program, so BIOS mode needs it.
+- CD-DA sectors go through a 8192-frame ring in the CD block, read at 1x.
+- Host: SDL audio at 44.1 kHz, volume and boost settings, soft limiter; the
+  remaster DSP and CD-DA replacement files are still to do.
+- Evidence (BIOS mode, 2400 frames, `fhrun --wav` against `libretro_run.py --wav`):
+  boot, intro movie and title correlate 0.99 from 10 s on, loudness within 3 %,
+  Yabause about 21 ms ahead. The BIOS jingle (2–8 s) correlates 0.75–0.80 at about
+  half Yabause's level. Yabause outputs that part dry and in mono (L = R on every
+  sample). Ours goes through the BIOS's reverb program and EFPAN; with ring writes
+  disabled it reaches 0.98.
+- One deviation: ring words of 0 unpack to silence instead of +0.5. The game clears
+  a new ring area with zeros; read literally, that produces a loud DC thump when the
+  movie starts, and Yabause has none.
+
 ## Phase 3 in detail: native code
 
 - `tools/sh2recomp.py` reads the boot program from the user's disc **at build time**
@@ -128,5 +150,7 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
 - `tools/fhrun`: headless machine runner (snapshots, scripted pad, RAM dumps,
   `--native`, `--verify`, `--profile`).
 - `tools/compare_frames.py`: our snapshots against Yabause's at 5-bit precision.
+- `tools/compare_audio.py`: block cross-correlation of two WAVs with lag search
+  (`fhrun --wav`, `libretro_run.py --wav`).
 - Oracle: Yabause through `tools/libretro_run.py` (frames, audio, work-RAM dumps,
   scripted pad input).

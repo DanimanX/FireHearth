@@ -29,6 +29,16 @@ typedef struct {
     uint32_t delivered;         /* IST bits already handed to the CPU */
     int timer0_count;           /* HBlank-IN count since VBlank-OUT */
     int dma_busy[3];
+    struct {                    /* SCU DSP */
+        uint32_t prog[256];
+        uint32_t data[4][64];
+        uint8_t pc, ct[4], top;
+        uint16_t lop;
+        uint32_t rx, ry, ra0, wa0;
+        int64_t p, a;           /* 48-bit product and accumulator */
+        int ex, end_flag, s_f, z_f, c_f, v_f;
+        uint8_t pda;
+    } dsp;
 } scu_t;
 
 /* ----------------------------------------------------------------- SMPC */
@@ -108,7 +118,9 @@ typedef struct {
     int speed;                  /* 1 or 2 (x150 sectors/s) */
     int fast;                   /* serve reads without seek delay */
     int seek_lines;
-    uint32_t cdda_fad;          /* for the audio mixer later */
+    uint32_t cdda_fad;          /* last CD-DA sector played */
+    int16_t cdda_ring[8192 * 2];/* CD-DA stereo frames waiting for the SCSP mixer */
+    uint32_t cdda_rd, cdda_wr;
 } cdb_t;
 
 /* ----------------------------------------------------------------- VDP1 */
@@ -157,7 +169,27 @@ typedef struct {
     struct {
         int playing;
         uint32_t pos;           /* sample offset from SA, 16.16 fixed point */
+        int dir;                /* -1 while a reverse / alternating loop runs backwards */
+        int eg_state;           /* 0 attack, 1 decay 1, 2 decay 2, 3 release */
+        int att;                /* envelope attenuation 0 (loudest) .. 0x3FF */
+        uint32_t eg_frac;       /* envelope rate accumulator */
+        uint32_t lfo_phase;
+        int16_t out;            /* last output (for the sound stack) */
     } slot[32];
+    int16_t stack[64];          /* sound stack: the last 64 slot outputs, read by FM modulation */
+    uint32_t stack_pos;
+    uint32_t noise;
+    uint32_t sample_frac;       /* samples owed to the current line, in master-clock units */
+    struct {                    /* effect DSP state (program and coefficients live in regs) */
+        int32_t temp[128];      /* 24-bit work RAM, ring-addressed by the sample counter */
+        int32_t mems[32];       /* 24-bit memory data registers */
+        int32_t mixs[16];       /* 20-bit inputs summed from the slots (ISEL/IMXL) */
+        int16_t efreg[16];      /* 16-bit outputs, sent through slot n's EFSDL/EFPAN */
+        int32_t exts[2];        /* external input (CD-DA) */
+        uint32_t dec;           /* sample counter, decremented every sample */
+    } dsp;
+    int16_t out[8192 * 2];      /* generated stereo samples for the host / --wav */
+    uint32_t out_count;
 } scsp_t;
 
 /* ------------------------------------------------------------ backup RAM */
@@ -257,11 +289,15 @@ void vdp2_reg_write(saturn_t *s, uint32_t off, uint16_t v);
 void vdp2_render_frame(saturn_t *s);    /* composes the picture into vdp2.frame */
 void vdp2_latch_line(saturn_t *s, int line);
 
+void scu_dsp_write(saturn_t *s, uint32_t off, uint32_t v);
+uint32_t scu_dsp_read(saturn_t *s, uint32_t off);
 void scsp_reset(saturn_t *s);
 uint16_t scsp_reg_read(saturn_t *s, uint32_t off);
 void scsp_reg_write(saturn_t *s, uint32_t off, uint16_t v, uint16_t mask);
 void scsp_run_line(saturn_t *s);
 void scsp_set_68k(saturn_t *s, int on);
+/* Moves up to max generated stereo frames (interleaved int16) to dst; returns how many. */
+int scsp_take_samples(saturn_t *s, int16_t *dst, int max);
 
 void bram_load(saturn_t *s);
 void bram_save(saturn_t *s);

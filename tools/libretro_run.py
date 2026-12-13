@@ -142,6 +142,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--core", default=DEFAULT_CORE)
     p.add_argument("--sysdir", default=DEFAULT_SYSDIR, help="directory with saturn_bios.bin")
     p.add_argument("--retail-bin", default=DEFAULT_RETAIL_BIN)
+    p.add_argument("--state", default="", help="frames to save the raw core savestate (state%%05d.bin), comma list")
+    p.add_argument("--wav", default="", help="write the core's audio (16-bit stereo, 44.1 kHz) to this WAV")
     args = p.parse_args(argv)
 
     os.makedirs(args.out, exist_ok=True)
@@ -210,8 +212,12 @@ def main(argv: list[str] | None = None) -> int:
     def audio(_l, _r):
         pass
 
+    pcm = bytearray()
+
     @AUDIO_BATCH_FN
-    def audio_batch(_data, n):
+    def audio_batch(data, n):
+        if args.wav and data:
+            pcm.extend(C.string_at(data, n * 4))  # n stereo frames of int16
         return n
 
     @INPUT_FN
@@ -241,6 +247,12 @@ def main(argv: list[str] | None = None) -> int:
     for i in range(args.frames):
         st["frame"] = i
         core.retro_run()
+        if args.state and i in [int(x) for x in args.state.split(",") if x]:
+            n = core.retro_serialize_size()
+            buf = C.create_string_buffer(n)
+            if core.retro_serialize(buf, C.c_size_t(n)):
+                with open(os.path.join(args.out, "state%05d.bin" % i), "wb") as fh:
+                    fh.write(buf.raw)
         if i in dumps:
             n = core.retro_serialize_size()
             buf = C.create_string_buffer(n)
@@ -255,6 +267,13 @@ def main(argv: list[str] | None = None) -> int:
 
     core.retro_unload_game()
     core.retro_deinit()
+    if args.wav:
+        import wave
+        with wave.open(args.wav, "wb") as w:
+            w.setnchannels(2)
+            w.setsampwidth(2)
+            w.setframerate(44100)
+            w.writeframes(bytes(pcm))
     print(f"ran {args.frames} frames, pixel format {st['fmt']}, output in {args.out}")
     return 0
 

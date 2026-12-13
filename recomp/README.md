@@ -10,7 +10,7 @@ on the FireHearth decompilation in this repository. Architecture and phases:
 
 ## State
 
-Phases 1–4 are done (details in [`docs/PLAN.md`](docs/PLAN.md)):
+Phases 1–5 are done (details in [`docs/PLAN.md`](docs/PLAN.md)):
 
 - host: window, settings, in-game menu, illustrated 16:9 bezel with animated
   gems, magic circles and particles, disc identification;
@@ -20,11 +20,13 @@ Phases 1–4 are done (details in [`docs/PLAN.md`](docs/PLAN.md)):
 - native code: the boot program is recompiled to C at build time from your disc
   and runs 99.6 % of the instructions, checked block by block against the
   interpreter (`--verify`, zero divergences);
+- sound: SCSP slots, envelopes, FM, effect DSP and CD-DA, played through SDL;
+  boot, intro movie and title correlate 0.99 with Yabause;
 - optional: boot through your own Saturn BIOS (`--bios`), which plays the Saturn
   logo and loads the disc itself, as on the console.
 
-Sound output (phase 5) and the GPU renderer (phase 6) are next: for now the game
-is silent and drawn at the native 320×224.
+The GPU renderer (phase 6) is next: for now the game is drawn at the native
+320×224. The audio remaster DSP and CD-DA replacement files are not done yet.
 
 ## Building
 

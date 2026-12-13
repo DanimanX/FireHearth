@@ -55,6 +55,7 @@ add_library(fhmachine STATIC
   src/machine/saturn.c
   src/machine/bios.c
   src/machine/scu.c
+  src/machine/scu_dsp.c
   src/machine/smpc.c
   src/machine/cdblock.c
   src/machine/vdp1.c
