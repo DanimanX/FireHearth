@@ -154,3 +154,19 @@ The community's USA Action Replay codes write the same bytes (Unlimited HP/MP: H
   `TelemetryReader`, run over the per-frame RAM dumps, reports `casting = 0`, `cast_spell = 0`
   from that frame on. The learned count itself was still poked, because the warp skips
   the scene where the story teaches the spell.
+
+### Spells learned per stage (confirmed 2026-12-13)
+
+`FUN_0601cd1c` sets up the party when gameplay starts (`FUN_060054f4`, mode 2, sub-state 0).
+On a new game it copies `0x0605E066 + 7 * k`. With the developers' debug flag
+`0x060BFBB8` set, it instead copies a per-stage preset at `0x0605DD84 + 9 * stage`, 3 bytes per
+knight, bit fields MSB first: `+0` level (2 bits) and HP (5), `+1` MP (4) and record `+5`
+flags (3), `+2` record `+6` spells learned (2). `+7` is cleared. The same flag also turns on the
+`Start`+`B` / `Start`+`A` debug toggles in `FUN_06005b24`. Spells learned by stage (Hikaru/Umi/Fuu): stages 1–4
+0/0/0, 5 and 7 1/0/0, 8–10 1/1/1, 6 2/2/2, 11 2/3/2, 12 3/3/3.
+
+Checked without poking the party: from a save state in the opening movie, write only
+`0x060BFBB8` = 1 and stage `0x060BFBCC` = 8. The game starts in the Cephiro forest and writes
+`+6` = 1 for all three knights (record bytes `00 03 03 03 03 00 01 00 00 00`). Pressing C
+casts Fire Arrow. MP goes 3 → 1 in one frame, and the bezel's `TelemetryReader` reports
+`spells = 1`, `casting = 0`, `cast_spell = 0`.
