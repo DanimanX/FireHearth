@@ -9,6 +9,7 @@
  * ("m|s address count" lines): what the native code does not cover yet.
  * --inputs FILE reads presses from a file (one FROM-TO:BUTTON per line), shifted by a preceding
  * --input-offset N (the original-BIOS boot reaches the game about 700 frames later).
+ * --poke-file F: after --load-state, write bytes listed as "hexaddr hexbyte" lines (RAM search).
  * --save-state-at N FILE writes a save state after frame N; --load-state FILE starts from one
  * (frame numbers then continue from the state's frame).
  * Buttons: up down left right start a b c x y z l r (frames are 0-based). */
@@ -123,7 +124,7 @@ int main(int argc, char **argv)
 {
     const char *disc_path = NULL, *out = ".";
     int save_at = -1;
-    const char *save_path = NULL, *load_path = NULL;
+    const char *save_path = NULL, *load_path = NULL, *poke_path = NULL;
     int frames = 600, snap_every = 0, trace_from = -1, verbose = 0, native = NATIVE_OFF;
     const char *interp_map = NULL;
     const char *profile = NULL, *bios = NULL, *wav = NULL;
@@ -153,6 +154,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--slots") && i + 1 < argc) slots_at = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--save-state-at") && i + 2 < argc) { save_at = atoi(argv[++i]); save_path = argv[++i]; }
         else if (!strcmp(argv[i], "--load-state") && i + 1 < argc) load_path = argv[++i];
+        else if (!strcmp(argv[i], "--poke-file") && i + 1 < argc) poke_path = argv[++i];
         else if (!strcmp(argv[i], "--press") && i + 1 < argc && npress < 1024) {
             char btn[16];
             if (sscanf(argv[++i], "%d-%d:%15s", &press[npress].from, &press[npress].to, btn) == 3) {
@@ -222,6 +224,15 @@ int main(int argc, char **argv)
         first = (int)s->frame_count;
         if (vlog) { vlog_attach(s, vlog); vlog_resync_all(s); }
         fprintf(stderr, "state loaded: frame %d\n", first);
+    }
+    if (poke_path) {
+        FILE *pf = fopen(poke_path, "r");
+        unsigned pa, pv;
+        int np = 0;
+        if (!pf) { fprintf(stderr, "cannot open %s\n", poke_path); return 1; }
+        while (fscanf(pf, "%x %x", &pa, &pv) == 2) { sat_wr8(s, pa, (uint8_t)pv); np++; }
+        fclose(pf);
+        fprintf(stderr, "poked %d bytes\n", np);
     }
     for (int f = first; f < frames && !s->quit; f++) {
         uint16_t pad = 0xFFFF;

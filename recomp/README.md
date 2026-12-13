@@ -93,3 +93,10 @@ the same disc and boot mode, from the same build. `--load-state FILE` starts fro
 `assets/bezel/rayearth_16x9.jpg` + `rayearth_16x9.ini`. The `.ini` holds the
 screen opening and the positions of the animated elements in image pixels, so a
 new picture only needs the file updated.
+
+The gems follow the party, read from work RAM every frame (`src/host/telemetry.h`):
+each knight's gem glows with her HP (blinking under 25 %), a ring around it shows her
+MP, the knight being played wears a halo, and a spell (a knight's MP going down)
+flares her gem and the magic circles. Before New Game the table is empty and only
+the idle animation plays. `--bezel-preview` takes `--hp`, `--mp` (percent),
+`--active k` and `--casting k` to show these without a game.

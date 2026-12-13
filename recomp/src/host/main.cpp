@@ -312,7 +312,8 @@ static SDL_Renderer* create_renderer(SDL_Window* win, const std::string& pref, v
     return ren;
 }
 
-// --bezel-preview out.bmp [--with-menu [--menu-tab N [--menu-sel N]]] [--no-bezel] [--hp a,b,c] [--time s]: one picture with
+// --bezel-preview out.bmp [--with-menu [--menu-tab N [--menu-sel N]]] [--no-bezel] [--hp a,b,c] [--mp a,b,c]
+//   [--active k] [--casting k] [--time s]: one picture with
 // the software renderer, for checking the bezel layout without a display.
 static int bezel_preview(int argc, char** argv, const char* out_bmp) {
     Settings st;
@@ -333,7 +334,12 @@ static int bezel_preview(int argc, char** argv, const char* out_bmp) {
             tel.valid = true;
             for (int k = 0; k < 3; k++) tel.hp_max[k] = 100;
             std::sscanf(argv[++j], "%d,%d,%d", &tel.hp[0], &tel.hp[1], &tel.hp[2]);
-        }
+        } else if (!std::strcmp(argv[j], "--mp") && j + 1 < argc) {   // percent, like --hp
+            tel.valid = true;
+            for (int k = 0; k < 3; k++) { tel.mp_max[k] = 100; if (!tel.hp_max[k]) tel.hp[k] = tel.hp_max[k] = 100; }
+            std::sscanf(argv[++j], "%d,%d,%d", &tel.mp[0], &tel.mp[1], &tel.mp[2]);
+        } else if (!std::strcmp(argv[j], "--active") && j + 1 < argc) tel.active = std::atoi(argv[++j]);
+        else if (!std::strcmp(argv[j], "--casting") && j + 1 < argc) tel.casting = std::atoi(argv[++j]);
     }
     if (!SDL_Init(SDL_INIT_VIDEO)) { std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError()); return 1; }
     SDL_Window* w = SDL_CreateWindow("FireHearth preview", ow, oh, SDL_WINDOW_HIDDEN);
@@ -493,7 +499,8 @@ int main(int argc, char** argv) {
         return n;
     };
 
-    GameTelemetry tel;                         // filled by the machine once the party RAM is mapped
+    GameTelemetry tel;                         // party HP/MP from work RAM, for the bezel
+    TelemetryReader treader;
     MenuUI menu_ui;
     bool menu = false, running = true;
     std::vector<SDL_Gamepad*> pads;
@@ -528,6 +535,7 @@ int main(int argc, char** argv) {
         if (audio) rg_audio_clear(audio);
         scsp_take_samples(sat, pcm.data(), (int)pcm.size() / 2);
         fr.set_picture(sat->vdp2.frame, sat->vdp2.frame_w, sat->vdp2.frame_h);
+        treader.reset();
         notify("State loaded from slot " + std::to_string(slot));
     };
 
@@ -609,6 +617,7 @@ int main(int argc, char** argv) {
         for (int k = 0; k < due && running; k++) {
             saturn_set_pad(sat, 0, read_pad(pads, st));
             saturn_run_frame(sat);
+            treader.update(sat->wram_hi, tel);
             emu_frames++;
             push_audio();
 #ifdef FH_HAVE_GPU

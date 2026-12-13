@@ -117,3 +117,13 @@ directories including `STAGE00`–`STAGE81`, `OBJECT`, `DIARY`, `SOUND`,
   SHC release on peephole coalescing (`mov.l @r4,r4; mov r4,r0` -> `mov.l @r4,r0`),
   `cmp/pl` folding, `jsr` delay-slot filling, and adjacent independent
   instruction scheduling.
+
+## Party table (confirmed 2026-12-13)
+
+Three 10-byte records at `0x060BFC4A + 10 * k` (`k` = 0 Hikaru, 1 Umi, 2 Fuu), signed
+bytes: `+1` HP max, `+2` HP, `+3` MP max, `+4` MP (`FUN_0601d0b8` / `FUN_0601d138` clamp
+HP and MP to 0..max). `0x060BFC30` is the knight being played (`FUN_0601d198` copies her
+record into the HUD mirrors at `0x060A48C8..0x060A48CE` and `0x060A48D6..0x060A48DC`);
+`0x060BFC68` is the gem count, clamped to 999 and mirrored at `0x060A48C6`
+(`FUN_0601cf8c`). Checked on the USA disc by writing each byte in a save state and
+watching the in-game HP/MP gauges and portrait change; all three start at 3/3 HP, 3/3 MP.

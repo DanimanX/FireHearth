@@ -181,7 +181,7 @@ void BezelRenderer::render_front(SDL_Renderer* ren, int out_w, int out_h, const 
     }
 
     // Gems: Hikaru red, Umi blue, Fuu green. Brightness follows HP when the HUD has telemetry;
-    // under 25% HP the gem blinks as a warning.
+    // under 25% HP the gem blinks as a warning; a ring shows MP (see telemetry.h).
     static const uint8_t kGemCol[3][3] = {{255, 60, 40}, {70, 150, 255}, {60, 255, 120}};
     for (int k = 0; k < 3; k++) {
         const BezelCircle& g = lay_.gem[k];
@@ -193,6 +193,15 @@ void BezelRenderer::render_front(SDL_Renderer* ren, int out_w, int out_h, const 
         if (cfg.hud && tel.valid && tel.casting == k) a = std::min(1.0f, a + 0.5f);
         blit(glow_tex_, g.x, g.y, g.r * 3.2f, kGemCol[k][0], kGemCol[k][1], kGemCol[k][2], a * 0.55f);
         blit(glow_tex_, g.x, g.y, g.r * 1.3f, 255, 255, 255, a * 0.35f);
+        if (cfg.hud && tel.valid) {
+            // MP: a ring around the gem, bright when full, fading as the knight's MP is spent.
+            const float mp = tel.mp_frac(k);
+            blit(ring_tex_, g.x, g.y, g.r * 1.9f, 150, 200, 255, (0.12f + 0.55f * mp) * (0.8f + 0.2f * pulse));
+            // The knight being played wears a steady halo; a cast makes her ring flare.
+            if (tel.active == k) blit(ring_tex_, g.x, g.y, g.r * 2.5f, kGemCol[k][0], kGemCol[k][1], kGemCol[k][2], 0.45f);
+            if (tel.casting == k) blit(ring_tex_, g.x, g.y, g.r * (2.2f + 0.8f * std::fmod(t * 2.0f, 1.0f)), 255, 255, 255,
+                                       0.8f * (1.0f - std::fmod(t * 2.0f, 1.0f)));
+        }
         // A glint that sweeps the gem every few seconds.
         const float gl = std::fmod(t + (float)k * 1.3f, 4.0f);
         if (gl < 0.35f) blit(glow_tex_, g.x - g.r * 0.35f, g.y - g.r * 0.4f, g.r * 0.7f, 255, 255, 255, std::sin(gl / 0.35f * kPi));
