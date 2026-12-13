@@ -148,8 +148,8 @@ static inline int job_u(const v1_job_t *j, int i, int n)
 
 /* Distorted sprites and polygons (jobs with V1J_DDA): point k of the line sits at
  * start + trunc(d * k / n) on both axes; where both coordinates change, an extra pixel
- * fills the corner, at (new x, old y) on textured lines and (old x, new y) on untextured
- * ones. The texture steps on every pixel drawn, extra ones included: u = q * w / P for
+ * fills the corner, at (new x, old y) when dx and dy have the same sign and at
+ * (old x, new y) otherwise. The texture steps on every pixel drawn, extra ones included: u = q * w / P for
  * the q-th of P pixels. */
 static void raster_dda(const v1_target_t *dst, const uint8_t *vram, const v1_cmd_t *c, const v1_job_t *j)
 {
@@ -157,12 +157,13 @@ static void raster_dda(const v1_target_t *dst, const uint8_t *vram, const v1_cmd
     const int adx = abs(dx), ady = abs(dy);
     const int n = adx > ady ? adx : ady;
     const int P = n + 1 + (adx < ady ? adx : ady);
+    const int same = (dx < 0) == (dy < 0);             /* corner pixel: (new x, old y) if dx, dy share a sign */
     int px = j->x0, py = j->y0, q = 0, ends = 0;
     if (n > 2048 * dst->scale) return;
     for (int k = 0; k <= n; k++) {
         const int x = j->x0 + v1_dda(dx, k, n), y = j->y0 + v1_dda(dy, k, n);
         for (int pass = (k > 0 && x != px && y != py) ? 0 : 1; pass < 2; pass++) {
-            const int ex = pass ? x : (c->textured ? x : px), ey = pass ? y : (c->textured ? py : y);
+            const int ex = pass ? x : (same ? x : px), ey = pass ? y : (same ? py : y);
             const int kk = pass ? k : k - 1;
             uint16_t col = c->colr;
             int vis = 1;

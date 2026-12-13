@@ -79,7 +79,7 @@ int line_index(Job j, int x, int y, out int n) {
 
 // Distorted sprites and polygons (V1J_DDA, raster_dda in vdp1_raster.c): point k is
 // start + trunc(d * k / n) on both axes; where both change, an extra pixel at (new x,
-// old y) on textured lines, (old x, new y) on untextured ones. Returns the pixel's index
+// old y) if dx and dy share a sign, else (old x, new y). Returns the pixel's index
 // q in drawing order (texture u = q * w / P), and kk, the step its Gouraud colour uses.
 ivec2 dda_pt(Job j, int k, int n) { return ivec2(j.x0 + tdiv((j.x1 - j.x0) * k, n), j.y0 + tdiv((j.y1 - j.y0) * k, n)); }
 int dda_index(Job j, int x, int y, bool textured, out int n, out int P, out int kk) {
@@ -88,7 +88,7 @@ int dda_index(Job j, int x, int y, bool textured, out int n, out int P, out int 
     P = n + 1 + min(adx, ady);
     kk = 0;
     if (n == 0) return (x == j.x0 && y == j.y0) ? 0 : -1;
-    bool xm = adx >= ady;
+    bool xm = adx >= ady, same = (dx < 0) == (dy < 0);
     int kmaj = xm ? (x - j.x0) * (dx < 0 ? -1 : 1) : (y - j.y0) * (dy < 0 ? -1 : 1);
     if (kmaj < -1 || kmaj > n) return -1;
     if (kmaj >= 0) {
@@ -99,7 +99,7 @@ int dda_index(Job j, int x, int y, bool textured, out int n, out int P, out int 
         if (kc < 1 || kc > n) continue;
         ivec2 p = dda_pt(j, kc, n), o = dda_pt(j, kc - 1, n);
         if (p.x == o.x || p.y == o.y) continue;
-        ivec2 e = textured ? ivec2(p.x, o.y) : ivec2(o.x, p.y);
+        ivec2 e = same ? ivec2(p.x, o.y) : ivec2(o.x, p.y);
         if (e == ivec2(x, y)) { kk = kc - 1; return kc + abs(xm ? p.y - j.y0 : p.x - j.x0) - 1; }
     }
     return -1;

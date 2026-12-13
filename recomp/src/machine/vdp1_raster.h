@@ -13,7 +13,7 @@
  *
  * Distorted sprites and polygons (uplus flag V1J_DDA) walk differently: edge and line
  * points are start + trunc(d * k / n), the corner pixel of a diagonal step sits at
- * (new x, old y) on textured lines and (old x, new y) on untextured ones, texture row
+ * (new x, old y) when dx and dy have the same sign and (old x, new y) otherwise, texture row
  * i * h / (n + 1) and u = q * w / P for the q-th of the line's P drawn pixels. Fitted to
  * Yabause on the BIOS's shard animation (see docs/PLAN.md).
  *
