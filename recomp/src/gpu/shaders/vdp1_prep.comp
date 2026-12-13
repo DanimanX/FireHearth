@@ -21,9 +21,21 @@ void main() {
     if (k >= job_count) return;
     Job j = load_job(job_first + k);
     Cmd c = load_cmd(j.cmd);
-    int n = max(abs(j.x1 - j.x0), abs(j.y1 - j.y0));
+    int adx = abs(j.x1 - j.x0), ady = abs(j.y1 - j.y0);
+    int n = max(adx, ady);
     uint stop = uint(n + 1);
-    if (c.textured != 0u && (c.cmd_mode & 0x80u) == 0u) {
+    if ((j.uplus & 2u) != 0u) {                         // DDA walk: P pixels in drawing order
+        int P = n + 1 + min(adx, ady);
+        stop = uint(P);
+        if (c.textured != 0u && (c.cmd_mode & 0x80u) == 0u) {
+            int ends = 0;
+            for (int q = 0; q < P; q++) {
+                uint col;
+                texel(c, tdiv(q * j.unum, P), int(j.t), col, ends);
+                if (ends >= 2) { stop = uint(q); break; }
+            }
+        }
+    } else if (c.textured != 0u && (c.cmd_mode & 0x80u) == 0u) {
         int ends = 0;
         for (int i = 0; i <= n; i++) {
             uint col;

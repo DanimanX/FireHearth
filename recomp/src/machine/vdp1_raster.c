@@ -135,6 +135,9 @@ static uint16_t lerp_rgb(uint16_t a, uint16_t b, int num, int den)
     return (uint16_t)(bl << 10 | g << 5 | r);
 }
 
+/* start + trunc(d * k / n): the distorted-sprite / polygon walk, on edges and lines */
+static inline int v1_dda(int d, int k, int n) { return n ? (int)((int64_t)d * k / n) : 0; }
+
 static inline int job_u(const v1_job_t *j, int i, int n)
 {
     const int den = n + j->uplus;
@@ -143,8 +146,41 @@ static inline int job_u(const v1_job_t *j, int i, int n)
 
 /* ------------------------------------------------------------------ jobs */
 
+/* Distorted sprites and polygons (jobs with V1J_DDA): point k of the line sits at
+ * start + trunc(d * k / n) on both axes; where both coordinates change, an extra pixel
+ * fills the corner, at (new x, old y) on textured lines and (old x, new y) on untextured
+ * ones. The texture steps on every pixel drawn, extra ones included: u = q * w / P for
+ * the q-th of P pixels. */
+static void raster_dda(const v1_target_t *dst, const uint8_t *vram, const v1_cmd_t *c, const v1_job_t *j)
+{
+    const int dx = j->x1 - j->x0, dy = j->y1 - j->y0;
+    const int adx = abs(dx), ady = abs(dy);
+    const int n = adx > ady ? adx : ady;
+    const int P = n + 1 + (adx < ady ? adx : ady);
+    int px = j->x0, py = j->y0, q = 0, ends = 0;
+    if (n > 2048 * dst->scale) return;
+    for (int k = 0; k <= n; k++) {
+        const int x = j->x0 + v1_dda(dx, k, n), y = j->y0 + v1_dda(dy, k, n);
+        for (int pass = (k > 0 && x != px && y != py) ? 0 : 1; pass < 2; pass++) {
+            const int ex = pass ? x : (c->textured ? x : px), ey = pass ? y : (c->textured ? py : y);
+            const int kk = pass ? k : k - 1;
+            uint16_t col = c->colr;
+            int vis = 1;
+            if (c->textured) {
+                vis = texel(vram, c, (int)((int64_t)q * j->unum / P), j->t, &col, &ends);
+                if (ends >= 2) return;
+            }
+            q++;
+            if (vis) plot(dst, c, ex, ey, col, c->gouraud ? lerp_rgb(j->g0, j->g1, kk, n) : 0);
+        }
+        px = x;
+        py = y;
+    }
+}
+
 void v1_raster_job(const v1_target_t *dst, const uint8_t *vram, const v1_cmd_t *c, const v1_job_t *j)
 {
+    if (j->uplus & V1J_DDA) { raster_dda(dst, vram, c, j); return; }
     const int dx = j->x1 - j->x0, dy = j->y1 - j->y0;
     const int adx = abs(dx), ady = abs(dy);
     const int n = adx > ady ? adx : ady;
@@ -176,6 +212,17 @@ int v1_job_stop(const uint8_t *vram, const v1_cmd_t *c, const v1_job_t *j)
 {
     const int adx = abs(j->x1 - j->x0), ady = abs(j->y1 - j->y0);
     const int n = adx > ady ? adx : ady;
+    if (j->uplus & V1J_DDA) {                          /* in drawn-pixel order: P pixels */
+        const int P = n + 1 + (adx < ady ? adx : ady);
+        if (!c->textured || (c->cmd_mode & 0x80)) return P;
+        int ends = 0;
+        for (int q = 0; q < P; q++) {
+            uint16_t col;
+            texel(vram, c, (int)((int64_t)q * j->unum / P), j->t, &col, &ends);
+            if (ends >= 2) return q;
+        }
+        return P;
+    }
     if (!c->textured || (c->cmd_mode & 0x80)) return n + 1;
     int ends = 0;
     for (int i = 0; i <= n; i++) {
@@ -221,25 +268,22 @@ int v1_cmd_jobs(const v1_cmd_t *c, uint16_t cmd_index, int scale, v1_job_t *out,
     case V1K_QUAD: {
         int xs[4], ys[4];
         for (int i = 0; i < 4; i++) { xs[i] = c->x[i] * N + h; ys[i] = c->y[i] * N + h; }
-        /* edges: left A->D (0->3), right B->C (1->2) */
+        /* edges: left A->D (0->3), right B->C (1->2), n + 1 lines */
         const int l = vmax(abs(xs[3] - xs[0]), abs(ys[3] - ys[0]));
         const int r = vmax(abs(xs[2] - xs[1]), abs(ys[2] - ys[1]));
         const int n = vmax(l, r);
         if (n > 2048 * N) return 0;
-        int64_t lx = (int64_t)xs[0] << 16, ly = (int64_t)ys[0] << 16, rx = (int64_t)xs[1] << 16, ry = (int64_t)ys[1] << 16;
-        const int64_t dlx = n ? (((int64_t)(xs[3] - xs[0]) << 16) / n) : 0, dly = n ? (((int64_t)(ys[3] - ys[0]) << 16) / n) : 0;
-        const int64_t drx = n ? (((int64_t)(xs[2] - xs[1]) << 16) / n) : 0, dry = n ? (((int64_t)(ys[2] - ys[1]) << 16) / n) : 0;
-        j.unum = (int16_t)(c->w - 1);
-        j.uplus = 0;
+        j.unum = (int16_t)c->w;
+        j.uplus = V1J_DDA;
         for (int i = 0; i <= n; i++) {
-            j.t = (uint16_t)(c->textured ? (n ? (int)((int64_t)i * (c->h - 1) / n) : 0) : 0);
-            j.tfx = n ? (int32_t)((int64_t)i * (c->h - 1) * 256 / n) : 0;
+            /* edge points start + trunc(d * i / n); texture row i * h / (n + 1) */
+            j.x0 = xs[0] + v1_dda(xs[3] - xs[0], i, n); j.y0 = ys[0] + v1_dda(ys[3] - ys[0], i, n);
+            j.x1 = xs[1] + v1_dda(xs[2] - xs[1], i, n); j.y1 = ys[1] + v1_dda(ys[2] - ys[1], i, n);
+            j.t = (uint16_t)(c->textured ? (int)((int64_t)i * c->h / (n + 1)) : 0);
+            j.tfx = (int32_t)((int64_t)(2 * i + 1) * c->h * 128 / (n + 1)) - 128;
             j.g0 = c->gouraud ? lerp_rgb(c->grd[0], c->grd[3], i, n) : 0;
             j.g1 = c->gouraud ? lerp_rgb(c->grd[1], c->grd[2], i, n) : 0;
-            j.x0 = (int32_t)((lx + 0x8000) >> 16); j.y0 = (int32_t)((ly + 0x8000) >> 16);
-            j.x1 = (int32_t)((rx + 0x8000) >> 16); j.y1 = (int32_t)((ry + 0x8000) >> 16);
             if (!add(out, cap, &k, &j)) return -1;
-            lx += dlx; ly += dly; rx += drx; ry += dry;
         }
         return k;
     }

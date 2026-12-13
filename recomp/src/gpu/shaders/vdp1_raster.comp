@@ -3,9 +3,9 @@
 // FireHearth recomp: draws VDP1 jobs into a framebuffer at scale N.
 //
 // A workgroup is one 16x16 tile; each thread owns one pixel and walks the tile's jobs in
-// draw order. For each job it inverts the hardware line walk of v1_raster_job (Bresenham
-// with an extra pixel on diagonal steps) to find whether, and as which step i, the line
-// covers its pixel; every pixel of a line is distinct, so nothing races and the order of
+// draw order. For each job it inverts the line walk of v1_raster_job (Bresenham with an
+// extra pixel on diagonal steps, or the DDA walk of distorted sprites and polygons) to
+// find whether, and as which pixel, the line covers its pixel; every pixel of a line is distinct, so nothing races and the order of
 // overlapping lines (and their blending) is exactly the CPU's.
 layout(local_size_x = 16, local_size_y = 16) in;
 
@@ -77,6 +77,34 @@ int line_index(Job j, int x, int y, out int n) {
     return -1;
 }
 
+// Distorted sprites and polygons (V1J_DDA, raster_dda in vdp1_raster.c): point k is
+// start + trunc(d * k / n) on both axes; where both change, an extra pixel at (new x,
+// old y) on textured lines, (old x, new y) on untextured ones. Returns the pixel's index
+// q in drawing order (texture u = q * w / P), and kk, the step its Gouraud colour uses.
+ivec2 dda_pt(Job j, int k, int n) { return ivec2(j.x0 + tdiv((j.x1 - j.x0) * k, n), j.y0 + tdiv((j.y1 - j.y0) * k, n)); }
+int dda_index(Job j, int x, int y, bool textured, out int n, out int P, out int kk) {
+    int dx = j.x1 - j.x0, dy = j.y1 - j.y0, adx = abs(dx), ady = abs(dy);
+    n = max(adx, ady);
+    P = n + 1 + min(adx, ady);
+    kk = 0;
+    if (n == 0) return (x == j.x0 && y == j.y0) ? 0 : -1;
+    bool xm = adx >= ady;
+    int kmaj = xm ? (x - j.x0) * (dx < 0 ? -1 : 1) : (y - j.y0) * (dy < 0 ? -1 : 1);
+    if (kmaj < -1 || kmaj > n) return -1;
+    if (kmaj >= 0) {
+        ivec2 p = dda_pt(j, kmaj, n);
+        if (p == ivec2(x, y)) { kk = kmaj; return kmaj + abs(xm ? p.y - j.y0 : p.x - j.x0); }
+    }
+    for (int kc = kmaj; kc <= kmaj + 1; kc++) {
+        if (kc < 1 || kc > n) continue;
+        ivec2 p = dda_pt(j, kc, n), o = dda_pt(j, kc - 1, n);
+        if (p.x == o.x || p.y == o.y) continue;
+        ivec2 e = textured ? ivec2(p.x, o.y) : ivec2(o.x, p.y);
+        if (e == ivec2(x, y)) { kk = kc - 1; return kc + abs(xm ? p.y - j.y0 : p.x - j.x0) - 1; }
+    }
+    return -1;
+}
+
 // Movie frames are drawn as one big RGB sprite without transparency or shading: at N > 1
 // they are sampled between texels (Catmull-Rom) instead of repeating each texel.
 bool is_movie(Cmd c) {
@@ -94,8 +122,8 @@ vec3 rgb_texel(Cmd c, int u, int t) {
     uint p = vram16(c.srca + uint(t * int(c.w) + u) * 2u);
     return vec3(float(p & 31u), float((p >> 5) & 31u), float((p >> 10) & 31u));
 }
-uint movie_texel(Cmd c, Job j, int i, int n) {
-    int den = n + int(j.uplus);
+uint movie_texel(Cmd c, Job j, int i, int n) {         // DDA jobs: i = q, n = P
+    int den = (j.uplus & 2u) != 0u ? n : n + int(j.uplus);
     int ufx = den == 0 ? 0 : (j.uplus != 0u ? tdiv((2 * i + 1) * j.unum * 128, den) - 128 : tdiv(i * j.unum * 256, den));
     float fu = float(ufx) / 256.0, fv = float(j.tfx) / 256.0;
     float bu = floor(fu), bv = floor(fv);
@@ -125,10 +153,30 @@ void main() {
     for (uint e = 0u; e < count; e++) {
         uint ji = TILEJOBS[first + e];
         Job j = load_job(ji);
-        int n;
-        int i = line_index(j, x, y, n);
+        int n, i, gi;
+        bool dda = (j.uplus & 2u) != 0u;
+        Cmd c;
+        if (dda) {
+            c = load_cmd(j.cmd);
+            int P, kk;
+            i = dda_index(j, x, y, c.textured != 0u, n, P, kk);
+            if (i < 0 || n > 2048 * N) continue;
+            gi = kk;
+            if (c.textured != 0u) {
+                if (uint(i) >= STOPS[ji]) continue;
+                int ends = 0;
+                uint col0;
+                bool v0 = true;
+                if (is_movie(c)) col0 = movie_texel(c, j, i, P);
+                else v0 = texel(c, tdiv(i * j.unum, P), int(j.t), col0, ends);
+                if (!v0) continue;
+                plot(c, x, y, col0, c.gouraud != 0u ? lerp_rgb(j.g0, j.g1, gi, n) : 0u, cur);
+            } else plot(c, x, y, c.colr, c.gouraud != 0u ? lerp_rgb(j.g0, j.g1, gi, n) : 0u, cur);
+            continue;
+        }
+        i = line_index(j, x, y, n);
         if (i < 0 || n > 2048 * N) continue;
-        Cmd c = load_cmd(j.cmd);
+        c = load_cmd(j.cmd);
         uint col = c.colr;
         bool vis = true;
         if (c.textured != 0u) {

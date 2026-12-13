@@ -89,22 +89,28 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
 - game pictures (SEGA licence screen, intro movie, title) are **pixel-identical**, at
   most 0–8 frames apart (the CD read pacing of the boot differs slightly);
 - the BIOS's own animation lines up to 3 frames: 58 of 114 sampled pictures are
-  identical, the mean is 98.4 % of the pixels. Two renderer fixes made it so (phase 6
-  preparation): a manual VDP1 erase (FBCR FCM=1, FCT=0) clears the display buffer
-  during the *next* field, so that field still shows it (the logo used to vanish), and
-  VDP2 takes 5-bit colour in as `c << 3`, so a colour offset of −1 darkens it as on the
-  console. What is left is in the textured shards (frames 300–360, 81–94 %). Their
-  geometry is identical; inside them the texture row differs. Checked on frame 329's
-  draw list (`fhrun --replay-check 1 --dump-video F` writes the frame's decoded draw
-  lists and VRAM): the four Gouraud colours are equal, so shading is not involved; the
-  32×32 texture is striped across rows, so the column rule barely matters; the drawn
-  pixels match Yabause at 62 %, and no texture-step rule (per position, per plotted
-  pixel, rounded) or edge-walk rule (rounding, line count) tried goes past 68 %.
-  Yabause draws distorted sprites its own way and is not hardware, so the reference
-  keeps the walk it has. The colour-offset fade (frames 410–424) now matches except
-  line 0: the BIOS writes the offset in its VBlank-OUT handler, which VDP2 can only
-  apply from line 1 (it reads a line's registers before drawing it); Yabause applies
-  it to line 0 as well;
+  identical, the mean is **99.4 %** of the pixels (98.4 % before the walk below, 82–99 %
+  on the shards before phase 6). Three renderer fixes made it so: a manual VDP1 erase
+  (FBCR FCM=1, FCT=0) clears the display buffer during the *next* field, so that field
+  still shows it (the logo used to vanish); VDP2 takes 5-bit colour in as `c << 3`, so
+  a colour offset of −1 darkens it as on the console; and distorted sprites and
+  polygons got their own walk (`raster_dda` in `vdp1_raster.c`), fitted from
+  Yabause's output alone (no code read) on the shards' draw lists (`fhrun
+  --replay-check 1 --dump-video F` writes a frame's decoded draw lists and VRAM):
+  edge and line points start + trunc(d·k/n), the corner pixel of a diagonal step at
+  (new x, old y) on textured lines and (old x, new y) on flat ones, texture row
+  i·h/(n+1) and the column stepped on every drawn pixel (u = q·w/P). On frame 329's
+  drawn pixels that took the match from 62 % to 85 % (flat polygons 98 %), 89 % on
+  frame 327; the BIOS shard frames 130–350 from 96.5 % to 98.9 % on average. Game
+  frames do not change (attract and menu pictures identical before and after, so their
+  match with Yabause stays 100 %). What is left (frames 305–365, 91–99 %) is the texel
+  picked inside textured shards: the colours all come from the right texture, but no
+  further step, edge, line-direction or line-count rule tried (several dozen) brings
+  them closer. Yabause is an emulator, not the console, so this is matched to it as far
+  as its output shows. The colour-offset fade (frames 410–424) matches except line 0:
+  the BIOS writes the offset in its VBlank-OUT handler, which VDP2 can only apply from
+  line 1 (it reads a line's registers before drawing it); Yabause applies it to line 0
+  as well;
 - work RAM at frame 2400: the BIOS work area 0x06000000–0x06001FFF differs in 9 bytes
   (the last CD position the BIOS recorded, and stack leftovers), against 2 415 bytes
   in the BIOS area in HLE mode; the rest differs where the movie is a few frames apart

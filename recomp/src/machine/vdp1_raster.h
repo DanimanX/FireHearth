@@ -11,6 +11,12 @@
  * lines leave no holes; pixel i takes texel u = i * unum / (n + uplus) of texture row t,
  * and Gouraud colour lerp(g0, g1, i, n). Two end codes stop the line.
  *
+ * Distorted sprites and polygons (uplus flag V1J_DDA) walk differently: edge and line
+ * points are start + trunc(d * k / n), the corner pixel of a diagonal step sits at
+ * (new x, old y) on textured lines and (old x, new y) on untextured ones, texture row
+ * i * h / (n + 1) and u = q * w / P for the q-th of the line's P drawn pixels. Fitted to
+ * Yabause on the BIOS's shard animation (see docs/PLAN.md).
+ *
  * The machine draws jobs at N = 1 into its framebuffer (the reference); the GPU renderer
  * draws the same jobs at N in a compute shader (shaders/vdp1_raster.comp) that must give
  * the same pixels: v1_raster_job() is the definition. */
@@ -25,6 +31,7 @@ extern "C" {
 #define V1_FB_H 256
 
 enum { V1K_RECT = 0, V1K_QUAD = 1, V1K_LINE = 2 };
+enum { V1J_DDA = 2 };              /* v1_job_t.uplus flag: distorted-sprite / polygon line walk */
 
 typedef struct {
     uint8_t kind;                   /* V1K_* */
@@ -46,7 +53,7 @@ typedef struct {
     int32_t x0, y0, x1, y1;         /* at the job's scale */
     uint16_t cmd;                   /* index into the command list */
     uint16_t t;                     /* texture row */
-    int16_t unum;                   /* u = i * unum / (n + uplus) */
+    int16_t unum;                   /* u = i * unum / (n + uplus); V1J_DDA: q * unum / P */
     uint16_t uplus;
     uint16_t g0, g1;                /* Gouraud colours at both ends */
     int32_t tfx;                    /* texture row in 1/256 texel, centre convention (filtered sampling) */
