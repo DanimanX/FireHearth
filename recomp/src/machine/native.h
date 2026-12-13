@@ -33,18 +33,34 @@ extern const fh_native_block_t fh_native_blocks[];
 extern const int fh_native_block_count;
 extern const uint32_t fh_native_image_addr, fh_native_image_size, fh_native_image_crc;
 
+/* Overlays (phase 7): disc files the game loads over a fixed area at run time (the stage
+ * overlays OL00..OL15.BIN at 0x060D0000), recompiled the same way. A block runs only while
+ * its bytes in RAM equal the file's. */
+typedef struct {
+    const char *file;           /* name in the disc's root directory */
+    uint32_t addr, size, crc;   /* load address, size and CRC-32 of the file it was made from */
+    const fh_native_block_t *blocks;
+    int count;
+} fh_native_overlay_t;
+extern const fh_native_overlay_t fh_native_overlays[];
+extern const int fh_native_overlay_count;
+
 enum { NATIVE_OFF = 0, NATIVE_ON = 1, NATIVE_VERIFY = 2 };
 
 typedef struct {
-    uint64_t blocks, insns;         /* native blocks run, instructions they covered */
+    uint64_t blocks, insns;         /* native blocks run, instructions they covered (both CPUs) */
+    uint64_t slave_insns;           /* of which on the slave SH-2 */
+    uint64_t overlay_insns;         /* of which in overlays */
     uint64_t stale;                 /* table hit, but the code in RAM had changed */
     uint64_t verified, unverified_io, divergent;
 } native_stats_t;
 
-/* Attach the native code to the master SH-2. Returns 0, or -1 (message in err) if there is no
+/* Attach the native code to both SH-2s. Returns 0, or -1 (message in err) if there is no
  * native code for the loaded program. */
 int native_attach(saturn_t *s, int mode, char *err, int errlen);
 void native_detach(saturn_t *s);
+/* The overlay file loaded over pc, or NULL (for profiling; reads the files on first use). */
+const char *native_overlay_file(saturn_t *s, uint32_t pc);
 const native_stats_t *native_stats(void);
 
 #ifdef __cplusplus

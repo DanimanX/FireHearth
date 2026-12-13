@@ -68,6 +68,9 @@ struct sh2 {
     uint32_t entry_base, entry_len;
 
     uint64_t interp_insns;      /* instructions executed by the interpreter loop */
+    /* Optional: called with the PC of every instruction the interpreter runs (fhrun --interp-map). */
+    void (*interp_probe)(void *ctx, uint32_t pc);
+    void *interp_probe_ctx;
     uint32_t last_pc;           /* for diagnostics */
     int trace;                  /* print every instruction (debug) */
     int illegal;                /* set when an undefined opcode was hit */

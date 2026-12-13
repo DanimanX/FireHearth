@@ -82,16 +82,25 @@ if(FH_DISC)
       list(APPEND FH_GEN_FILES ${FH_GEN_DIR}/native_${i}.c)
     endif()
   endforeach()
+  # the stage overlays the game loads at 0x060D0000 (phase 7)
+  set(FH_OVERLAY_ARGS "")
+  foreach(i RANGE 0 15)
+    if(i LESS 10)
+      list(APPEND FH_OVERLAY_ARGS --overlay OL0${i}.BIN@0x060D0000)
+    else()
+      list(APPEND FH_OVERLAY_ARGS --overlay OL${i}.BIN@0x060D0000)
+    endif()
+  endforeach()
   add_custom_command(
     OUTPUT ${FH_GEN_FILES}
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/sh2recomp.py
             --disc ${FH_DISC}
             --symbols ${CMAKE_CURRENT_SOURCE_DIR}/../config/symbols.txt
             --seeds ${CMAKE_CURRENT_SOURCE_DIR}/data/native_seeds_usa.txt
-            --out ${FH_GEN_DIR} --files 32
+            --out ${FH_GEN_DIR} --files 32 ${FH_OVERLAY_ARGS}
     DEPENDS tools/sh2recomp.py data/native_seeds_usa.txt ${CMAKE_CURRENT_SOURCE_DIR}/../config/symbols.txt
             src/machine/sh2_ops.h
-    COMMENT "Recompiling the boot program to C (sh2recomp)"
+    COMMENT "Recompiling the boot program and stage overlays to C (sh2recomp)"
     VERBATIM)
   add_library(fhnative STATIC src/machine/native.c ${FH_GEN_FILES})
   set_source_files_properties(${FH_GEN_FILES} PROPERTIES COMPILE_OPTIONS "-w;-O1")
@@ -202,6 +211,12 @@ if(DEFINED ENV{FH_TEST_DISC})
     # Every recompiled block checked against the interpreter up to the title (phase 3).
     add_test(NAME native_verify COMMAND fhrun "$ENV{FH_TEST_DISC}" --frames 2700 --press 2300-2310:start --verify --out ${CMAKE_BINARY_DIR})
     set_tests_properties(native_verify PROPERTIES PASS_REGULAR_EXPRESSION "divergent 0")
+    # Phase 7: a gameplay stretch (New Game, Tokyo Tower, walking into the next room) with
+    # the stage overlay OL01 running native; about 7 minutes, label "long".
+    add_test(NAME gameplay_verify COMMAND fhrun "$ENV{FH_TEST_DISC}" --frames 9001
+             --inputs ${CMAKE_CURRENT_SOURCE_DIR}/tests/gameplay_inputs.txt --verify --out ${CMAKE_BINARY_DIR})
+    set_tests_properties(gameplay_verify PROPERTIES LABELS long TIMEOUT 1800
+                         PASS_REGULAR_EXPRESSION "[1-9][0-9]* in overlays; verified [0-9]+, unverifiable \\(MMIO\\) [0-9]+, divergent 0")
   endif()
   # With FH_TEST_BIOS=/path/to/saturn_bios.bin as well: the original BIOS boots the disc
   # (the game's own code then runs, so native blocks are taken), and under it every
@@ -211,5 +226,10 @@ if(DEFINED ENV{FH_TEST_DISC})
     set_tests_properties(bios_boot PROPERTIES PASS_REGULAR_EXPRESSION "native: [1-9][0-9]* blocks" FAIL_REGULAR_EXPRESSION "illegal opcode")
     add_test(NAME bios_native_verify COMMAND fhrun "$ENV{FH_TEST_DISC}" --bios "$ENV{FH_TEST_BIOS}" --frames 1500 --verify --out ${CMAKE_BINARY_DIR})
     set_tests_properties(bios_native_verify PROPERTIES PASS_REGULAR_EXPRESSION "divergent 0")
+    # the phase 7 gameplay stretch under the original BIOS (the slave SH-2 runs native too)
+    add_test(NAME bios_gameplay_verify COMMAND fhrun "$ENV{FH_TEST_DISC}" --bios "$ENV{FH_TEST_BIOS}" --frames 9701
+             --input-offset 700 --inputs ${CMAKE_CURRENT_SOURCE_DIR}/tests/gameplay_inputs.txt --verify --out ${CMAKE_BINARY_DIR})
+    set_tests_properties(bios_gameplay_verify PROPERTIES LABELS long TIMEOUT 1800
+                         PASS_REGULAR_EXPRESSION "slave 100.00% of its instructions.*[1-9][0-9]* in overlays; verified [0-9]+, unverifiable \\(MMIO\\) [0-9]+, divergent 0")
   endif()
 endif()

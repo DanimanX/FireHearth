@@ -258,6 +258,7 @@ static void exec_one(sh2_t *c)
         c->entry_map[(pc - c->entry_base) >> 1] = 1;
     c->last_pc = pc;
     c->interp_insns++;
+    if (c->interp_probe) c->interp_probe(c->interp_probe_ctx, pc);
     if (c->trace) {
         char buf[64];
         sh2_disasm(pc, op, buf, sizeof buf);

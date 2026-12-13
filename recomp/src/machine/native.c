@@ -11,6 +11,16 @@ static uint32_t g_base, g_size;
 static int g_mode;
 static native_stats_t g_stats;
 
+/* overlays: the file's bytes from the user's disc and a block table per file */
+typedef struct {
+    const fh_native_overlay_t *o;
+    const fh_native_block_t **table;
+    uint8_t *image;
+} ovl_rt_t;
+static ovl_rt_t *g_ovl;
+static int g_novl, g_ovl_last;
+static uint32_t g_ovl_lo, g_ovl_hi;
+
 /* ------------------------------------------------------------ journal */
 
 typedef struct { uint8_t *p; uint8_t old; } jent_t;
@@ -139,14 +149,40 @@ static void run_verified(sh2_t *c, const fh_native_block_t *b)
 
 /* ------------------------------------------------------------ dispatch */
 
+/* The block for pc in whichever overlay is loaded: the file whose first word (its id) is in
+ * RAM at its load address, tried from the last one found. */
+static const fh_native_block_t *overlay_block(uint32_t pc)
+{
+    for (int k = 0; k < g_novl; k++) {
+        const int i = (g_ovl_last + k) % g_novl;
+        const ovl_rt_t *r = &g_ovl[i];
+        const uint32_t off = pc - r->o->addr;
+        if (off >= r->o->size) continue;
+        if (memcmp(&g_sat->wram_hi[r->o->addr & 0xFFFFF], r->image, 4)) continue;
+        g_ovl_last = i;
+        const fh_native_block_t *b = r->table[off >> 1];
+        if (b && memcmp(&g_sat->wram_hi[pc & 0xFFFFF], r->image + off, b->len)) { g_stats.stale++; return NULL; }
+        return b;
+    }
+    return NULL;
+}
+
 static int native_hook(sh2_t *c)
 {
+    const fh_native_block_t *b;
     uint32_t off = c->pc - g_base;
-    if (off >= g_size) return 0;
-    const fh_native_block_t *b = g_table[off >> 1];
-    if (!b) return 0;
-    if (memcmp(&g_sat->wram_hi[c->pc & 0xFFFFF], g_sat->boot_image + off, b->len)) {
-        g_stats.stale++;
+    if (off < g_size) {
+        b = g_table[off >> 1];
+        if (!b) return 0;
+        if (memcmp(&g_sat->wram_hi[c->pc & 0xFFFFF], g_sat->boot_image + off, b->len)) {
+            g_stats.stale++;
+            return 0;
+        }
+    } else if (c->pc - g_ovl_lo < g_ovl_hi - g_ovl_lo) {
+        b = overlay_block(c->pc);
+        if (!b) return 0;
+        g_stats.overlay_insns += b->ninsn;
+    } else {
         return 0;
     }
     c->last_pc = c->pc;
@@ -154,7 +190,55 @@ static int native_hook(sh2_t *c)
     else b->fn(c);
     g_stats.blocks++;
     g_stats.insns += b->ninsn;
+    if (c == &g_sat->ssh2) g_stats.slave_insns += b->ninsn;
     return 1;
+}
+
+static void overlays_free(void);
+
+/* Read the overlay files from the user's disc; those that differ from what the code was made
+ * from are left out (the interpreter runs them). */
+static int overlays_load(saturn_t *s)
+{
+    overlays_free();
+    g_ovl = calloc((size_t)fh_native_overlay_count + 1, sizeof *g_ovl);
+    if (!g_ovl) return -1;
+    g_ovl_lo = 0xFFFFFFFFu;
+    g_ovl_hi = 0;
+    for (int i = 0; i < fh_native_overlay_count; i++) {
+        const fh_native_overlay_t *o = &fh_native_overlays[i];
+        uint32_t lba, size;
+        if ((o->addr & 0x0FF00000u) != 0x06000000u || disc_find(s->disc, o->file, &lba, &size) || size != o->size) continue;
+        uint8_t *img = disc_load(s->disc, lba, size);
+        if (!img) continue;
+        if (disc_crc32(img, size) != o->crc) { free(img); continue; }   /* another disc: interpreter */
+        ovl_rt_t *r = &g_ovl[g_novl];
+        r->table = calloc(size / 2 + 1, sizeof *r->table);
+        if (!r->table) { free(img); continue; }
+        for (int k = 0; k < o->count; k++) {
+            const uint32_t off = o->blocks[k].addr - o->addr;
+            if (off < size) r->table[off >> 1] = &o->blocks[k];
+        }
+        r->o = o;
+        r->image = img;
+        g_novl++;
+        if (o->addr < g_ovl_lo) g_ovl_lo = o->addr;
+        if (o->addr + size > g_ovl_hi) g_ovl_hi = o->addr + size;
+    }
+    if (!g_novl) g_ovl_lo = g_ovl_hi = 0;
+    g_sat = s;
+    return 0;
+}
+
+const char *native_overlay_file(saturn_t *s, uint32_t pc)
+{
+    if (!g_ovl && overlays_load(s)) return NULL;
+    if (pc - g_ovl_lo >= g_ovl_hi - g_ovl_lo) return NULL;
+    for (int i = 0; i < g_novl; i++) {
+        const ovl_rt_t *r = &g_ovl[i];
+        if (pc - r->o->addr < r->o->size && !memcmp(&s->wram_hi[r->o->addr & 0xFFFFF], r->image, 4)) return r->o->file;
+    }
+    return NULL;
 }
 
 static void set_err(char *err, int errlen, const char *msg)
@@ -181,18 +265,32 @@ int native_attach(saturn_t *s, int mode, char *err, int errlen)
         uint32_t off = fh_native_blocks[i].addr - s->boot_addr;
         if (off < s->boot_size) g_table[off >> 1] = &fh_native_blocks[i];
     }
+    if (overlays_load(s)) { set_err(err, errlen, "out of memory"); return -1; }
     g_sat = s;
     g_base = s->boot_addr;
     g_size = s->boot_size;
     g_mode = mode;
     memset(&g_stats, 0, sizeof g_stats);
+    /* both CPUs run the same program image: the slave's jobs are game code too */
     s->msh2.native_hook = native_hook;
+    s->ssh2.native_hook = native_hook;
     return 0;
+}
+
+static void overlays_free(void)
+{
+    for (int i = 0; i < g_novl; i++) { free(g_ovl[i].table); free(g_ovl[i].image); }
+    free(g_ovl);
+    g_ovl = NULL;
+    g_novl = g_ovl_last = 0;
+    g_ovl_lo = g_ovl_hi = 0;
 }
 
 void native_detach(saturn_t *s)
 {
+    overlays_free();
     s->msh2.native_hook = NULL;
+    s->ssh2.native_hook = NULL;
     free(g_table);
     g_table = NULL;
 }

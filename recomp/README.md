@@ -17,9 +17,10 @@ Phases 1–5 are done (details in [`docs/PLAN.md`](docs/PLAN.md)):
 - machine: SH-2 interpreter, SCU, SMPC, CD block HLE, VDP1/VDP2 software renderer,
   SCSP with the game's own sound driver on a 68000 — no BIOS needed. The game
   boots through the intro movie, title and main menu, picture-identical to Yabause;
-- native code: the boot program is recompiled to C at build time from your disc
-  and runs 99.6 % of the instructions, checked block by block against the
-  interpreter (`--verify`, zero divergences);
+- native code: the boot program and the 16 stage overlays are recompiled to C at
+  build time from your disc, on both SH-2s; in gameplay 99.99 % of the game's
+  instructions run native, checked block by block against the interpreter
+  (`--verify`, zero divergences over a gameplay stretch);
 - sound: SCSP slots, envelopes, FM, effect DSP and CD-DA, played through SDL;
   boot, intro movie and title correlate 0.99 with Yabause;
 - your own Saturn BIOS, when found, boots the game as on the console (Saturn logo,

@@ -61,7 +61,7 @@ host: window, input (Saturn pad), menu, settings.ini, 16:9 bezel, headless/CI
 | 4 | Software VDP1/VDP2 reference renderer | ✅ 2026-12-12, at the Saturn's 5-bit colour precision (`tools/compare_frames.py`): **attract** — every 10th frame from 0 to 2290 (230 pictures, 215 with real content, intro movie and title logo) has an identical Yabause frame, in the same order (Yabause captured at every frame); **title and main menu** — every 50th frame from 2600 to 3700 identical |
 | 5 | Sound: Musashi + SCSP + CD-DA + Cinepak PCM | ✅ 2026-12-12: 40 s of boot, intro movie and title against Yabause (`tools/compare_audio.py`, 50 ms blocks): **median correlation 0.990, 97 % of blocks above 0.7**; movie and title 0.99 with matching loudness; the BIOS jingle 0.75–0.80 (see below) |
 | 6 | GPU renderer (SDL_GPU) N×, xBR, CRT, FMV upscale | ✅ 2026-12-13 (BIOS shards exact vs Yabause; 108/114 BIOS pictures identical, the rest is VDP1/VDP2 frame pairing): at 1× the GPU picture and both VDP1 framebuffers are **bit-identical** to the software renderer on every frame checked (3701 game frames to the main menu, 800 BIOS frames); at 4× the VDP1 framebuffers equal the CPU replay (3701 game frames, 800 BIOS frames with movie smoothing off). In the app at 4× with bezel: **2.5 ms per frame** (about 390 fps without vsync) |
-| 7 | Static SH-2 → C recompiler for overlays and slave code | `--verify` clean through a full playthrough segment |
+| 7 | Static SH-2 → C recompiler for overlays and slave code | ✅ 2026-12-13: the 16 stage overlays (OL00–OL15.BIN at 0x060D0000) recompiled from the user's disc, the slave SH-2 on native code; over a gameplay stretch (New Game, opening movie, Tokyo Tower, dialogue, walking into the next room, 9001 frames) `fhrun --verify` checked **2 097 M** block executions (HLE boot) and **2 469 M** (original BIOS) with **0 divergences**; the game's code runs **99.99 %** native, the slave's 100 %; pictures bit-identical to the interpreter's |
 | 8 | Bezel telemetry (party HP/MP, spells), Audio Remaster, save states, rebinding | — |
 | 9 | Packages: Linux/Windows/macOS + PortMaster | Tested on a handheld |
 
@@ -132,6 +132,51 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
   with **0 divergences** to frame 2400; 68.8 % of the instructions run native (the
   BIOS code and the slave stay on the interpreter); the native picture is
   bit-identical to the interpreter's.
+
+## Phase 7 in detail: overlays and the slave SH-2
+
+- The stretch: `tests/gameplay_inputs.txt` (pad presses by frame; `fhrun --inputs`,
+  `--input-offset 700` for the original-BIOS boot, which reaches the game 700 frames
+  later). It skips the attract movie, starts a New Game, sits through the opening
+  movie, talks through the Tokyo Tower dialogue, walks down, left, up and right into
+  the next room and talks to the vending machine.
+- What was not native: `fhrun --interp-map FILE` lists every address the interpreter
+  ran, per CPU, with counts. Before phase 7, over the stretch:
+  - the master's game code missed loop entries the descent never reached, and every
+    not-taken `bt/s`/`bf/s` fell back to the interpreter: in `sh2_ops.h` the slot of a
+    not-taken branch then runs as an ordinary instruction, so execution arrives at the
+    slot, where no block started. Slots of conditional delayed branches are now block
+    starts, and the seeds were profiled over the stretch in both boots (99.76 % to
+    99.99 %);
+  - the slave SH-2 (original BIOS only) ran its job loop on the interpreter: 2 140 M
+    instructions. It runs the same program image, so the dispatch now serves both CPUs;
+  - the stage overlay OL01.BIN: the game loads one of OL00–OL15.BIN (96 KiB each) at
+    0x060D0000 per stage, its first word `0x80000000 | n` (`tu_060054f4.c` in the
+    decomp). 154 161 instructions ran from it.
+- `tools/sh2recomp.py --overlay FILE@ADDR` recompiles a disc file as code loaded at
+  ADDR; CMake passes the 16 stage overlays. Seeds per overlay: the jump table that
+  opens the file (`mov.l; jmp; nop` every 6 bytes), every aligned word in it that
+  points inside it at a valid instruction (its functions are mostly reached through
+  pointer tables), and `FILE ADDRESS` lines of `data/native_seeds_usa.txt`, which
+  `fhrun --profile` now also writes for entries inside a loaded overlay. 21 450
+  blocks (103 862 instructions) over the 16 files.
+- `native.c` reads the overlay files from the user's disc at attach time and checks
+  each against the CRC-32 the code was made from (another disc's file stays on the
+  interpreter). In the overlay area a block runs when its file is the one loaded (its
+  first word is in RAM at the load address) and its own bytes in RAM still equal the
+  file's.
+- Original-BIOS boots with no saved backup memory now start with it formatted (the
+  format mark, no files), as on a console whose BIOS set-up has run; unformatted, the
+  game stops at "The Cartridge RAM is not ready for backup" when Start is pressed.
+- Left on the interpreter, by design: the BIOS itself (its ROM, and the routines it
+  copies to 0x06000000–0x06003FFF; in HLE the stubs) and code the BIOS runs once from
+  low RAM while booting. Under the original BIOS the master runs 91.9 % native over the
+  stretch for that reason (the boot is BIOS code); after the boot, all game code is
+  native. The 90.9 M stale hits are the BIOS boot running its own code where the game
+  program is later loaded.
+- ctest (built with `FH_DISC`): `gameplay_verify` (HLE, about 7 minutes) and, with
+  `FH_TEST_BIOS`, `bios_gameplay_verify` (about 8 minutes), label `long`; both
+  require code run from an overlay and 0 divergences, the latter the slave at 100 %.
 
 ## Phase 6 in detail: GPU renderer
 
@@ -215,12 +260,14 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
   interpreter, the windowed app headless, and (built with `FH_DISC`) `native_verify`
   (0 divergences to the title). With `FH_TEST_BIOS=/path/saturn_bios.bin` as well:
   `bios_boot` (the original BIOS boots the disc into the game's own code) and
-  `bios_native_verify` (0 divergences under the BIOS). With a Vulkan device:
+  `bios_native_verify` (0 divergences under the BIOS). Phase 7, label `long`:
+  `gameplay_verify` and `bios_gameplay_verify` (the gameplay stretch, overlays and
+  slave included, 0 divergences). With a Vulkan device:
   `gpu_check_1x` and `gpu_check_4x` (skipped otherwise).
 - `tools/fhgpu`: the GPU renderer headless (`--check` against the software renderer
   or the CPU replay, `--scale`, `--xbr`, `--crt`, snapshots, timings).
 - `tools/fhrun`: headless machine runner (snapshots, scripted pad, RAM dumps,
-  `--native`, `--verify`, `--profile`).
+  `--native`, `--verify`, `--profile`, `--interp-map`, `--inputs`).
 - `tools/compare_frames.py`: our snapshots against Yabause's at 5-bit precision.
 - `tools/compare_audio.py`: block cross-correlation of two WAVs with lag search
   (`fhrun --wav`, `libretro_run.py --wav`).

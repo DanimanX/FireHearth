@@ -205,9 +205,17 @@ static void bram_rewrite(saturn_t *s, bfile_t *files, int n, const uint8_t *cons
 void bram_load(saturn_t *s)
 {
     memset(s->bram.ram, 0, sizeof s->bram.ram);
-    if (s->real_bios) {                 /* raw contents, formatted by the BIOS */
+    if (s->real_bios) {                 /* raw contents, kept as the BIOS writes them */
         FILE *f = s->bram.path[0] ? fopen(s->bram.path, "rb") : NULL;
-        if (f) { if (fread(s->bram.ram, 1, sizeof s->bram.ram, f) != sizeof s->bram.ram) memset(s->bram.ram, 0, sizeof s->bram.ram); fclose(f); }
+        int ok = 0;
+        if (f) { ok = fread(s->bram.ram, 1, sizeof s->bram.ram, f) == sizeof s->bram.ram; fclose(f); }
+        if (!ok) {
+            /* No saved memory: start as a console whose internal memory was formatted (the
+             * BIOS only formats it in its first-power-on setup, which a set clock skips): the
+             * format mark four times, no files. Unformatted, the game refuses to start. */
+            memset(s->bram.ram, 0, sizeof s->bram.ram);
+            for (int k = 0; k < 4; k++) memcpy(s->bram.ram + 16 * k, "BackUpRam Format", 16);
+        }
         return;
     }
     memcpy(s->bram.ram, "FHBRAM01", 8);

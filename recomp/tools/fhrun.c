@@ -1,10 +1,14 @@
 /* fhrun: run the Saturn machine headless (debugging and CI).
  *   fhrun disc.cue [--frames N] [--snap-every K] [--snap F] [--dump-video F] [--out DIR] [--press FROM-TO:BTN]
  *                  [--trace-from F] [--verbose N] [--dump-hwram F]
- *                  [--native | --verify] [--profile FILE] [--bios saturn_bios.bin] [--wav out.wav]
+ *                  [--native | --verify] [--profile FILE] [--interp-map FILE] [--bios saturn_bios.bin] [--wav out.wav]
  * --native runs the recompiled blocks; --verify also checks each one against the interpreter.
- * --profile writes the block entries of the boot program seen while interpreting (seeds for
- * tools/sh2recomp.py).
+ * --profile writes the block entries of the boot program seen while interpreting, and
+ * "FILE ADDRESS" for entries inside a loaded overlay (seeds for tools/sh2recomp.py).
+ * --interp-map FILE writes every address the interpreter ran on either SH-2 with its count
+ * ("m|s address count" lines): what the native code does not cover yet.
+ * --inputs FILE reads presses from a file (one FROM-TO:BUTTON per line), shifted by a preceding
+ * --input-offset N (the original-BIOS boot reaches the game about 700 frames later).
  * Buttons: up down left right start a b c x y z l r (frames are 0-based). */
 #include "saturn.h"
 #include "disc.h"
@@ -59,6 +63,45 @@ static uint16_t btn_bit(const char *n)
     return 0;
 }
 
+/* --interp-map: open-addressing table of interpreted PCs, one per CPU */
+typedef struct { uint32_t *pc; uint64_t *n; uint32_t cap, used; } pcmap_t;
+static void pcmap_add(void *ctx, uint32_t pc)
+{
+    pcmap_t *m = (pcmap_t *)ctx;
+    uint32_t h = (pc * 2654435761u) & (m->cap - 1);
+    while (m->pc[h] != pc + 1 && m->pc[h]) h = (h + 1) & (m->cap - 1);
+    if (!m->pc[h]) {
+        if (m->used * 2 >= m->cap) return;              /* full: drop (reported as such) */
+        m->pc[h] = pc + 1;
+        m->used++;
+    }
+    m->n[h]++;
+}
+static void pcmap_init(pcmap_t *m) { m->cap = 1u << 22; m->used = 0; m->pc = calloc(m->cap, 4); m->n = calloc(m->cap, 8); }
+static void pcmap_write(FILE *f, const pcmap_t *m, char tag)
+{
+    for (uint32_t i = 0; i < m->cap; i++)
+        if (m->pc[i]) fprintf(f, "%c %08x %llu\n", tag, m->pc[i] - 1, (unsigned long long)m->n[i]);
+}
+
+/* --profile inside overlays: entries (arrivals other than by falling through) by file */
+typedef struct { saturn_t *s; uint32_t prev; FILE *out; } ovprof_t;
+static uint32_t ovp_seen[1 << 16];
+static FILE *ovp_file;
+static void ovprof_probe(void *ctx, uint32_t pc)
+{
+    ovprof_t *p = (ovprof_t *)ctx;
+    const uint32_t prev = p->prev;
+    p->prev = pc;
+    if (pc == prev + 2 || !p->out) return;
+    const char *f = native_overlay_file(p->s, pc);
+    if (!f) return;
+    uint32_t h = (pc * 2654435761u ^ (uint32_t)(uintptr_t)f) & 0xFFFF;   /* skip repeats cheaply */
+    if (ovp_seen[h] == pc) return;
+    ovp_seen[h] = pc;
+    fprintf(p->out, "%s %08x\n", f, pc);
+}
+
 static void put_le(FILE *f, uint32_t v, int n) { for (int i = 0; i < n; i++) fputc((int)(v >> (8 * i)) & 0xFF, f); }
 
 /* 16-bit stereo 44.1 kHz WAV (the SCSP output) */
@@ -78,12 +121,14 @@ int main(int argc, char **argv)
 {
     const char *disc_path = NULL, *out = ".";
     int frames = 600, snap_every = 0, trace_from = -1, verbose = 0, native = NATIVE_OFF;
+    const char *interp_map = NULL;
     const char *profile = NULL, *bios = NULL, *wav = NULL;
     int slots_at = -1;
     int16_t *pcm = NULL;
     size_t pcm_frames = 0, pcm_cap = 0;
     int snaps[64], nsnaps = 0, dumps[64], ndumps = 0, vdumps[64], nvdumps = 0, replay_scale = 0;
-    struct { int from, to; uint16_t bit; } press[64];
+    struct { int from, to; uint16_t bit; } press[1024];
+    int input_offset = 0;
     int npress = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
@@ -98,15 +143,32 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--native")) native = NATIVE_ON;
         else if (!strcmp(argv[i], "--verify")) native = NATIVE_VERIFY;
         else if (!strcmp(argv[i], "--profile") && i + 1 < argc) profile = argv[++i];
+        else if (!strcmp(argv[i], "--interp-map") && i + 1 < argc) interp_map = argv[++i];
         else if (!strcmp(argv[i], "--bios") && i + 1 < argc) bios = argv[++i];
         else if (!strcmp(argv[i], "--wav") && i + 1 < argc) wav = argv[++i];
         else if (!strcmp(argv[i], "--slots") && i + 1 < argc) slots_at = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--press") && i + 1 < argc && npress < 64) {
+        else if (!strcmp(argv[i], "--press") && i + 1 < argc && npress < 1024) {
             char btn[16];
             if (sscanf(argv[++i], "%d-%d:%15s", &press[npress].from, &press[npress].to, btn) == 3) {
                 press[npress].bit = btn_bit(btn);
                 npress++;
             }
+        } else if (!strcmp(argv[i], "--input-offset") && i + 1 < argc) input_offset = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--inputs") && i + 1 < argc) {
+            /* one "FROM-TO:BUTTON" per line, # comments; --input-offset (given before) shifts them */
+            FILE *inf = fopen(argv[++i], "r");
+            char line[128], btn[16];
+            if (!inf) { fprintf(stderr, "cannot open %s\n", argv[i]); return 2; }
+            while (fgets(line, sizeof line, inf) && npress < 1024) {
+                if (line[0] == '#') continue;
+                if (sscanf(line, "%d-%d:%15s", &press[npress].from, &press[npress].to, btn) == 3) {
+                    press[npress].from += input_offset;
+                    press[npress].to += input_offset;
+                    press[npress].bit = btn_bit(btn);
+                    npress++;
+                }
+            }
+            fclose(inf);
         } else if (argv[i][0] != '-') disc_path = argv[i];
     }
     if (!disc_path) { fprintf(stderr, "usage: fhrun disc.cue [options]\n"); return 2; }
@@ -121,6 +183,23 @@ int main(int argc, char **argv)
         s->msh2.entry_base = s->boot_addr;
         s->msh2.entry_len = s->boot_size;
         s->msh2.entry_map = calloc(s->boot_size / 2 + 1, 1);
+        s->ssh2.entry_base = s->boot_addr;                 /* the slave's entries go to the same map */
+        s->ssh2.entry_len = s->boot_size;
+        s->ssh2.entry_map = s->msh2.entry_map;
+        static ovprof_t ovp[2];
+        FILE *of = ovp_file = fopen(profile, "a");
+        for (int k = 0; k < 2; k++) {
+            sh2_t *c = k ? &s->ssh2 : &s->msh2;
+            ovp[k].s = s;
+            ovp[k].out = of;
+            if (!c->interp_probe) { c->interp_probe = ovprof_probe; c->interp_probe_ctx = &ovp[k]; }
+        }
+    }
+    static pcmap_t pmap[2];
+    if (interp_map) {
+        for (int k = 0; k < 2; k++) pcmap_init(&pmap[k]);
+        s->msh2.interp_probe = pcmap_add; s->msh2.interp_probe_ctx = &pmap[0];
+        s->ssh2.interp_probe = pcmap_add; s->ssh2.interp_probe_ctx = &pmap[1];
     }
     video_log_t *vlog = NULL;
     v1_replay_t rep;
@@ -239,15 +318,26 @@ int main(int argc, char **argv)
     }
     if (native != NATIVE_OFF) {
         const native_stats_t *st = native_stats();
-        fprintf(stderr, "native: %llu blocks (%llu instructions, %.2f%% of all), %llu stale", (unsigned long long)st->blocks,
-                (unsigned long long)st->insns, 100.0 * (double)st->insns / (double)(st->insns + s->msh2.interp_insns + 1),
+        const uint64_t mi = st->insns - st->slave_insns;
+        fprintf(stderr, "native: %llu blocks (%llu instructions; master %.2f%%, slave %.2f%% of its instructions), %llu stale",
+                (unsigned long long)st->blocks, (unsigned long long)st->insns,
+                100.0 * (double)mi / (double)(mi + s->msh2.interp_insns + 1),
+                100.0 * (double)st->slave_insns / (double)(st->slave_insns + s->ssh2.interp_insns + 1),
                 (unsigned long long)st->stale);
+        fprintf(stderr, "; %llu in overlays", (unsigned long long)st->overlay_insns);
         if (native == NATIVE_VERIFY)
             fprintf(stderr, "; verified %llu, unverifiable (MMIO) %llu, divergent %llu", (unsigned long long)st->verified,
                     (unsigned long long)st->unverified_io, (unsigned long long)st->divergent);
         fprintf(stderr, "\n");
     }
+    if (interp_map) {
+        FILE *f = fopen(interp_map, "w");
+        if (f) { pcmap_write(f, &pmap[0], 'm'); pcmap_write(f, &pmap[1], 's'); fclose(f); }
+        fprintf(stderr, "interp-map: %u master and %u slave addresses written to %s%s\n", pmap[0].used, pmap[1].used, interp_map,
+                pmap[0].used * 2 >= pmap[0].cap || pmap[1].used * 2 >= pmap[1].cap ? " (table full, some dropped)" : "");
+    }
     if (profile) {
+        if (ovp_file) { fclose(ovp_file); ovp_file = NULL; s->msh2.interp_probe = s->ssh2.interp_probe = NULL; }
         FILE *f = fopen(profile, "a");
         int n = 0;
         if (f) {
