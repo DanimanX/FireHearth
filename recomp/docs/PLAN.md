@@ -60,7 +60,7 @@ host: window, input (Saturn pad), menu, settings.ini, 16:9 bezel, headless/CI
 | 3 | Native code: dispatch table (address → C), journal + rollback, `--verify` | ✅ 2026-12-12: 21 212 recompiled blocks (112 905 instructions) run 99.6 % of the instructions to the menu; `fhrun --verify` checked 677 M block executions against the interpreter with **0 divergences** (8.4 M touched MMIO and are not replayable); title and menu pictures bit-identical to the interpreter |
 | 4 | Software VDP1/VDP2 reference renderer | ✅ 2026-12-12, at the Saturn's 5-bit colour precision (`tools/compare_frames.py`): **attract** — every 10th frame from 0 to 2290 (230 pictures, 215 with real content, intro movie and title logo) has an identical Yabause frame, in the same order (Yabause captured at every frame); **title and main menu** — every 50th frame from 2600 to 3700 identical |
 | 5 | Sound: Musashi + SCSP + CD-DA + Cinepak PCM | ✅ 2026-12-12: 40 s of boot, intro movie and title against Yabause (`tools/compare_audio.py`, 50 ms blocks): **median correlation 0.990, 97 % of blocks above 0.7**; movie and title 0.99 with matching loudness; the BIOS jingle 0.75–0.80 (see below) |
-| 6 | GPU renderer (SDL_GPU) N×, xBR, CRT, FMV upscale | ✅ 2026-12-13 (BIOS shards accepted at 99.7 % vs Yabause): at 1× the GPU picture and both VDP1 framebuffers are **bit-identical** to the software renderer on every frame checked (3701 game frames to the main menu, 800 BIOS frames); at 4× the VDP1 framebuffers equal the CPU replay. In the app at 4× with bezel: **2.5 ms per frame** (about 390 fps without vsync) |
+| 6 | GPU renderer (SDL_GPU) N×, xBR, CRT, FMV upscale | ✅ 2026-12-13 (BIOS shards exact vs Yabause; 108/114 BIOS pictures identical, the rest is VDP1/VDP2 frame pairing): at 1× the GPU picture and both VDP1 framebuffers are **bit-identical** to the software renderer on every frame checked (3701 game frames to the main menu, 800 BIOS frames); at 4× the VDP1 framebuffers equal the CPU replay (3701 game frames, 800 BIOS frames with movie smoothing off). In the app at 4× with bezel: **2.5 ms per frame** (about 390 fps without vsync) |
 | 7 | Static SH-2 → C recompiler for overlays and slave code | `--verify` clean through a full playthrough segment |
 | 8 | Bezel telemetry (party HP/MP, spells), Audio Remaster, save states, rebinding | — |
 | 9 | Packages: Linux/Windows/macOS + PortMaster | Tested on a handheld |
@@ -88,28 +88,42 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
 
 - game pictures (SEGA licence screen, intro movie, title) are **pixel-identical**, at
   most 0–8 frames apart (the CD read pacing of the boot differs slightly);
-- the BIOS's own animation lines up to 3 frames: **70 of 114** sampled pictures are
-  identical, the mean is **99.7 %** of the pixels (58 and 98.4 % before the walk
-  below; the shards were 82–99 % before phase 6). Three renderer fixes made it so: a
+- the BIOS's own animation lines up to 3 frames: **108 of 114** sampled pictures are
+  identical, the mean is **99.9 %** of the pixels (70 and 99.7 % before the edge rule
+  below, 58 and 98.4 % before the walk; the shards were 82–99 % before phase 6).
+  Matched frame by frame, every Yabause picture from 340 to 441 outside 353–386 has
+  an identical picture of ours. These renderer fixes made it so: a
   manual VDP1 erase (FBCR FCM=1, FCT=0) clears the display buffer during the *next*
   field, so that field still shows it (the logo used to vanish); VDP2 takes 5-bit
-  colour in as `c << 3`, so a colour offset of −1 darkens it as on the console; and
+  colour in as `c << 3`, so a colour offset of −1 darkens it as on the console;
   distorted sprites and polygons got their own walk (`raster_dda` in
   `vdp1_raster.c`), fitted from Yabause's output alone (no code read) on the shards'
   draw lists (`fhrun --replay-check 1 --dump-video F` writes a frame's decoded draw
-  lists and VRAM): edge and line points start + trunc(d·k/n), the corner pixel of a
-  diagonal step at (new x, old y) when dx and dy share a sign and (old x, new y)
-  otherwise, texture row i·h/(n+1), and the column stepped on every drawn pixel
-  (u = q·w/P). On the drawn pixels of frames 327, 329 and 341 the match went from
-  62 % to 94 %, 92 % and 96 % (flat polygons 99 %). It also fixed a game picture: the
-  title at frame 2450 went from 93.3 % to identical. All other game pictures checked
-  (attract, title, menu) are unchanged, so they stay identical to Yabause. Left: the
-  texel picked inside some long, lopsided textured shards (the row runs on a slightly
-  different scale than i·h/(n+1); no closed rule found), and frames 355/365, where the
-  two animations are a frame apart in phase (the outlines differ). The colour-offset
-  fade (frames 410–424) matches except line 0: the BIOS writes the offset in its
-  VBlank-OUT handler, which VDP2 can only apply from line 1 (it reads a line's
-  registers before drawing it); Yabause applies it to line 0 as well;
+  lists and VRAM): n + 1 lines, n the longer edge; line i joins point
+  i·(e+1)/(n+1) of each edge (e that edge's own length, so the shorter edge is
+  walked as a line of its own); edge and line points start + trunc(d·k/length);
+  the corner pixel of a diagonal step at (new x, old y) when dx and dy share a sign
+  and (old x, new y) otherwise; texture row i·h/(n+1); and the column stepped on
+  every drawn pixel (u = q·w/P). On the drawn pixels of frames 327, 329 and 341 the
+  match went from 62 % to **100 %**, on every shard, textured or flat. It also fixed
+  a game picture: the title at frame 2450 went from 93.3 % to identical. All other
+  game pictures checked (attract, title, menu) are unchanged, so they stay identical
+  to Yabause. VDP2 now latches a line's registers at the end of its active part
+  (HBlank-IN) instead of its start, so a write the CPU makes during the line reaches
+  it as on the console. Yabause had line 0 of the colour-offset fade (frames
+  410–424) one step ahead; that now matches too.
+
+  What is left, frames 353–386, is not drawing. In those frames the BIOS fades the
+  shards with the VDP2 colour offset and with NBG1 colour calculation, at a ratio
+  that changes every two frames, while the VDP1 picture changes on its own cadence.
+  Each Yabause picture there is our VDP1 picture of one frame with our VDP2 ratio or
+  offset of another: `vdp2.c` dumps of the blend inputs reproduce Yabause's 357 from
+  our VDP1 picture of 359 and our ratio of 357. Yabause's capture also repeats
+  frames in that window (341 = 342, 343 = 344, …), and its phase against ours moves
+  from +2 to −1 around frame 361. The pixel rules match there as well; the two
+  emulators just pair VDP1 and VDP2 states from different frames. Composing after
+  the VDP1 swap, and seven blend roundings, were tried: none matches better than
+  the current order and `(a·(32−r) + b·r) / 32`;
 - work RAM at frame 2400: the BIOS work area 0x06000000–0x06001FFF differs in 9 bytes
   (the last CD position the BIOS recorded, and stack leftovers), against 2 415 bytes
   in the BIOS area in HLE mode; the rest differs where the movie is a few frames apart

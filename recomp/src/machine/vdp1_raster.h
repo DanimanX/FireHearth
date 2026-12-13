@@ -11,8 +11,9 @@
  * lines leave no holes; pixel i takes texel u = i * unum / (n + uplus) of texture row t,
  * and Gouraud colour lerp(g0, g1, i, n). Two end codes stop the line.
  *
- * Distorted sprites and polygons (uplus flag V1J_DDA) walk differently: edge and line
- * points are start + trunc(d * k / n), the corner pixel of a diagonal step sits at
+ * Distorted sprites and polygons (uplus flag V1J_DDA) walk differently: n + 1 lines,
+ * line i joining point i * (e + 1) / (n + 1) of each edge (e its length), line and edge
+ * points at start + trunc(d * k / length), the corner pixel of a diagonal step sits at
  * (new x, old y) when dx and dy have the same sign and (old x, new y) otherwise, texture row
  * i * h / (n + 1) and u = q * w / P for the q-th of the line's P drawn pixels. Fitted to
  * Yabause on the BIOS's shard animation (see docs/PLAN.md).

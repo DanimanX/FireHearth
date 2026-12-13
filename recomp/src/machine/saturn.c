@@ -231,8 +231,10 @@ void saturn_run_frame(saturn_t *s)
             scu_dma_trigger(s, 1);
         }
         s->vdp2.hblank = 0;
-        if (line < s->vdp2.disp_lines) vdp2_latch_line(s, line);
         run_master(s, active);
+        /* a line's VDP2 registers are taken at the end of its active part, so writes the
+         * CPU makes while it is scanned (VBlank-OUT handlers, for line 0) reach it */
+        if (line < s->vdp2.disp_lines) vdp2_latch_line(s, line);
         s->vdp2.hblank = 1;
         scu_hblank_in(s);
         run_master(s, cpl - active);

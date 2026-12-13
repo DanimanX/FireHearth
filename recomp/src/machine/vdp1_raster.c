@@ -277,9 +277,12 @@ int v1_cmd_jobs(const v1_cmd_t *c, uint16_t cmd_index, int scale, v1_job_t *out,
         j.unum = (int16_t)c->w;
         j.uplus = V1J_DDA;
         for (int i = 0; i <= n; i++) {
-            /* edge points start + trunc(d * i / n); texture row i * h / (n + 1) */
-            j.x0 = xs[0] + v1_dda(xs[3] - xs[0], i, n); j.y0 = ys[0] + v1_dda(ys[3] - ys[0], i, n);
-            j.x1 = xs[1] + v1_dda(xs[2] - xs[1], i, n); j.y1 = ys[1] + v1_dda(ys[2] - ys[1], i, n);
+            /* each edge is walked as a line of its own length e: line i takes the edge's
+             * point k = i * (e + 1) / (n + 1), at start + trunc(d * k / e); texture row
+             * i * h / (n + 1) */
+            const int kl = (int)((int64_t)i * (l + 1) / (n + 1)), kr = (int)((int64_t)i * (r + 1) / (n + 1));
+            j.x0 = xs[0] + v1_dda(xs[3] - xs[0], kl, l); j.y0 = ys[0] + v1_dda(ys[3] - ys[0], kl, l);
+            j.x1 = xs[1] + v1_dda(xs[2] - xs[1], kr, r); j.y1 = ys[1] + v1_dda(ys[2] - ys[1], kr, r);
             j.t = (uint16_t)(c->textured ? (int)((int64_t)i * c->h / (n + 1)) : 0);
             j.tfx = (int32_t)((int64_t)(2 * i + 1) * c->h * 128 / (n + 1)) - 128;
             j.g0 = c->gouraud ? lerp_rgb(c->grd[0], c->grd[3], i, n) : 0;
