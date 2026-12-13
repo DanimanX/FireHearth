@@ -157,7 +157,8 @@ target_compile_options(fhimage PRIVATE -w)
 add_executable(firehearth
   src/host/main.cpp
   src/host/bezel.cpp
-  src/host/menu.cpp)
+  src/host/menu.cpp
+  src/host/audio_remaster.cpp)
 target_link_libraries(firehearth PRIVATE ${FH_SDL_TARGET} fhnative fhdisc fhvideo fhimage)
 target_compile_options(firehearth PRIVATE -Wall -Wextra)
 target_compile_definitions(firehearth PRIVATE FH_VERSION="${PROJECT_VERSION}"

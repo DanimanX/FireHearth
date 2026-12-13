@@ -28,6 +28,7 @@ extern "C" {
 #include "menu.h"
 #include "settings.h"
 #include "telemetry.h"
+#include "audio_remaster.h"
 #ifndef FH_VERSION
 #define FH_VERSION "dev"
 #endif
@@ -451,18 +452,22 @@ int main(int argc, char** argv) {
     if (!fr.bezel.load(asset_dirs(argv[0]), "rayearth_16x9"))
         std::fprintf(stderr, "bezel artwork not found (assets/bezel/rayearth_16x9.ini): running without bezel\n");
 
-    // Sound: the SCSP mix at 44.1 kHz, scaled by volume and boost, then a soft limiter.
+    // Sound: the SCSP mix at 44.1 kHz, scaled by volume and boost, through the optional Audio
+    // Remaster pass (audio_remaster.h), then a soft limiter.
     auto audio = (max_frames < 0 || av_stats) ? rg_audio_open(44100) : nullptr;
     if (max_frames < 0 && !audio) std::fprintf(stderr, "audio: %s (running silent)\n", SDL_GetError());
     std::vector<int16_t> pcm(8192 * 2);
+    std::vector<float> pcmf(8192 * 2);
+    AudioRemaster remaster(44100);             // optional mastering pass (menu: Audio Engine)
     long emu_frames = 0, av_underruns = 0, av_drops = 0, presented = 0;
     int av_qmin = 1 << 30, av_qmax = 0;
     auto push_audio = [&]() {
         const int n = scsp_take_samples(sat, pcm.data(), (int)pcm.size() / 2);
         if (!audio || n <= 0) return;
         const float gain = (float)st.volume / 100.0f * std::pow(10.0f, (float)st.boost_db / 20.0f);
+        remaster.process(pcm.data(), pcmf.data(), (size_t)n, st.audio_remaster, gain);
         for (int i = 0; i < n * 2; i++) {
-            const float x = (float)pcm[i] / 32768.0f * gain;
+            const float x = pcmf[i];
             const float m = std::fabs(x);                                  // linear to 0.5, then tanh knee to 1.0
             const float y = m < 0.5f ? m : 0.5f + 0.5f * std::tanh((m - 0.5f) * 2.0f);
             pcm[i] = (int16_t)std::lrint((x < 0 ? -y : y) * 32767.0f);
@@ -533,6 +538,7 @@ int main(int argc, char** argv) {
         if (gh.on()) { vlog_attach(sat, gh.log); vlog_resync_all(sat); }   // GPU framebuffers: all words again
 #endif
         if (audio) rg_audio_clear(audio);
+        remaster.reset();
         scsp_take_samples(sat, pcm.data(), (int)pcm.size() / 2);
         fr.set_picture(sat->vdp2.frame, sat->vdp2.frame_w, sat->vdp2.frame_h);
         treader.reset();

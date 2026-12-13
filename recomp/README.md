@@ -31,7 +31,14 @@ Phases 1–5 are done (details in [`docs/PLAN.md`](docs/PLAN.md)):
   CRT look and a smoothed intro movie. Falls back to the software picture without
   a Vulkan device (`--software-video` forces it).
 
-The audio remaster DSP and CD-DA replacement files are not done yet.
+- Audio Remaster (menu AUDIO → Audio Engine, `audio_remaster=` in `settings.ini`): an
+  optional mastering pass on the SCSP mix (DC block, 3-band EQ, exciter, bass-safe
+  widening, light plate reverb, compressor) loudness-matched to the Original, which
+  stays bit-for-bit the plain mix when the pass is off; switching crossfades in 20 ms.
+- Save states (F2/F4, slots F6/F7), rebinding (menu INPUT) and the party on the bezel
+  (HP, MP, knight in play, spells).
+
+CD-DA replacement files are not done yet.
 
 ## Building
 
