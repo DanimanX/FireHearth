@@ -110,4 +110,5 @@ magic circles. Before New Game the table is empty and only
 the idle animation plays. `--bezel-preview` takes `--hp`, `--mp` (percent),
 `--active k`, `--casting k` and `--spells n:s,n:s,n:s` (learned:selected) to show these
 without a game. `--events FILE` and `--pad-log FILE` drive the app with scripted keys and
-pad buttons for tests (`tests/app_events.txt`).
+pad buttons for tests (`tests/app_events.txt`); `--screenshot` draws its picture off screen at
+1920x1080, whatever size the desktop gave the window.

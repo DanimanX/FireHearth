@@ -213,8 +213,9 @@ void BezelRenderer::render_front(SDL_Renderer* ren, int out_w, int out_h, const 
                 const float sx = g.x + std::cos(ang) * g.r * 2.6f, sy = g.y + std::sin(ang) * g.r * 2.6f;
                 const bool sel = tel.spell_sel[k] == sp, can = tel.mp[k] >= tel.spell_cost[k][sp];
                 const float sa = (can ? 0.85f : 0.25f) * (sel ? 1.0f : 0.7f);
-                blit(glow_tex_, sx, sy, g.r * (sel ? 1.0f : 0.7f), kGemCol[k][0], kGemCol[k][1], kGemCol[k][2], sa);
-                blit(glow_tex_, sx, sy, g.r * (sel ? 0.45f : 0.3f), 255, 255, 255, sa);
+                blit(glow_tex_, sx, sy, g.r * (sel ? 1.3f : 0.9f), kGemCol[k][0], kGemCol[k][1], kGemCol[k][2], sa);
+                blit(glow_tex_, sx, sy, g.r * (sel ? 0.75f : 0.5f), 255, 235, 170, std::min(1.0f, sa * 1.3f));
+                blit(glow_tex_, sx, sy, g.r * (sel ? 0.35f : 0.22f), 255, 255, 255, std::min(1.0f, sa * 1.3f));
             }
         }
         // A glint that sweeps the gem every few seconds.

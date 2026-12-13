@@ -716,7 +716,15 @@ int main(int argc, char** argv) {
             SDL_RenderDebugTextFormat(ren, 8, 8, "%.1f fps  %s", fps, SDL_GetRendererName(ren));
         }
         if (max_frames >= 0 && emu_frames >= max_frames && shot) {
-            if (SDL_Surface* sf = SDL_RenderReadPixels(ren, nullptr)) { SDL_SaveBMP(sf, shot); SDL_DestroySurface(sf); }
+            // Drawn again off screen at 1920x1080, so the picture does not depend on the size
+            // the desktop gave the window (tiling window managers resize it).
+            SDL_Texture* tt = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, 1920, 1080);
+            if (tt && SDL_SetRenderTarget(ren, tt)) {
+                fr.draw(ren, 1920, 1080, st, tel, t, gpu_pic, gpu_pic && st.scanlines > 0);
+                if (SDL_Surface* sf = SDL_RenderReadPixels(ren, nullptr)) { SDL_SaveBMP(sf, shot); SDL_DestroySurface(sf); }
+                SDL_SetRenderTarget(ren, nullptr);
+            } else if (SDL_Surface* sf = SDL_RenderReadPixels(ren, nullptr)) { SDL_SaveBMP(sf, shot); SDL_DestroySurface(sf); }
+            if (tt) SDL_DestroyTexture(tt);
         }
         SDL_RenderPresent(ren);
         presented++;
