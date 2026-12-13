@@ -5,6 +5,7 @@
  * back screen, windows W0/W1 (+ line windows), priorities, colour calculation (ratio / add),
  * shadow and colour offset. Registers are sampled per scanline so raster effects work. */
 #include "saturn.h"
+#include "video_log.h"
 
 #include <string.h>
 
@@ -531,6 +532,7 @@ void vdp2_render_frame(saturn_t *s)
     const int width = v->disp_width > 352 ? v->disp_width / 2 : v->disp_width;
     const int height = v->disp_lines;
     static px_t lay[L_COUNT][704];
+    vlog_compose(s);
     v->frame_w = width;
     v->frame_h = height;
     for (int y = 0; y < height; y++) {

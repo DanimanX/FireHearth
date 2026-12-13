@@ -232,6 +232,7 @@ struct saturn {
     uint32_t boot_addr, boot_size;
     int verbose;
     uint64_t unmapped_reads, unmapped_writes;
+    struct video_log *vlog;     /* optional record of the frame's video work (video_log.h) */
 };
 
 /* Allocate and power on the machine with the given disc (must stay open). Returns NULL on error. */

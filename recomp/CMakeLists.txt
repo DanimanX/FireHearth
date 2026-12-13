@@ -59,6 +59,9 @@ add_library(fhmachine STATIC
   src/machine/smpc.c
   src/machine/cdblock.c
   src/machine/vdp1.c
+  src/machine/vdp1_raster.c
+  src/machine/video_log.c
+  src/machine/video_replay.c
   src/machine/vdp2.c
   src/machine/scsp.c)
 target_include_directories(fhmachine PUBLIC src/machine)
@@ -99,6 +102,38 @@ target_link_libraries(fhnative PUBLIC fhmachine)
 
 add_executable(fhrun tools/fhrun.c)
 target_link_libraries(fhrun PRIVATE fhnative)
+
+# GPU renderer (phase 6): VDP1 and VDP2 at N x on SDL_GPU compute shaders. The shaders are
+# GLSL compiled to SPIR-V with glslc at build time and embedded in the executable.
+set(FH_GPU OFF)
+if(NOT FH_SDL2)
+  find_program(GLSLC glslc)
+  if(GLSLC)
+    set(FH_GPU ON)
+    set(FH_SPV_DIR ${CMAKE_BINARY_DIR}/spv)
+    set(FH_SPV_HEADERS)
+    foreach(sh vdp1_prep vdp1_raster vdp1_erase vdp1_cpufb vdp2_compose)
+      set(src ${CMAKE_CURRENT_SOURCE_DIR}/src/gpu/shaders/${sh}.comp)
+      add_custom_command(
+        OUTPUT ${FH_SPV_DIR}/${sh}_spv.h
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${FH_SPV_DIR}
+        COMMAND ${GLSLC} -fshader-stage=compute -O -I ${CMAKE_CURRENT_SOURCE_DIR}/src/gpu/shaders ${src} -o ${FH_SPV_DIR}/${sh}.spv
+        COMMAND ${CMAKE_COMMAND} -DIN=${FH_SPV_DIR}/${sh}.spv -DOUT=${FH_SPV_DIR}/${sh}_spv.h -DNAME=${sh}_spv -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spv.cmake
+        DEPENDS ${src} ${CMAKE_CURRENT_SOURCE_DIR}/src/gpu/shaders/vdp1_common.glsl ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spv.cmake
+        COMMENT "Compiling shader ${sh}")
+      list(APPEND FH_SPV_HEADERS ${FH_SPV_DIR}/${sh}_spv.h)
+    endforeach()
+    add_library(fhgpu STATIC src/gpu/gpu_video.cpp ${FH_SPV_HEADERS})
+    target_include_directories(fhgpu PUBLIC src/gpu PRIVATE ${FH_SPV_DIR})
+    target_link_libraries(fhgpu PUBLIC ${FH_SDL_TARGET} fhmachine)
+    target_compile_options(fhgpu PRIVATE -Wall -Wextra)
+    add_executable(fhgpu_check tools/fhgpu.cpp)
+    target_link_libraries(fhgpu_check PRIVATE fhgpu fhnative)
+    set_target_properties(fhgpu_check PROPERTIES OUTPUT_NAME fhgpu)
+  else()
+    message(STATUS "glslc not found: building without the GPU renderer")
+  endif()
+endif()
 
 add_library(fhvideo STATIC src/video/test_card.c)
 target_include_directories(fhvideo PUBLIC src/video)

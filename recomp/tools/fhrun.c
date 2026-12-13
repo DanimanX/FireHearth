@@ -10,6 +10,8 @@
 #include "disc.h"
 #include "m68k.h"
 #include "native.h"
+#include "video_log.h"
+#include "video_replay.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -80,7 +82,7 @@ int main(int argc, char **argv)
     int slots_at = -1;
     int16_t *pcm = NULL;
     size_t pcm_frames = 0, pcm_cap = 0;
-    int snaps[64], nsnaps = 0, dumps[64], ndumps = 0, vdumps[64], nvdumps = 0;
+    int snaps[64], nsnaps = 0, dumps[64], ndumps = 0, vdumps[64], nvdumps = 0, replay_scale = 0;
     struct { int from, to; uint16_t bit; } press[64];
     int npress = 0;
     for (int i = 1; i < argc; i++) {
@@ -89,6 +91,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--snap") && i + 1 < argc && nsnaps < 64) snaps[nsnaps++] = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--dump-hwram") && i + 1 < argc && ndumps < 64) dumps[ndumps++] = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--dump-video") && i + 1 < argc && nvdumps < 64) vdumps[nvdumps++] = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--replay-check") && i + 1 < argc) replay_scale = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--verbose") && i + 1 < argc) verbose = atoi(argv[++i]);
@@ -119,12 +122,34 @@ int main(int argc, char **argv)
         s->msh2.entry_len = s->boot_size;
         s->msh2.entry_map = calloc(s->boot_size / 2 + 1, 1);
     }
+    video_log_t *vlog = NULL;
+    v1_replay_t rep;
+    long long rep_bad = 0, rep_frames = 0;
+    if (replay_scale > 0) {
+        vlog = vlog_create();
+        vlog_attach(s, vlog);
+        if (v1_replay_init(&rep, replay_scale)) { fprintf(stderr, "out of memory\n"); return 1; }
+    }
     for (int f = 0; f < frames && !s->quit; f++) {
         uint16_t pad = 0xFFFF;
         for (int k = 0; k < npress; k++) if (f >= press[k].from && f <= press[k].to) pad &= (uint16_t)~press[k].bit;
         saturn_set_pad(s, 0, pad);
         if (f == trace_from) s->msh2.trace = verbose > 3 ? 2 : 1;
         saturn_run_frame(s);
+        if (vlog) {                                           /* replay the frame's VDP1 work and compare */
+            vlog_sync(s);
+            for (int k = 0; k < vlog->nev; k++) v1_replay_event(&rep, vlog, &vlog->ev[k]);
+            if (replay_scale == 1) {
+                int bad = 0;
+                for (int b = 0; b < 2; b++)
+                    for (int i = 0; i < 0x20000; i++)
+                        bad += rep.fb[b][i] != (uint16_t)(s->vdp1.fb[b][i * 2] << 8 | s->vdp1.fb[b][i * 2 + 1]);
+                if (bad && rep_bad < 10) fprintf(stderr, "replay: frame %d: %d words differ\n", f, bad);
+                rep_bad += bad != 0;
+            }
+            rep_frames++;
+            vlog_clear(vlog);
+        }
         if (f == slots_at) {                                  /* SCSP slot registers, for audio debugging */
             for (int n = 0; n < 32; n++) {
                 fprintf(stderr, "slot %2d %s", n, s->scsp.slot[n].playing ? "on " : "off");
@@ -183,6 +208,7 @@ int main(int argc, char **argv)
                     f, s->msh2.pc, s->msh2.sr, s->vdp2.regs[0], s->vdp2.regs[0x10], s->scu.ims,
                     s->cdb.status, s->cdb.fad, (unsigned long long)s->unmapped_reads, (unsigned long long)s->unmapped_writes, s->scsp.m68k_on, m68k_get_reg(NULL, M68K_REG_PC));
     }
+    if (vlog) fprintf(stderr, "replay x%d: %lld frames, %lld with differences\n", replay_scale, rep_frames, rep_bad);
     fprintf(stderr, "done: %lld frames, pc=%08x pr=%08x r15=%08x\n", (long long)s->frame_count, s->msh2.pc, s->msh2.pr, s->msh2.r[15]);
     if (verbose) {
         fprintf(stderr, "regs:");
