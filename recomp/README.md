@@ -25,8 +25,12 @@ Phases 1–5 are done (details in [`docs/PLAN.md`](docs/PLAN.md)):
 - optional: boot through your own Saturn BIOS (`--bios`), which plays the Saturn
   logo and loads the disc itself, as on the console.
 
-The GPU renderer (phase 6) is next: for now the game is drawn at the native
-320×224. The audio remaster DSP and CD-DA replacement files are not done yet.
+- GPU video (SDL_GPU, Vulkan): VDP1 and VDP2 redrawn at 1×–8× the native 320×224
+  by compute shaders, bit-identical to the software renderer at 1×; optional xBR,
+  CRT look and a smoothed intro movie. Falls back to the software picture without
+  a Vulkan device (`--software-video` forces it).
+
+The audio remaster DSP and CD-DA replacement files are not done yet.
 
 ## Building
 
@@ -39,7 +43,8 @@ FH_TEST_DISC="/path/to/Magic Knight Rayearth (USA).cue" ctest --test-dir recomp/
 
 `FH_DISC` lets the build recompile the game's boot program to C from your disc;
 without it everything runs on the SH-2 interpreter. SDL3 is used from the system
-or downloaded. Handheld build: `-DFH_SDL2=ON`.
+or downloaded. The GPU video needs `glslc` (shaderc / the Vulkan SDK) at build time;
+without it only the software picture is built. Handheld build: `-DFH_SDL2=ON`.
 
 ## Running
 

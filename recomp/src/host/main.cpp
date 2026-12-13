@@ -19,6 +19,12 @@ extern "C" {
 #include "saturn_video.h"
 }
 #include "bezel.h"
+#ifdef FH_HAVE_GPU
+#include "gpu_video.h"
+extern "C" {
+#include "video_log.h"
+}
+#endif
 #include "menu.h"
 #include "settings.h"
 #include "telemetry.h"
@@ -124,26 +130,40 @@ struct Frame {
         for (size_t i = 0; i < px.size(); i++) px[i] = 0xFF000000u | src[i];
     }
 
-    void draw(SDL_Renderer* ren, int ow, int oh, const Settings& st, const GameTelemetry& tel, float t) {
-        if (!live && !game) sat_test_card(px.data());
-        if (!game || tex_w != gw || tex_h != gh) {
-            if (game) SDL_DestroyTexture(game);
-            game = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, gw, gh);
-            tex_w = gw; tex_h = gh;
+    // Where the game picture goes for this output size.
+    SDL_FRect game_rect(int ow, int oh, const Settings& st) const {
+        BezelConfig bc;
+        bc.enabled = st.bezel; bc.anim = st.bezel_anim; bc.hud = st.bezel_hud; bc.scanlines = st.scanlines;
+        return bezel.is_active(ow, oh, bc) ? bezel.compute_game_rect(ow, oh, bc) : plain_game_rect(ow, oh, st.aspect);
+    }
+
+    // gpu_pic: the GPU renderer's picture (already filtered); nullptr = the software picture.
+    // gpu_crt: the CRT look is already in gpu_pic, so no scanlines are drawn over it.
+    void draw(SDL_Renderer* ren, int ow, int oh, const Settings& st, const GameTelemetry& tel, float t,
+              SDL_Texture* gpu_pic = nullptr, bool gpu_crt = false) {
+        SDL_Texture* pic = gpu_pic;
+        if (!pic) {
+            if (!live && !game) sat_test_card(px.data());
+            if (!game || tex_w != gw || tex_h != gh) {
+                if (game) SDL_DestroyTexture(game);
+                game = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, gw, gh);
+                tex_w = gw; tex_h = gh;
+            }
+            SDL_UpdateTexture(game, nullptr, px.data(), gw * 4);
+            pic = game;
         }
-        SDL_SetTextureScaleMode(game, st.linear ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
-        SDL_UpdateTexture(game, nullptr, px.data(), gw * 4);
+        SDL_SetTextureScaleMode(pic, st.linear ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
 
         BezelConfig bc;
         bc.enabled = st.bezel; bc.anim = st.bezel_anim; bc.hud = st.bezel_hud; bc.scanlines = st.scanlines;
         SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
         SDL_RenderClear(ren);
-        SDL_FRect dst = bezel.is_active(ow, oh, bc) ? bezel.compute_game_rect(ow, oh, bc) : plain_game_rect(ow, oh, st.aspect);
+        SDL_FRect dst = game_rect(ow, oh, st);
         bezel.render_back(ren, ow, oh, bc);
-        SDL_RenderTexture(ren, game, nullptr, &dst);
-        draw_scanlines(ren, dst, gh, st.scanlines);
+        SDL_RenderTexture(ren, pic, nullptr, &dst);
+        if (!gpu_crt) draw_scanlines(ren, dst, gh, st.scanlines);
         bezel.render_front(ren, ow, oh, tel, bc, t);
-        if (live) return;
+        if (live || gpu_pic) return;
 
         // Without a machine (bezel preview): caption inside the game area.
         const int k = std::max(1, (int)(dst.h / 240.0f));
@@ -203,8 +223,76 @@ static uint16_t read_pad(const std::vector<SDL_Gamepad*>& pads) {
     return (uint16_t)~on;
 }
 
-static SDL_Renderer* create_renderer(SDL_Window* win, const std::string& pref) {
+#ifdef FH_HAVE_GPU
+// The GPU renderer (phase 6): VDP1/VDP2 redrawn at N x by compute shaders, then xBR / CRT.
+// The SDL renderer that draws the bezel and the menu runs on the same GPU device.
+struct GpuHost {
+    SDL_GPUDevice* dev = nullptr;
+    GpuVideo video;
+    video_log_t* log = nullptr;
+    SDL_Texture* tex = nullptr;               // the picture as an SDL texture
+    SDL_GPUTexture* wrapped = nullptr;
+    int tw = 0, th = 0;
+    bool on() const { return log != nullptr; }
+    int render_scale(const Settings& st) const { return st.hd_textures ? 1 : st.render_scale; }
+    int xbr_scale(const Settings& st) const { return st.hd_textures ? std::max(2, st.render_scale) : 0; }
+    bool start(saturn_t* sat, const Settings& st) {
+        if (!video.init(dev, render_scale(st))) return false;
+        video.set_fmv_smooth(st.fmv_upscale);
+        log = vlog_create();
+        vlog_attach(sat, log);
+        return true;
+    }
+    void apply(saturn_t* sat, const Settings& st) {
+        video.set_fmv_smooth(st.fmv_upscale);
+        if (video.scale() != render_scale(st)) {
+            video.set_scale(render_scale(st));
+            vlog_attach(sat, log);                // the new framebuffers start from the machine's
+        }
+    }
+    // The picture to draw at dst (in output pixels), with the filters applied.
+    SDL_Texture* picture(SDL_Renderer* ren, SDL_GPUCommandBuffer* cb, const Settings& st, const SDL_FRect& dst) {
+        int w = 0, h = 0;
+        SDL_GPUTexture* t = video.post(cb, xbr_scale(st), st.scanlines, (int)dst.w, (int)dst.h, w, h);
+        if (!t) return nullptr;
+        if (!tex || t != wrapped || w != tw || h != th) {
+            if (tex) SDL_DestroyTexture(tex);
+            SDL_PropertiesID p = SDL_CreateProperties();
+            SDL_SetPointerProperty(p, SDL_PROP_TEXTURE_CREATE_GPU_TEXTURE_POINTER, t);
+            SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_FORMAT_NUMBER, SDL_PIXELFORMAT_ABGR8888);
+            SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_WIDTH_NUMBER, w);
+            SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_HEIGHT_NUMBER, h);
+            tex = SDL_CreateTextureWithProperties(ren, p);
+            SDL_DestroyProperties(p);
+            wrapped = t; tw = w; th = h;
+        }
+        return tex;
+    }
+    void release() {
+        if (tex) SDL_DestroyTexture(tex);
+        tex = nullptr;
+        video.shutdown();
+        if (log) vlog_destroy(log);
+        log = nullptr;
+    }
+};
+#endif
+
+static SDL_Renderer* create_renderer(SDL_Window* win, const std::string& pref, void** gpu_dev) {
     SDL_Renderer* ren = nullptr;
+    *gpu_dev = nullptr;
+#ifdef FH_HAVE_GPU
+    if (pref == "auto" || pref == "gpu" || pref == "vulkan") {
+        if (SDL_GPUDevice* dev = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, nullptr)) {
+            ren = SDL_CreateGPURenderer(dev, win);
+            if (ren) { *gpu_dev = (void*)dev; return ren; }
+            std::fprintf(stderr, "GPU renderer: %s (using the software picture)\n", SDL_GetError());
+            SDL_DestroyGPUDevice(dev);
+        } else {
+            std::fprintf(stderr, "GPU device: %s (using the software picture)\n", SDL_GetError());
+        }
+    }
+#endif
     size_t pos = 0;
     while (!ren && pos <= pref.size()) {
         size_t c = pref.find(',', pos);
@@ -283,7 +371,7 @@ int main(int argc, char** argv) {
     if (!open_disc(disc, disc_path, true)) return 1;
     if (check_only) { disc_close(&disc); return 0; }
     st.disc = disc_path;
-    bool interpret = false;
+    bool interpret = false, benchmark = false;
     long max_frames = -1;                      // --frames N: quit after N frames (headless tests)
     const char* shot = nullptr;                // --screenshot F: save the last picture as BMP
     for (int i = 1; i < argc; i++) {
@@ -292,8 +380,13 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) shot = argv[++i];
         else if (!std::strcmp(argv[i], "--bios") && i + 1 < argc) st.bios = argv[++i];
         else if (!std::strcmp(argv[i], "--hle-bios")) st.bios.clear();
+        else if (!std::strcmp(argv[i], "--software-video")) st.renderer = "software";
+        else if (!std::strcmp(argv[i], "--scale") && i + 1 < argc) st.render_scale = std::clamp(std::atoi(argv[++i]), 1, 8);
+        else if (!std::strcmp(argv[i], "--benchmark")) benchmark = true;   // no vsync; report frame times
     }
     long frame_no = 0;
+    double bench_ms = 0;
+    long bench_n = 0;
 
     char merr[512];
     // The original BIOS keeps its own raw backup RAM, separate from the HLE BIOS's file.
@@ -311,10 +404,21 @@ int main(int argc, char** argv) {
     SDL_Window* win = SDL_CreateWindow("Magic Knight Rayearth - FireHearth " FH_VERSION, init_w, init_h,
                                        SDL_WINDOW_RESIZABLE | (st.fullscreen ? RG_WINDOW_FULLSCREEN : 0));
     if (!win) { std::fprintf(stderr, "window: %s\n", SDL_GetError()); return 1; }
-    SDL_Renderer* ren = create_renderer(win, st.renderer);
+    void* gpu_dev = nullptr;
+    SDL_Renderer* ren = create_renderer(win, st.renderer, &gpu_dev);
     if (!ren) { std::fprintf(stderr, "renderer: %s\n", SDL_GetError()); return 1; }
-    std::fprintf(stderr, "renderer: %s\n", SDL_GetRendererName(ren));
-    SDL_SetRenderVSync(ren, 1);
+    SDL_SetRenderVSync(ren, benchmark ? 0 : 1);
+#ifdef FH_HAVE_GPU
+    GpuHost gh;
+    gh.dev = (SDL_GPUDevice*)gpu_dev;
+    if (gh.dev && !gh.start(sat, st)) {
+        std::fprintf(stderr, "GPU renderer: %s (using the software picture)\n", SDL_GetError());
+        gh.release();
+    }
+    if (gh.on()) std::fprintf(stderr, "video: GPU (%s), %dx\n", SDL_GetGPUDeviceDriver(gh.dev), gh.video.scale());
+    else
+#endif
+        std::fprintf(stderr, "video: software, renderer %s\n", SDL_GetRendererName(ren));
 
     Frame fr;
     if (!fr.bezel.load(asset_dirs(argv[0]), "rayearth_16x9"))
@@ -349,6 +453,9 @@ int main(int argc, char** argv) {
 
     auto apply = [&](const MenuAction& a) {
         if (a.toggle_fullscreen) SDL_SetWindowFullscreen(win, st.fullscreen);
+#ifdef FH_HAVE_GPU
+        if (gh.on()) gh.apply(sat, st);
+#endif
         if (a.close_menu) menu = false;
         if (a.quit_app) running = false;
     };
@@ -388,18 +495,36 @@ int main(int argc, char** argv) {
             }
         }
 
+        const Uint64 tf0 = SDL_GetTicksNS();
+#ifdef FH_HAVE_GPU
+        SDL_GPUCommandBuffer* gcb = gh.on() ? SDL_AcquireGPUCommandBuffer(gh.dev) : nullptr;
+#endif
         if (!menu) {
             saturn_set_pad(sat, 0, read_pad(pads));
             saturn_run_frame(sat);
             push_audio();
-            fr.set_picture(sat->vdp2.frame, sat->vdp2.frame_w, sat->vdp2.frame_h);
+#ifdef FH_HAVE_GPU
+            if (gcb) {
+                vlog_sync(sat);
+                gh.video.render(gcb, gh.log);
+                vlog_clear(gh.log);
+            } else
+#endif
+                fr.set_picture(sat->vdp2.frame, sat->vdp2.frame_w, sat->vdp2.frame_h);
             if (sat->quit) running = false;
         }
 
         int ow = 0, oh = 0;
         SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
         const float t = (float)((double)(SDL_GetTicksNS() - t_start) / 1e9);
-        fr.draw(ren, ow, oh, st, tel, t);
+        SDL_Texture* gpu_pic = nullptr;
+#ifdef FH_HAVE_GPU
+        if (gcb) {
+            gpu_pic = gh.picture(ren, gcb, st, fr.game_rect(ow, oh, st));
+            SDL_SubmitGPUCommandBuffer(gcb);
+        }
+#endif
+        fr.draw(ren, ow, oh, st, tel, t, gpu_pic, gpu_pic && st.scanlines > 0);
         if (menu) menu_ui.render(ren, ow, oh, st, FH_VERSION);
         if (st.show_fps) {
             SDL_SetRenderDrawColor(ren, 255, 255, 0, 255);
@@ -412,16 +537,24 @@ int main(int argc, char** argv) {
             running = false;
         }
         SDL_RenderPresent(ren);
+        if (benchmark && frame_no > 60) { bench_ms += (double)(SDL_GetTicksNS() - tf0) / 1e6; bench_n++; }
 
         fps_frames++;
         const Uint64 now = SDL_GetTicksNS();
         if (now - fps_t0 >= 1000000000ull) { fps = fps_frames * 1e9 / (double)(now - fps_t0); fps_frames = 0; fps_t0 = now; }
     }
+    if (benchmark && bench_n)
+        std::fprintf(stderr, "benchmark: %ld frames, %.2f ms per frame (%.0f fps) at %dx\n", bench_n, bench_ms / (double)bench_n,
+                     1000.0 * (double)bench_n / bench_ms, st.render_scale);
     if (max_frames < 0) st.save("settings.ini");      // headless test runs leave the settings alone
+#ifdef FH_HAVE_GPU
+    gh.release();
+#endif
     if (audio) SDL_DestroyAudioStream(audio);
     for (SDL_Gamepad* g : pads) SDL_CloseGamepad(g);
     fr.release();
     SDL_DestroyRenderer(ren);
+    if (gpu_dev) SDL_DestroyGPUDevice((SDL_GPUDevice*)gpu_dev);
     SDL_DestroyWindow(win);
     SDL_Quit();
     native_detach(sat);

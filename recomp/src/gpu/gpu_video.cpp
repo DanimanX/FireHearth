@@ -10,6 +10,8 @@
 #include "vdp1_prep_spv.h"
 #include "vdp1_raster_spv.h"
 #include "vdp2_compose_spv.h"
+#include "xbr_spv.h"
+#include "crt_spv.h"
 
 static_assert(sizeof(v1_cmd_t) == 60, "v1_cmd_t layout is read by vdp1_common.glsl");
 static_assert(sizeof(v1_job_t) == 32, "v1_job_t layout is read by vdp1_common.glsl");
@@ -21,9 +23,10 @@ constexpr SDL_GPUBufferUsageFlags kRW = SDL_GPU_BUFFERUSAGE_COMPUTE_STORAGE_READ
 uint32_t groups(uint32_t n, uint32_t g) { return (n + g - 1) / g; }
 }
 
-SDL_GPUComputePipeline* GpuVideo::make_pipeline(const uint8_t* code, size_t size, uint32_t ro_buffers, uint32_t rw_buffers,
-                                                uint32_t rw_textures, uint32_t uniforms, uint32_t tx, uint32_t ty) {
+SDL_GPUComputePipeline* GpuVideo::make_pipeline(const uint8_t* code, size_t size, uint32_t ro_textures, uint32_t ro_buffers,
+                                                uint32_t rw_buffers, uint32_t rw_textures, uint32_t uniforms, uint32_t tx, uint32_t ty) {
     SDL_GPUComputePipelineCreateInfo ci{};
+    ci.num_readonly_storage_textures = ro_textures;
     ci.code = code;
     ci.code_size = size;
     ci.entrypoint = "main";
@@ -44,21 +47,25 @@ bool GpuVideo::init(SDL_GPUDevice* dev, int scale) {
         SDL_SetError("GPU device does not take SPIR-V shaders");
         return false;
     }
-    p_prep_ = make_pipeline(vdp1_prep_spv, sizeof vdp1_prep_spv, 3, 1, 0, 1, 64, 1);
-    p_raster_ = make_pipeline(vdp1_raster_spv, sizeof vdp1_raster_spv, 6, 1, 0, 1, 16, 16);
-    p_erase_ = make_pipeline(vdp1_erase_spv, sizeof vdp1_erase_spv, 0, 1, 0, 1, 16, 16);
-    p_cpufb_ = make_pipeline(vdp1_cpufb_spv, sizeof vdp1_cpufb_spv, 1, 1, 0, 1, 64, 1);
-    p_compose_ = make_pipeline(vdp2_compose_spv, sizeof vdp2_compose_spv, 4, 0, 1, 1, 16, 16);
-    if (!p_prep_ || !p_raster_ || !p_erase_ || !p_cpufb_ || !p_compose_) return false;
+    p_prep_ = make_pipeline(vdp1_prep_spv, sizeof vdp1_prep_spv, 0, 3, 1, 0, 1, 64, 1);
+    p_raster_ = make_pipeline(vdp1_raster_spv, sizeof vdp1_raster_spv, 0, 6, 1, 0, 1, 16, 16);
+    p_erase_ = make_pipeline(vdp1_erase_spv, sizeof vdp1_erase_spv, 0, 0, 1, 0, 1, 16, 16);
+    p_cpufb_ = make_pipeline(vdp1_cpufb_spv, sizeof vdp1_cpufb_spv, 0, 1, 1, 0, 1, 64, 1);
+    p_compose_ = make_pipeline(vdp2_compose_spv, sizeof vdp2_compose_spv, 0, 4, 0, 1, 1, 16, 16);
+    p_xbr_ = make_pipeline(xbr_spv, sizeof xbr_spv, 1, 0, 0, 1, 1, 16, 16);
+    p_crt_ = make_pipeline(crt_spv, sizeof crt_spv, 1, 0, 0, 1, 1, 16, 16);
+    if (!p_prep_ || !p_raster_ || !p_erase_ || !p_cpufb_ || !p_compose_ || !p_xbr_ || !p_crt_) return false;
     return set_scale(scale);
 }
 
 void GpuVideo::shutdown() {
     if (!dev_) return;
     SDL_WaitForGPUIdle(dev_);
-    for (SDL_GPUComputePipeline* p : {p_prep_, p_raster_, p_erase_, p_cpufb_, p_compose_})
+    for (SDL_GPUComputePipeline* p : {p_prep_, p_raster_, p_erase_, p_cpufb_, p_compose_, p_xbr_, p_crt_})
         if (p) SDL_ReleaseGPUComputePipeline(dev_, p);
-    p_prep_ = p_raster_ = p_erase_ = p_cpufb_ = p_compose_ = nullptr;
+    p_prep_ = p_raster_ = p_erase_ = p_cpufb_ = p_compose_ = p_xbr_ = p_crt_ = nullptr;
+    for (SDL_GPUTexture* t : {xbr_, crt_}) if (t) SDL_ReleaseGPUTexture(dev_, t);
+    xbr_ = crt_ = nullptr;
     for (Buf* b : {&fb_[0], &fb_[1], &vram1_, &cmds_, &jobs_, &stops_, &tiles_, &tilejobs_, &px_, &v2vram_, &cram_, &regs_})
         if (b->b) { SDL_ReleaseGPUBuffer(dev_, b->b); *b = Buf{}; }
     if (up_) { SDL_ReleaseGPUTransferBuffer(dev_, up_); up_ = nullptr; up_size_ = 0; }
@@ -102,23 +109,60 @@ bool GpuVideo::set_scale(int scale) {
     return SDL_SubmitGPUCommandBuffer(cb);
 }
 
-bool GpuVideo::ensure_output(int w, int h) {
-    out_w_ = w;
-    out_h_ = h;
-    if (out_ && tex_w_ >= w && tex_h_ >= h && tex_w_ == w && tex_h_ == h) return true;
-    if (out_) SDL_ReleaseGPUTexture(dev_, out_);
+bool GpuVideo::ensure_tex(SDL_GPUTexture*& t, int& tw, int& th, int w, int h) {
+    if (t && tw == w && th == h) return true;
+    if (t) SDL_ReleaseGPUTexture(dev_, t);
     SDL_GPUTextureCreateInfo ci{};
     ci.type = SDL_GPU_TEXTURETYPE_2D;
     ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
-    ci.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE;
+    ci.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_READ | SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE;
     ci.width = (Uint32)w;
     ci.height = (Uint32)h;
     ci.layer_count_or_depth = 1;
     ci.num_levels = 1;
-    out_ = SDL_CreateGPUTexture(dev_, &ci);
-    tex_w_ = out_ ? w : 0;
-    tex_h_ = out_ ? h : 0;
-    return out_ != nullptr;
+    t = SDL_CreateGPUTexture(dev_, &ci);
+    tw = t ? w : 0;
+    th = t ? h : 0;
+    return t != nullptr;
+}
+
+bool GpuVideo::ensure_output(int w, int h) {
+    out_w_ = w;
+    out_h_ = h;
+    return ensure_tex(out_, tex_w_, tex_h_, w, h);
+}
+
+SDL_GPUTexture* GpuVideo::post(SDL_GPUCommandBuffer* cb, int xbr_scale, int crt, int crt_w, int crt_h, int& w, int& h) {
+    SDL_GPUTexture* cur = out_;
+    w = out_w_;
+    h = out_h_;
+    if (!cur) return nullptr;
+    auto pass = [&](SDL_GPUComputePipeline* p, SDL_GPUTexture* dst, const void* u, size_t usize, int dw, int dh) {
+        SDL_GPUStorageTextureReadWriteBinding tw{};
+        tw.texture = dst;
+        tw.cycle = true;
+        SDL_GPUComputePass* cp = SDL_BeginGPUComputePass(cb, &tw, 1, nullptr, 0);
+        SDL_BindGPUComputePipeline(cp, p);
+        SDL_BindGPUComputeStorageTextures(cp, 0, &cur, 1);
+        SDL_PushGPUComputeUniformData(cb, 0, u, (Uint32)usize);
+        SDL_DispatchGPUCompute(cp, groups((uint32_t)dw, 16), groups((uint32_t)dh, 16), 1);
+        SDL_EndGPUComputePass(cp);
+    };
+    if (xbr_scale > 1) {
+        const int dw = out_w_ * xbr_scale, dh = out_h_ * xbr_scale;
+        if (ensure_tex(xbr_, xbr_w_, xbr_h_, dw, dh)) {
+            struct { int32_t sw, sh, dw, dh; } u{out_w_, out_h_, dw, dh};
+            pass(p_xbr_, xbr_, &u, sizeof u, dw, dh);
+            cur = xbr_; w = dw; h = dh;
+        }
+    }
+    if (crt > 0 && crt_w > 0 && crt_h > 0 && ensure_tex(crt_, crt_w_, crt_h_, crt_w, crt_h)) {
+        struct { int32_t sw, sh, dw, dh, lines, pad; float scan, mask; } u{
+            w, h, crt_w, crt_h, lines_, 0, crt >= 2 ? 0.85f : 0.5f, crt >= 2 ? 0.35f : 0.15f};
+        pass(p_crt_, crt_, &u, sizeof u, crt_w, crt_h);
+        cur = crt_; w = crt_w; h = crt_h;
+    }
+    return cur;
 }
 
 bool GpuVideo::render(SDL_GPUCommandBuffer* cb, const video_log_t* log) {
@@ -305,6 +349,7 @@ bool GpuVideo::render(SDL_GPUCommandBuffer* cb, const video_log_t* log) {
         case VE_COMPOSE: {
             if (e != last_compose || !v2) break;
             if (!ensure_output(v2->width * N, v2->height * N)) return false;
+            lines_ = v2->height;
             SDL_GPUStorageTextureReadWriteBinding tw{};
             tw.texture = out_;
             tw.cycle = true;
@@ -326,9 +371,11 @@ bool GpuVideo::render(SDL_GPUCommandBuffer* cb, const video_log_t* log) {
     return composed;
 }
 
-bool GpuVideo::read_output(std::vector<uint32_t>& px) {
-    if (!out_) return false;
-    const uint32_t size = (uint32_t)(out_w_ * out_h_ * 4);
+bool GpuVideo::read_output(std::vector<uint32_t>& px) { return read_texture(out_, out_w_, out_h_, px); }
+
+bool GpuVideo::read_texture(SDL_GPUTexture* t, int w, int h, std::vector<uint32_t>& px) {
+    if (!t) return false;
+    const uint32_t size = (uint32_t)(w * h * 4);
     SDL_GPUTransferBufferCreateInfo ti{};
     ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
     ti.size = size;
@@ -337,9 +384,9 @@ bool GpuVideo::read_output(std::vector<uint32_t>& px) {
     SDL_GPUCommandBuffer* cb = SDL_AcquireGPUCommandBuffer(dev_);
     SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(cb);
     SDL_GPUTextureRegion src{};
-    src.texture = out_;
-    src.w = (Uint32)out_w_;
-    src.h = (Uint32)out_h_;
+    src.texture = t;
+    src.w = (Uint32)w;
+    src.h = (Uint32)h;
     src.d = 1;
     SDL_GPUTextureTransferInfo dst{tb, 0, 0, 0};
     SDL_DownloadFromGPUTexture(cp, &src, &dst);
@@ -349,7 +396,7 @@ bool GpuVideo::read_output(std::vector<uint32_t>& px) {
     if (f) SDL_ReleaseGPUFence(dev_, f);
     if (ok) {
         const uint8_t* m = (const uint8_t*)SDL_MapGPUTransferBuffer(dev_, tb, false);
-        px.resize((size_t)out_w_ * out_h_);
+        px.resize((size_t)w * h);
         for (size_t i = 0; i < px.size(); i++) px[i] = (uint32_t)m[i * 4] << 16 | (uint32_t)m[i * 4 + 1] << 8 | m[i * 4 + 2];
         SDL_UnmapGPUTransferBuffer(dev_, tb);
     }

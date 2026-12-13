@@ -134,8 +134,8 @@ void MenuUI::render(SDL_Renderer* ren, int ow, int oh, const Settings& st, const
         std::snprintf(lines[5], 72, "Fullscreen        < %s >", st.fullscreen ? "On" : "Off");
         std::snprintf(lines[6], 72, "FPS Overlay       < %s >", st.show_fps ? "On" : "Off");
         static const char* const kHelp[7] = {
-            "Live xBR on VDP1 sprites and VDP2 tiles", "VDP1/VDP2 re-rasterised at 1x-4x",
-            "Smooth + deblock the Cinepak movies", "Game aspect when the bezel is off",
+            "xBR on the 1x picture (GPU video)", "VDP1/VDP2 redrawn at 1x-4x (GPU video)",
+            "Smooth the movies at 2x and above", "Game aspect when the bezel is off",
             "Output texture sampling", "Toggle fullscreen (F11)", "Show fps and the GPU backend"};
         help = sel >= 0 ? kHelp[sel] : kTabHelp;
     } else if (tab == 1) {
@@ -154,7 +154,7 @@ void MenuUI::render(SDL_Renderer* ren, int ow, int oh, const Settings& st, const
         std::snprintf(lines[3], 72, "CRT Scanlines     < %s >", kScan[st.scanlines]);
         static const char* const kHelp[4] = {
             "Rayearth bezel (hides on 4:3 screens)", "Gems, magic circles, embers, sparkles",
-            "Gems glow with Hikaru/Umi/Fuu HP", "CRT scanlines on the game picture"};
+            "Gems glow with Hikaru/Umi/Fuu HP", "CRT beam and mask (GPU) or scanlines"};
         help = sel >= 0 ? kHelp[sel] : kTabHelp;
     } else {
         std::snprintf(lines[0], 72, "Fast CD Loading   < %s >", st.fast_cd ? "On" : "Off (original)");

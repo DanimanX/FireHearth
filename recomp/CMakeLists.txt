@@ -112,7 +112,7 @@ if(NOT FH_SDL2)
     set(FH_GPU ON)
     set(FH_SPV_DIR ${CMAKE_BINARY_DIR}/spv)
     set(FH_SPV_HEADERS)
-    foreach(sh vdp1_prep vdp1_raster vdp1_erase vdp1_cpufb vdp2_compose)
+    foreach(sh vdp1_prep vdp1_raster vdp1_erase vdp1_cpufb vdp2_compose xbr crt)
       set(src ${CMAKE_CURRENT_SOURCE_DIR}/src/gpu/shaders/${sh}.comp)
       add_custom_command(
         OUTPUT ${FH_SPV_DIR}/${sh}_spv.h
@@ -151,6 +151,10 @@ target_link_libraries(firehearth PRIVATE ${FH_SDL_TARGET} fhnative fhdisc fhvide
 target_compile_options(firehearth PRIVATE -Wall -Wextra)
 target_compile_definitions(firehearth PRIVATE FH_VERSION="${PROJECT_VERSION}"
                                               FH_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
+if(FH_GPU)
+  target_link_libraries(firehearth PRIVATE fhgpu)
+  target_compile_definitions(firehearth PRIVATE FH_HAVE_GPU=1)
+endif()
 if(FH_SDL2)
   target_compile_definitions(firehearth PRIVATE RG_SDL2=1)
   target_link_libraries(firehearth PRIVATE ${CMAKE_DL_LIBS})
@@ -185,6 +189,15 @@ if(DEFINED ENV{FH_TEST_DISC})
   # The whole window path: machine + bezel, headless.
   add_test(NAME app_headless COMMAND firehearth "$ENV{FH_TEST_DISC}" --frames 300 --screenshot ${CMAKE_BINARY_DIR}/app_headless.bmp)
   set_tests_properties(app_headless PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+  if(FH_GPU)
+    # GPU renderer (phase 6): at 1x the GPU picture and VDP1 framebuffers equal the software
+    # renderer's through the intro movie; at 4x the framebuffers equal the CPU replay of the
+    # video log. Skipped (77) on machines without a Vulkan device.
+    add_test(NAME gpu_check_1x COMMAND fhgpu "$ENV{FH_TEST_DISC}" --frames 1500 --check --check-every 5 --out ${CMAKE_BINARY_DIR})
+    set_tests_properties(gpu_check_1x PROPERTIES PASS_REGULAR_EXPRESSION " 0 with differences" SKIP_RETURN_CODE 77)
+    add_test(NAME gpu_check_4x COMMAND fhgpu "$ENV{FH_TEST_DISC}" --scale 4 --no-fmv-smooth --frames 1500 --check --check-every 25 --out ${CMAKE_BINARY_DIR})
+    set_tests_properties(gpu_check_4x PROPERTIES PASS_REGULAR_EXPRESSION " 0 with differences" SKIP_RETURN_CODE 77)
+  endif()
   if(FH_DISC)
     # Every recompiled block checked against the interpreter up to the title (phase 3).
     add_test(NAME native_verify COMMAND fhrun "$ENV{FH_TEST_DISC}" --frames 2700 --press 2300-2310:start --verify --out ${CMAKE_BINARY_DIR})

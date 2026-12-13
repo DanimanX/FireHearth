@@ -2,6 +2,7 @@
 //
 //   fhgpu disc.cue [--bios saturn_bios.bin] [--frames N] [--scale N] [--press FROM-TO:BTN]
 //         [--check] [--check-every K] [--snap-every K] [--snap F] [--out DIR] [--no-fmv-smooth]
+//         [--xbr S] [--crt LEVEL:WxH]
 //
 // --check: every K-th frame (default 1), at scale 1 the GPU picture must equal the software
 // reference picture bit for bit; at any scale both GPU VDP1 framebuffers must equal the
@@ -46,6 +47,7 @@ int main(int argc, char** argv) {
     const char *disc_path = nullptr, *bios = nullptr, *out = ".";
     int frames = 600, scale = 1, check = 0, check_every = 1, snap_every = 0, nsnaps = 0, snaps[64];
     bool fmv_smooth = true;
+    int xbr = 0, crt = 0, crt_w = 0, crt_h = 0;
     struct { int from, to; uint16_t bit; } press[64];
     int npress = 0;
     for (int i = 1; i < argc; i++) {
@@ -58,6 +60,8 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--snap") && i + 1 < argc && nsnaps < 64) snaps[nsnaps++] = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
         else if (!std::strcmp(argv[i], "--no-fmv-smooth")) fmv_smooth = false;
+        else if (!std::strcmp(argv[i], "--xbr") && i + 1 < argc) xbr = std::atoi(argv[++i]);
+        else if (!std::strcmp(argv[i], "--crt") && i + 1 < argc) std::sscanf(argv[++i], "%d:%dx%d", &crt, &crt_w, &crt_h);
         else if (!std::strcmp(argv[i], "--press") && i + 1 < argc && npress < 64) {
             char btn[16];
             if (std::sscanf(argv[++i], "%d-%d:%15s", &press[npress].from, &press[npress].to, btn) == 3) {
@@ -75,9 +79,9 @@ int main(int argc, char** argv) {
     if (!s) { std::fprintf(stderr, "%s\n", err); return 1; }
     if (native_attach(s, NATIVE_ON, err, sizeof err)) std::fprintf(stderr, "interpreter only: %s\n", err);
 
-    if (!SDL_Init(SDL_INIT_VIDEO)) { std::fprintf(stderr, "SDL_Init: %s\n", SDL_GetError()); return 1; }
+    if (!SDL_Init(SDL_INIT_VIDEO)) { std::fprintf(stderr, "SDL_Init: %s\n", SDL_GetError()); return 77; }
     SDL_GPUDevice* dev = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, nullptr);
-    if (!dev) { std::fprintf(stderr, "no GPU device: %s\n", SDL_GetError()); return 1; }
+    if (!dev) { std::fprintf(stderr, "no GPU device: %s\n", SDL_GetError()); return 77; }   // 77: ctest skips
     std::fprintf(stderr, "gpu: %s, scale %d\n", SDL_GetGPUDeviceDriver(dev), scale);
     GpuVideo gpu;
     if (!gpu.init(dev, scale)) { std::fprintf(stderr, "gpu renderer: %s\n", SDL_GetError()); return 1; }
@@ -103,6 +107,8 @@ int main(int argc, char** argv) {
         const auto t1 = clk::now();
         SDL_GPUCommandBuffer* cb = SDL_AcquireGPUCommandBuffer(dev);
         const bool composed = gpu.render(cb, log);
+        int pw = 0, ph = 0;
+        SDL_GPUTexture* shown = (xbr || crt) ? gpu.post(cb, xbr, crt, crt_w, crt_h, pw, ph) : nullptr;
         SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cb);
         SDL_WaitForGPUFences(dev, true, &fence, 1);
         SDL_ReleaseGPUFence(dev, fence);
@@ -152,10 +158,10 @@ int main(int argc, char** argv) {
         }
         bool snap = snap_every && f % snap_every == 0;
         for (int k = 0; k < nsnaps; k++) snap |= snaps[k] == f;
-        if (snap && gpu.read_output(pic)) {
+        if (snap && (shown ? gpu.read_texture(shown, pw, ph, pic) : gpu.read_output(pic))) {
             char p[1200];
             std::snprintf(p, sizeof p, "%s/g%05d.ppm", out, f);
-            write_ppm(p, pic.data(), gpu.out_w(), gpu.out_h());
+            write_ppm(p, pic.data(), shown ? pw : gpu.out_w(), shown ? ph : gpu.out_h());
         }
         vlog_clear(log);
     }

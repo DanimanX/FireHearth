@@ -60,7 +60,7 @@ host: window, input (Saturn pad), menu, settings.ini, 16:9 bezel, headless/CI
 | 3 | Native code: dispatch table (address → C), journal + rollback, `--verify` | ✅ 2026-12-12: 21 212 recompiled blocks (112 905 instructions) run 99.6 % of the instructions to the menu; `fhrun --verify` checked 677 M block executions against the interpreter with **0 divergences** (8.4 M touched MMIO and are not replayable); title and menu pictures bit-identical to the interpreter |
 | 4 | Software VDP1/VDP2 reference renderer | ✅ 2026-12-12, at the Saturn's 5-bit colour precision (`tools/compare_frames.py`): **attract** — every 10th frame from 0 to 2290 (230 pictures, 215 with real content, intro movie and title logo) has an identical Yabause frame, in the same order (Yabause captured at every frame); **title and main menu** — every 50th frame from 2600 to 3700 identical |
 | 5 | Sound: Musashi + SCSP + CD-DA + Cinepak PCM | ✅ 2026-12-12: 40 s of boot, intro movie and title against Yabause (`tools/compare_audio.py`, 50 ms blocks): **median correlation 0.990, 97 % of blocks above 0.7**; movie and title 0.99 with matching loudness; the BIOS jingle 0.75–0.80 (see below) |
-| 6 | GPU renderer (SDL_GPU) N×, xBR, CRT, FMV upscale | Matches the reference at 1×; 60 fps at 4× |
+| 6 | GPU renderer (SDL_GPU) N×, xBR, CRT, FMV upscale | ✅ 2026-12-13: at 1× the GPU picture and both VDP1 framebuffers are **bit-identical** to the software renderer on every frame checked (3701 game frames to the main menu, 800 BIOS frames); at 4× the VDP1 framebuffers equal the CPU replay. In the app at 4× with bezel: **2.5 ms per frame** (about 390 fps without vsync) |
 | 7 | Static SH-2 → C recompiler for overlays and slave code | `--verify` clean through a full playthrough segment |
 | 8 | Bezel telemetry (party HP/MP, spells), Audio Remaster, save states, rebinding | — |
 | 9 | Packages: Linux/Windows/macOS + PortMaster | Tested on a handheld |
@@ -103,6 +103,29 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
   with **0 divergences** to frame 2400; 68.8 % of the instructions run native (the
   BIOS code and the slave stay on the interpreter); the native picture is
   bit-identical to the interpreter's.
+
+## Phase 6 in detail: GPU renderer
+
+- One VDP1 command decoder for both renderers (`src/machine/vdp1_raster.c`): each
+  command becomes "jobs" (one line of the hardware's walk each) at a scale N; the
+  machine draws them at 1× on the CPU.
+- The machine records a per-frame video log (`video_log.c`): VDP1 erases, draw lists
+  with the VDP1 VRAM they read, CPU writes to the framebuffers, and the VDP2 state of
+  each picture with its per-line registers. `video_replay.c` replays it on the CPU at N
+  (the check reference).
+- `src/gpu/`: SDL_GPU compute shaders (SPIR-V, built with `glslc` and embedded).
+  `vdp1_raster.comp` works in 16×16 tiles; each pixel walks its tile's jobs in draw
+  order and inverts the line walk, so blending follows the CPU's order with no races.
+  `vdp2_compose.comp` is the whole of `vdp2.c` at N with sub-pixel scroll and rotation
+  (64-bit RBG0 math emulated). Then `xbr.comp` and `crt.comp` post passes.
+- Intro movie: it is one big RGB distorted sprite on VDP1. At N > 1 it is sampled
+  with Catmull-Rom and keeps 8 bits per channel ("FMV Upscale").
+- Host: the SDL renderer runs on the same GPU device (`SDL_CreateGPURenderer`), so the
+  bezel and the menu are unchanged; the picture is wrapped as an SDL texture.
+  "HD Textures" composes at 1× and applies xBR at the chosen scale; "CRT Scanlines"
+  becomes a beam and aperture-grille pass at the on-screen size. Without a Vulkan
+  device (or `--software-video`, `renderer=software`) the software picture is used.
+- `--scale N` and `--benchmark` (no vsync, frame times) on `firehearth`.
 
 ## Phase 5 in detail: sound
 
@@ -152,7 +175,10 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
   interpreter, the windowed app headless, and (built with `FH_DISC`) `native_verify`
   (0 divergences to the title). With `FH_TEST_BIOS=/path/saturn_bios.bin` as well:
   `bios_boot` (the original BIOS boots the disc into the game's own code) and
-  `bios_native_verify` (0 divergences under the BIOS).
+  `bios_native_verify` (0 divergences under the BIOS). With a Vulkan device:
+  `gpu_check_1x` and `gpu_check_4x` (skipped otherwise).
+- `tools/fhgpu`: the GPU renderer headless (`--check` against the software renderer
+  or the CPU replay, `--scale`, `--xbr`, `--crt`, snapshots, timings).
 - `tools/fhrun`: headless machine runner (snapshots, scripted pad, RAM dumps,
   `--native`, `--verify`, `--profile`).
 - `tools/compare_frames.py`: our snapshots against Yabause's at 5-bit precision.

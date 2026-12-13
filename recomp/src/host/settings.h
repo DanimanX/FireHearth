@@ -9,7 +9,7 @@ struct Settings {
     std::string disc;              // .cue / .iso of the user's own disc
     std::string bios;              // optional: the user's own Saturn BIOS ROM; empty = built-in HLE BIOS
     int window_scale = 3;          // initial window height = 240 * window_scale
-    int render_scale = 1;          // internal resolution multiplier 1..4 (VDP1/VDP2 re-rasterised)
+    int render_scale = 1;          // internal resolution multiplier 1..8 (GPU video: VDP1/VDP2 redrawn at N x)
     int aspect = 0;                // 0 = 4:3, 1 = integer, 2 = stretch (bezel off)
     bool linear = false;
     bool show_fps = false;
@@ -25,7 +25,7 @@ struct Settings {
     bool bezel_anim = true;        // glowing gems, magic circles, embers and sparkles
     bool bezel_hud = true;         // gems follow each knight's HP (needs mapped telemetry)
     int scanlines = 0;             // 0 = Off, 1 = Subtle, 2 = Strong
-    std::string renderer = "auto"; // auto | vulkan | direct3d12 | metal | opengl | opengles2 | software
+    std::string renderer = "auto"; // auto | gpu (GPU video, Vulkan) | vulkan | direct3d12 | metal | opengl | opengles2 | software
 
     void reset_defaults() {
         std::string d = disc, b = bios;
@@ -70,7 +70,7 @@ struct Settings {
             else if (k == "renderer") renderer = v;
         }
         std::fclose(f);
-        render_scale = clampi(render_scale, 1, 4, 1);
+        render_scale = clampi(render_scale, 1, 8, 1);
         window_scale = clampi(window_scale, 1, 8, 3);
         volume = clampi(volume, 0, 100, 100);
         boost_db = clampi(boost_db, 0, 24, 12);
