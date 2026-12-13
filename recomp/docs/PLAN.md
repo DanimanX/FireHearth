@@ -253,6 +253,37 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
   CPU state plus every written byte are compared. Blocks that touched MMIO are run
   once and counted as unverifiable.
 
+## Whole game: every stage (2026-12-13)
+
+The gameplay stretch only reaches Tokyo Tower (stages 1, 2, 4; overlay OL01). With the
+developers' debug flag `0x060BFBB8` set in a save state taken during the opening movie,
+writing a stage number to `0x060BFBCC` makes the game start that stage. The game loads the
+stage's overlay itself and sets up the party from its per-stage table (`FUN_0601cd1c`,
+`docs/SUBSYSTEMS.md` of the decomp). `tools/stage_sweep.py` does this for the 59 stages listed
+in the overlay table at `0x06056AA4`, which cover all 16 overlays:
+
+- `states`: a save state at frame 5200 of each stage, with a check of the stage and the
+  overlay word at `0x060D0000` (57 stages start where asked; 0 and 42 move on by
+  themselves to 9 and 41).
+- `profile`: an interpreter run from the movie through the stage start and 3000 frames of
+  play. The input pattern walks the four ways, talks, attacks, casts (C), charges (X),
+  switches knight (L/R) and opens the menu. The block entries it records were added to
+  `data/native_seeds_usa.txt` (15 620 new entries, 7 527 of them in overlays). Before
+  that, OL02 code like `0x060D314C` ran on the interpreter.
+- `verify`: `fhrun --verify` over the same 3000 frames per stage. Result:
+  **47.6 G block runs checked, 0 divergences, overlay code native in all 59 stages**,
+  master 99.99 %.
+- `av`: pictures every 50 frames and the whole sound output, `--native` against the
+  interpreter, byte for byte. The first run found 10 stages whose sound (and stage 10's
+  pictures) differed, although every block matched and work RAM matched outside the
+  stack. A native block ran to its end past the end of the CPU slice, and past a change
+  of pending interrupt, where the interpreter stops after the instruction. The SCSP and
+  the SCU then saw writes at other times. Blocks now stop where the interpreter would
+  (`sh2_slice_until`, `sh2_irq_dirty`, set when SR is written, the SCU interrupt level
+  changes or an on-chip interrupt source changes). After that, **all 59 stages are
+  identical to the interpreter in pictures and sound**, at the same speed (3000 frames of
+  stage 12 in 13.1 s either way).
+
 ## Verification
 
 - `ctest` in `recomp/build`: no-disc message, bezel preview, and with

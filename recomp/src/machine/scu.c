@@ -30,6 +30,7 @@ void scu_update_irl(saturn_t *s)
     int lvl = 0;
     for (int b = 0; b < 32; b++)
         if ((p >> b & 1) && kVecLevel[b][1] > lvl) lvl = kVecLevel[b][1];
+    if (s->msh2.irl != lvl) sh2_irq_dirty = 1;
     s->msh2.irl = lvl;
 }
 

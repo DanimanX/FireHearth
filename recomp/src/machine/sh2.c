@@ -2,6 +2,10 @@
  * manual's instruction descriptions; no emulator code was copied. */
 #include "sh2_ops.h"
 
+int64_t sh2_slice_until;
+int sh2_irq_dirty;
+int sh2_native_ran;
+
 /* ---------------------------------------------------------------- on-chip */
 
 static void frt_sync(sh2_t *c)
@@ -16,12 +20,14 @@ static void frt_sync(sh2_t *c)
     if (ticks <= 0) return;
     uint32_t old = c->frc;
     uint32_t nv = old + (uint32_t)ticks;
+    const uint8_t flags = c->ftcsr;
     /* Output compare A/B flags (no interrupt modelling beyond the flag unless enabled). */
     if (old < c->ocra && nv >= c->ocra) { c->ftcsr |= 0x08; if (c->ftcsr & 1) nv = (nv - c->ocra) % (c->ocra + 1u); }
     if (old < c->ocrb && nv >= c->ocrb) c->ftcsr |= 0x04;
     if (nv > 0xFFFF) c->ftcsr |= 0x02;  /* overflow */
     c->frc = (uint16_t)nv;
     c->frc_base_cycles += ticks * d;
+    if (c->ftcsr != flags) sh2_irq_dirty = 1;
 }
 
 void sh2_frt_input_capture(sh2_t *c)
@@ -30,6 +36,7 @@ void sh2_frt_input_capture(sh2_t *c)
     c->icr = c->frc;
     c->ftcsr |= 0x80;
     c->sleeping = 0;
+    sh2_irq_dirty = 1;
 }
 
 static void divu_32(sh2_t *c)
@@ -143,13 +150,14 @@ static void dmac_run(sh2_t *c)
         c->cycles += (int64_t)n;
         oc32_set(c, base, sar); oc32_set(c, base + 4, dar); oc32_set(c, base + 8, 0);
         oc32_set(c, base + 0xC, chcr | 2);              /* TE */
-        if (chcr & 4) c->dma_irq |= 1u << ch;
+        if (chcr & 4) { c->dma_irq |= 1u << ch; sh2_irq_dirty = 1; }
     }
 }
 
 void sh2_onchip_write(sh2_t *c, uint32_t a, uint32_t v, int size)
 {
     uint32_t off = a & 0x1FF;
+    sh2_irq_dirty = 1;          /* interrupt enables, priorities, vectors, flags */
     switch (off) {
     case 0x010: c->tier = (uint8_t)v; return;
     case 0x011: c->ftcsr = (uint8_t)((c->ftcsr & v & 0xFE) | (v & 1)); return;   /* flags clear by writing 0 */
@@ -280,6 +288,7 @@ void sh2_step(sh2_t *c)
 
 void sh2_run(sh2_t *c, int64_t until)
 {
+    sh2_slice_until = until;
     while (c->cycles < until) {
         if (c->sleeping) {
             if (!check_interrupts(c)) { c->cycles = until; return; }

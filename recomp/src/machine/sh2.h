@@ -81,6 +81,14 @@ void sh2_init(sh2_t *c, const sh2_bus_t *bus, int is_slave);
 void sh2_reset(sh2_t *c);
 /* Run until c->cycles >= until (or the CPU sleeps). */
 void sh2_run(sh2_t *c, int64_t until);
+
+/* Native blocks stop where the interpreter would: after an instruction that reaches the end of
+ * the slice being run (sh2_slice_until) or that may have changed what interrupt is pending
+ * (sh2_irq_dirty: SR written, SCU interrupt level, on-chip interrupt sources). sh2_native_ran
+ * is how many instructions of the block ran. */
+extern int64_t sh2_slice_until;
+extern int sh2_irq_dirty;
+extern int sh2_native_ran;
 /* Execute exactly one instruction (and its delay slot). */
 void sh2_step(sh2_t *c);
 /* Raise an exception/interrupt with the given vector and new interrupt mask level. */

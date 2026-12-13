@@ -101,6 +101,7 @@ static void run_verified(sh2_t *c, const fh_native_block_t *b)
     g_io = 0;
 
     b->fn(c);
+    const int ran = sh2_native_ran;     /* the block may stop where the interpreter would */
     c->bus = g_bus;
     if (g_io || g_jn > JOURNAL_MAX) { g_stats.unverified_io++; return; }
 
@@ -115,7 +116,7 @@ static void run_verified(sh2_t *c, const fh_native_block_t *b)
     for (size_t i = njn; i-- > 0;) *g_j[i].p = g_j[i].old;
     *c = snap;
     journal_bus(c);
-    for (int k = 0; k < b->ninsn; k++) {
+    for (int k = 0; k < ran; k++) {
         uint32_t pc = c->pc;
         exec(c, fetch(c, pc), pc, 0);
     }
@@ -181,16 +182,18 @@ static int native_hook(sh2_t *c)
     } else if (c->pc - g_ovl_lo < g_ovl_hi - g_ovl_lo) {
         b = overlay_block(c->pc);
         if (!b) return 0;
-        g_stats.overlay_insns += b->ninsn;
+        g_stats.overlay_insns += b->ninsn;   /* counted before the block may stop early */
     } else {
         return 0;
     }
     c->last_pc = c->pc;
+    sh2_irq_dirty = 0;
+    sh2_native_ran = b->ninsn;
     if (g_mode == NATIVE_VERIFY) run_verified(c, b);
     else b->fn(c);
     g_stats.blocks++;
-    g_stats.insns += b->ninsn;
-    if (c == &g_sat->ssh2) g_stats.slave_insns += b->ninsn;
+    g_stats.insns += sh2_native_ran;
+    if (c == &g_sat->ssh2) g_stats.slave_insns += sh2_native_ran;
     return 1;
 }
 
