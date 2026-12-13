@@ -134,3 +134,5 @@ costs: `0x0605DA88 + 9 * k + 3 * s` (`FUN_06017fdc` checks, `FUN_06018014` takes
 disc: Hikaru 2/3/10, Umi 2/3/3, Fuu 3/2/6). `0x060BFC68` is the gem count, clamped to 999 and mirrored at `0x060A48C6`
 (`FUN_0601cf8c`). Checked on the USA disc by writing each byte in a save state and
 watching the in-game HP/MP gauges and portrait change; all three start at 3/3 HP, 3/3 MP.
+The community's USA Action Replay codes write the same bytes (Unlimited HP/MP: Hikaru
+`0x060BFC4B..4E`, Umi `0x060BFC55..58`, Fuu `0x060BFC5F..62`; Unlimited Jewels `0x060BFC68`).
