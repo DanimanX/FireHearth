@@ -371,7 +371,7 @@ int main(int argc, char** argv) {
     if (!open_disc(disc, disc_path, true)) return 1;
     if (check_only) { disc_close(&disc); return 0; }
     st.disc = disc_path;
-    bool interpret = false, benchmark = false;
+    bool interpret = false, benchmark = false, av_stats = false;
     long max_frames = -1;                      // --frames N: quit after N frames (headless tests)
     const char* shot = nullptr;                // --screenshot F: save the last picture as BMP
     for (int i = 1; i < argc; i++) {
@@ -382,7 +382,8 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--hle-bios")) st.bios.clear();
         else if (!std::strcmp(argv[i], "--software-video")) st.renderer = "software";
         else if (!std::strcmp(argv[i], "--scale") && i + 1 < argc) st.render_scale = std::clamp(std::atoi(argv[++i]), 1, 8);
-        else if (!std::strcmp(argv[i], "--benchmark")) benchmark = true;   // no vsync; report frame times
+        else if (!std::strcmp(argv[i], "--benchmark")) benchmark = true;   // no vsync, no pacing; report frame times
+        else if (!std::strcmp(argv[i], "--av-stats")) av_stats = true;     // report pacing and audio queue at exit
     }
     long frame_no = 0;
     double bench_ms = 0;
@@ -425,9 +426,11 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "bezel artwork not found (assets/bezel/rayearth_16x9.ini): running without bezel\n");
 
     // Sound: the SCSP mix at 44.1 kHz, scaled by volume and boost, then a soft limiter.
-    auto audio = max_frames < 0 ? rg_audio_open(44100) : nullptr;
+    auto audio = (max_frames < 0 || av_stats) ? rg_audio_open(44100) : nullptr;
     if (max_frames < 0 && !audio) std::fprintf(stderr, "audio: %s (running silent)\n", SDL_GetError());
     std::vector<int16_t> pcm(8192 * 2);
+    long emu_frames = 0, av_underruns = 0, av_drops = 0, presented = 0;
+    int av_qmin = 1 << 30, av_qmax = 0;
     auto push_audio = [&]() {
         const int n = scsp_take_samples(sat, pcm.data(), (int)pcm.size() / 2);
         if (!audio || n <= 0) return;
@@ -438,8 +441,36 @@ int main(int argc, char** argv) {
             const float y = m < 0.5f ? m : 0.5f + 0.5f * std::tanh((m - 0.5f) * 2.0f);
             pcm[i] = (int16_t)std::lrint((x < 0 ? -y : y) * 32767.0f);
         }
-        if (SDL_GetAudioStreamQueued(audio) > 44100 * 4 / 5) return;     // over ~200 ms behind: drop to keep latency
+        const int q = SDL_GetAudioStreamQueued(audio);
+        if (emu_frames > 60) {
+            if (q == 0) av_underruns++;
+            av_qmin = std::min(av_qmin, q);
+            av_qmax = std::max(av_qmax, q);
+        }
+        if (q > 44100 * 4 / 5) { av_drops++; return; }                   // over ~200 ms behind: drop to keep latency
         SDL_PutAudioStreamData(audio, pcm.data(), n * 4);
+    };
+    // Pacing: the machine makes 735 samples (1/60 s) per frame, so it runs to the audio
+    // clock: a frame whenever less than kAudioTarget is queued, whatever the display's
+    // refresh rate (vsync only decides how often the picture is shown). Without an audio
+    // device it follows the wall clock at 60 Hz.
+    constexpr int kAudioTarget = 44100 * 4 * 60 / 1000;                    // 60 ms
+    const double kFrameNs = 1e9 * 735.0 / 44100.0;
+    double wall_due = 0;
+    Uint64 wall_t0 = 0;
+    auto frames_due = [&]() -> int {
+        if (benchmark) return 1;
+        if (audio) {
+            const int q = SDL_GetAudioStreamQueued(audio);
+            return q < kAudioTarget / 2 ? 2 : q < kAudioTarget ? 1 : 0;
+        }
+        const Uint64 now = SDL_GetTicksNS();
+        if (!wall_t0) wall_t0 = now;
+        const double want = (double)(now - wall_t0) / kFrameNs;
+        if (want - wall_due > 4) wall_due = want - 1;                      // fell far behind: don't race to catch up
+        int n = 0;
+        while (n < 2 && wall_due < want) { wall_due += 1; n++; }
+        return n;
     };
 
     GameTelemetry tel;                         // filled by the machine once the party RAM is mapped
@@ -499,9 +530,11 @@ int main(int argc, char** argv) {
 #ifdef FH_HAVE_GPU
         SDL_GPUCommandBuffer* gcb = gh.on() ? SDL_AcquireGPUCommandBuffer(gh.dev) : nullptr;
 #endif
-        if (!menu) {
+        const int due = menu ? 0 : frames_due();
+        for (int k = 0; k < due && running; k++) {
             saturn_set_pad(sat, 0, read_pad(pads));
             saturn_run_frame(sat);
+            emu_frames++;
             push_audio();
 #ifdef FH_HAVE_GPU
             if (gcb) {
@@ -512,6 +545,7 @@ int main(int argc, char** argv) {
 #endif
                 fr.set_picture(sat->vdp2.frame, sat->vdp2.frame_w, sat->vdp2.frame_h);
             if (sat->quit) running = false;
+            if (max_frames >= 0 && emu_frames >= max_frames) running = false;
         }
 
         int ow = 0, oh = 0;
@@ -530,14 +564,12 @@ int main(int argc, char** argv) {
             SDL_SetRenderDrawColor(ren, 255, 255, 0, 255);
             SDL_RenderDebugTextFormat(ren, 8, 8, "%.1f fps  %s", fps, SDL_GetRendererName(ren));
         }
-        if (max_frames >= 0 && ++frame_no >= max_frames) {
-            if (shot) {
-                if (SDL_Surface* sf = SDL_RenderReadPixels(ren, nullptr)) { SDL_SaveBMP(sf, shot); SDL_DestroySurface(sf); }
-            }
-            running = false;
+        if (max_frames >= 0 && emu_frames >= max_frames && shot) {
+            if (SDL_Surface* sf = SDL_RenderReadPixels(ren, nullptr)) { SDL_SaveBMP(sf, shot); SDL_DestroySurface(sf); }
         }
         SDL_RenderPresent(ren);
-        if (benchmark && frame_no > 60) { bench_ms += (double)(SDL_GetTicksNS() - tf0) / 1e6; bench_n++; }
+        presented++;
+        if (benchmark && ++frame_no > 60) { bench_ms += (double)(SDL_GetTicksNS() - tf0) / 1e6; bench_n++; }
 
         fps_frames++;
         const Uint64 now = SDL_GetTicksNS();
@@ -546,6 +578,13 @@ int main(int argc, char** argv) {
     if (benchmark && bench_n)
         std::fprintf(stderr, "benchmark: %ld frames, %.2f ms per frame (%.0f fps) at %dx\n", bench_n, bench_ms / (double)bench_n,
                      1000.0 * (double)bench_n / bench_ms, st.render_scale);
+    if (av_stats) {
+        const double secs = (double)(SDL_GetTicksNS() - t_start) / 1e9;
+        std::fprintf(stderr, "av: %.1f s, %ld machine frames (%.2f per s), %ld shown (%.1f per s); audio %s: "
+                     "queue %.0f-%.0f ms, %ld underruns, %ld dropped frames\n", secs, emu_frames, emu_frames / secs,
+                     presented, presented / secs, audio ? "on" : "off", av_qmax ? av_qmin / 176.4 : 0.0, av_qmax / 176.4,
+                     av_underruns, av_drops);
+    }
     if (max_frames < 0) st.save("settings.ini");      // headless test runs leave the settings alone
 #ifdef FH_HAVE_GPU
     gh.release();

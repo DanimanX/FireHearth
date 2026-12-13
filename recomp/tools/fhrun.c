@@ -148,6 +148,23 @@ int main(int argc, char **argv)
                 rep_bad += bad != 0;
             }
             rep_frames++;
+            for (int d = 0; d < nvdumps; d++) {                /* the frame's draw lists, for experiments */
+                if (vdumps[d] != f) continue;
+                for (int k = 0; k < vlog->nev; k++) {
+                    const vlog_event_t *e = &vlog->ev[k];
+                    if (e->type != VE_DRAW) continue;
+                    char path[1100];
+                    snprintf(path, sizeof path, "%s/draw%05d_%d.bin", out, f, k);
+                    FILE *fp = fopen(path, "wb");
+                    if (!fp) continue;
+                    fwrite(&e->fb, 4, 1, fp);
+                    fwrite(&e->count, 4, 1, fp);
+                    fwrite(&vlog->cmd[e->first], sizeof(v1_cmd_t), e->count, fp);
+                    fwrite(vlog->vram[e->snap], 1, 0x80000, fp);
+                    fwrite(rep.fb[e->fb], 2, 0x20000, fp);     /* the framebuffer after the frame */
+                    fclose(fp);
+                }
+            }
             vlog_clear(vlog);
         }
         if (f == slots_at) {                                  /* SCSP slot registers, for audio debugging */

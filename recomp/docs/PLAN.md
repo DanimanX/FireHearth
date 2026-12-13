@@ -91,10 +91,18 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
   preparation): a manual VDP1 erase (FBCR FCM=1, FCT=0) clears the display buffer
   during the *next* field, so that field still shows it (the logo used to vanish), and
   VDP2 takes 5-bit colour in as `c << 3`, so a colour offset of −1 darkens it as on the
-  console. What is left is in the textured, Gouraud-shaded shards (frames 300–360,
-  81–94 %): ±1 texel along the distorted sprites, where Yabause steps the texture its
-  own way; no stepping rule tried matches it better, and Yabause is not hardware;
-  frames 415–421 of the logo fade have Yabause's colour offset one step behind;
+  console. What is left is in the textured shards (frames 300–360, 81–94 %). Their
+  geometry is identical; inside them the texture row differs. Checked on frame 329's
+  draw list (`fhrun --replay-check 1 --dump-video F` writes the frame's decoded draw
+  lists and VRAM): the four Gouraud colours are equal, so shading is not involved; the
+  32×32 texture is striped across rows, so the column rule barely matters; the drawn
+  pixels match Yabause at 62 %, and no texture-step rule (per position, per plotted
+  pixel, rounded) or edge-walk rule (rounding, line count) tried goes past 68 %.
+  Yabause draws distorted sprites its own way and is not hardware, so the reference
+  keeps the walk it has. The colour-offset fade (frames 410–424) now matches except
+  line 0: the BIOS writes the offset in its VBlank-OUT handler, which VDP2 can only
+  apply from line 1 (it reads a line's registers before drawing it); Yabause applies
+  it to line 0 as well;
 - work RAM at frame 2400: the BIOS work area 0x06000000–0x06001FFF differs in 9 bytes
   (the last CD position the BIOS recorded, and stack leftovers), against 2 415 bytes
   in the BIOS area in HLE mode; the rest differs where the movie is a few frames apart
@@ -125,7 +133,14 @@ Measured against Yabause running the same BIOS, frame for frame **with no offset
   "HD Textures" composes at 1× and applies xBR at the chosen scale; "CRT Scanlines"
   becomes a beam and aperture-grille pass at the on-screen size. Without a Vulkan
   device (or `--software-video`, `renderer=software`) the software picture is used.
-- `--scale N` and `--benchmark` (no vsync, frame times) on `firehearth`.
+- Pacing: the machine runs to the audio clock (735 samples per frame): a frame whenever
+  less than 60 ms of sound is queued, at most two per shown picture, so the game keeps
+  60 fps on any refresh rate (it used to follow vsync, which on a 165 Hz screen ran it
+  2.75 times too fast and threw the sound away). Without audio it follows the wall
+  clock. `--av-stats` reports it: 30 s at 4× on a 165 Hz screen gave 60.0 machine frames
+  per second, 164.5 shown, sound queue 16–60 ms, no underruns, no dropped sound.
+- `--scale N`, `--benchmark` (no vsync, no pacing, frame times) and `--av-stats` on
+  `firehearth`.
 
 ## Phase 5 in detail: sound
 
