@@ -17,6 +17,12 @@
 
 ---
 
+<div align="center">
+  <img src="assets/recomp_demo.gif" alt="FireHearth recomp running Magic Knight Rayearth with the Rayearth bezel and the in-app menu" width="720" />
+
+  <sub>The native PC recomp (<a href="recomp/"><code>recomp/</code></a>) in real time: Hikaru casts Fire Arrow, the bezel gems react to her MP, then the in-app menu.</sub>
+</div>
+
 Static decompilation and reverse-engineering workspace for **Magic Knight
 Rayearth** on the **Sega Saturn** (Hitachi SH-2, big-endian, 1995).
 

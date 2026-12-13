@@ -8,6 +8,8 @@ on the FireHearth decompilation in this repository. Architecture and phases:
 > original disc dumped to `.cue/.bin` (or `.iso`). Only the USA release
 > (T-12706H, boot program crc32 `7fb0c226`) is supported.
 
+<p align="center"><img src="../assets/recomp_demo.gif" alt="Recomp running with the bezel and the menu" width="720" /></p>
+
 ## State
 
 Phases 1–5 are done (details in [`docs/PLAN.md`](docs/PLAN.md)):
@@ -111,4 +113,7 @@ the idle animation plays. `--bezel-preview` takes `--hp`, `--mp` (percent),
 `--active k`, `--casting k` and `--spells n:s,n:s,n:s` (learned:selected) to show these
 without a game. `--events FILE` and `--pad-log FILE` drive the app with scripted keys and
 pad buttons for tests (`tests/app_events.txt`); `--screenshot` draws its picture off screen at
-1920x1080, whatever size the desktop gave the window.
+1920x1080, whatever size the desktop gave the window. `--record DIR` saves every
+shown picture as it appears in the window (bezel, menu and notices) to `DIR/NNNNNN.bmp`, at
+`--record-size WxH` (960x540) and every `--record-every N` pictures; the README GIF is made
+this way from `tests/readme_demo_events.txt`.

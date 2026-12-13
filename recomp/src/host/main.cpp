@@ -398,6 +398,8 @@ int main(int argc, char** argv) {
     const char* events_path = nullptr;         // --events F: scripted key/pad events (tests)
     const char* pad_log_path = nullptr;        // --pad-log F: the pad word of every machine frame
     const char* shot = nullptr;                // --screenshot F: save the last picture as BMP
+    const char* rec_dir = nullptr;             // --record DIR: every shown picture (menu included) as DIR/NNNNNN.bmp
+    int rec_w = 960, rec_h = 540, rec_every = 1;  // --record-size WxH, --record-every N (shown pictures)
     for (int i = 1; i < argc; i++) {
         if (!std::strcmp(argv[i], "--interpret")) interpret = true;
         else if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) max_frames = std::atol(argv[++i]);
@@ -405,6 +407,9 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--events") && i + 1 < argc) events_path = argv[++i];
         else if (!std::strcmp(argv[i], "--pad-log") && i + 1 < argc) pad_log_path = argv[++i];
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) shot = argv[++i];
+        else if (!std::strcmp(argv[i], "--record") && i + 1 < argc) rec_dir = argv[++i];
+        else if (!std::strcmp(argv[i], "--record-size") && i + 1 < argc) std::sscanf(argv[++i], "%dx%d", &rec_w, &rec_h);
+        else if (!std::strcmp(argv[i], "--record-every") && i + 1 < argc) rec_every = std::max(1, std::atoi(argv[++i]));
         else if (!std::strcmp(argv[i], "--bios") && i + 1 < argc) st.bios = argv[++i];
         else if (!std::strcmp(argv[i], "--hle-bios")) st.bios = "hle";
         else if (!std::strcmp(argv[i], "--software-video")) st.renderer = "software";
@@ -724,6 +729,30 @@ int main(int argc, char** argv) {
                 if (SDL_Surface* sf = SDL_RenderReadPixels(ren, nullptr)) { SDL_SaveBMP(sf, shot); SDL_DestroySurface(sf); }
                 SDL_SetRenderTarget(ren, nullptr);
             } else if (SDL_Surface* sf = SDL_RenderReadPixels(ren, nullptr)) { SDL_SaveBMP(sf, shot); SDL_DestroySurface(sf); }
+            if (tt) SDL_DestroyTexture(tt);
+        }
+        if (rec_dir && presented % rec_every == 0) {
+            // the whole window as the player sees it (bezel, menu, notices), drawn off screen at a fixed size
+            SDL_Texture* tt = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, rec_w, rec_h);
+            if (tt && SDL_SetRenderTarget(ren, tt)) {
+                fr.draw(ren, rec_w, rec_h, st, tel, t, gpu_pic, gpu_pic && st.scanlines > 0);
+                if (menu) menu_ui.render(ren, rec_w, rec_h, st, FH_VERSION);
+                if (!osd.empty() && SDL_GetTicksNS() < osd_until) {
+                    const float y = (float)rec_h - 24.0f;
+                    SDL_SetRenderDrawColor(ren, 0, 0, 0, 200);
+                    const SDL_FRect bg{8.0f, y - 6.0f, 8.0f * (float)osd.size() + 16.0f, 20.0f};
+                    SDL_RenderFillRect(ren, &bg);
+                    SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
+                    SDL_RenderDebugText(ren, 16.0f, y, osd.c_str());
+                }
+                if (SDL_Surface* sf = SDL_RenderReadPixels(ren, nullptr)) {
+                    char path[1024];
+                    std::snprintf(path, sizeof path, "%s/%06ld.bmp", rec_dir, presented / rec_every);
+                    SDL_SaveBMP(sf, path);
+                    SDL_DestroySurface(sf);
+                }
+                SDL_SetRenderTarget(ren, nullptr);
+            }
             if (tt) SDL_DestroyTexture(tt);
         }
         SDL_RenderPresent(ren);
