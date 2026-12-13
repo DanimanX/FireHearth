@@ -103,9 +103,39 @@ def profile(disc, movie, out, stage, start, frames):
     return stage, r.returncode, '%d profile lines' % n
 
 
+def av_run(disc, out, stage, start, frames, mode):
+    d = os.path.join(out, 's%02d' % stage)
+    o = os.path.join(d, 'av_' + mode)
+    os.makedirs(o, exist_ok=True)
+    inp = os.path.join(d, 'inputs.txt')
+    write_inputs(inp, start + 1, frames)
+    cmd = [FHRUN, disc, '--load-state', os.path.join(d, 'start.fhs'), '--inputs', inp,
+           '--frames', str(start + 1 + frames), '--snap-every', '50', '--wav', os.path.join(o, 'out.wav'),
+           '--out', o]
+    if mode == 'native':
+        cmd.insert(2, '--native')
+    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def av_compare(disc, out, stage, start, frames):
+    """Pictures every 50 frames and the sound output, native against the interpreter."""
+    for mode in ('native', 'interpret'):
+        av_run(disc, out, stage, start, frames, mode)
+    d = os.path.join(out, 's%02d' % stage)
+    a, b = os.path.join(d, 'av_native'), os.path.join(d, 'av_interpret')
+    pics = sorted(f for f in os.listdir(b) if f.endswith('.ppm'))
+    diff = [f for f in pics if not os.path.exists(os.path.join(a, f)) or
+            open(os.path.join(a, f), 'rb').read() != open(os.path.join(b, f), 'rb').read()]
+    wa, wb = (open(os.path.join(x, 'out.wav'), 'rb').read() if os.path.exists(os.path.join(x, 'out.wav')) else b''
+              for x in (a, b))
+    ok = not diff and wa == wb and pics and wa
+    return stage, 0 if ok else 1, '%d pictures, %d differ; audio %d bytes, %s' % (
+        len(pics), len(diff), len(wb), 'identical' if wa == wb and wa else 'DIFFERS')
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('cmd', choices=['states', 'verify', 'profile'])
+    ap.add_argument('cmd', choices=['states', 'verify', 'profile', 'av'])
     ap.add_argument('--mode', default='verify', choices=['verify', 'native', 'interpret'])
     ap.add_argument('disc'); ap.add_argument('movie'); ap.add_argument('out')
     ap.add_argument('--frames', type=int, default=5200)
@@ -114,6 +144,14 @@ def main():
     ap.add_argument('-j', type=int, default=os.cpu_count())
     a = ap.parse_args()
     stages = [int(x) for x in a.stages.split(',')] if a.stages else ALL
+    if a.cmd == 'av':
+        bad = 0
+        with ThreadPoolExecutor(a.j) as ex:
+            for stage, rc, tail in ex.map(lambda s: av_compare(a.disc, a.out, s, a.frames, a.length), stages):
+                bad += rc != 0
+                print('stage %2d: %s  %s' % (stage, 'ok' if rc == 0 else 'FAIL', tail), flush=True)
+        print('%d stages, %d failed' % (len(stages), bad))
+        sys.exit(1 if bad else 0)
     if a.cmd == 'profile':
         with ThreadPoolExecutor(a.j) as ex:
             for stage, rc, tail in ex.map(lambda s: profile(a.disc, a.movie, a.out, s, a.frames, a.length), stages):
