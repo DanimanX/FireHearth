@@ -199,8 +199,23 @@ void BezelRenderer::render_front(SDL_Renderer* ren, int out_w, int out_h, const 
             blit(ring_tex_, g.x, g.y, g.r * 1.9f, 150, 200, 255, (0.12f + 0.55f * mp) * (0.8f + 0.2f * pulse));
             // The knight being played wears a steady halo; a cast makes her ring flare.
             if (tel.active == k) blit(ring_tex_, g.x, g.y, g.r * 2.5f, kGemCol[k][0], kGemCol[k][1], kGemCol[k][2], 0.45f);
-            if (tel.casting == k) blit(ring_tex_, g.x, g.y, g.r * (2.2f + 0.8f * std::fmod(t * 2.0f, 1.0f)), 255, 255, 255,
-                                       0.8f * (1.0f - std::fmod(t * 2.0f, 1.0f)));
+            if (tel.casting == k) {
+                // the flare grows with the spell's cost (her strongest spells cost the most)
+                const int s = tel.cast_spell;
+                const float big = s >= 0 ? std::min(1.0f, (float)tel.spell_cost[k][s] / 10.0f) : 0.3f;
+                const float ph = std::fmod(t * 2.0f, 1.0f);
+                blit(ring_tex_, g.x, g.y, g.r * (2.2f + (0.8f + 1.4f * big) * ph), 255, 255, 255, (0.6f + 0.4f * big) * (1.0f - ph));
+            }
+            // Spells: one spark per spell learned around the gem, above it; the selected one is
+            // larger, and a spell she has not the MP for is dim.
+            for (int sp = 0; sp < tel.spells[k] && sp < 3; sp++) {
+                const float ang = -kPi * 0.5f + ((float)sp - 1.0f) * 0.55f;
+                const float sx = g.x + std::cos(ang) * g.r * 2.6f, sy = g.y + std::sin(ang) * g.r * 2.6f;
+                const bool sel = tel.spell_sel[k] == sp, can = tel.mp[k] >= tel.spell_cost[k][sp];
+                const float sa = (can ? 0.85f : 0.25f) * (sel ? 1.0f : 0.7f);
+                blit(glow_tex_, sx, sy, g.r * (sel ? 1.0f : 0.7f), kGemCol[k][0], kGemCol[k][1], kGemCol[k][2], sa);
+                blit(glow_tex_, sx, sy, g.r * (sel ? 0.45f : 0.3f), 255, 255, 255, sa);
+            }
         }
         // A glint that sweeps the gem every few seconds.
         const float gl = std::fmod(t + (float)k * 1.3f, 4.0f);

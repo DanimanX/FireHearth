@@ -25,6 +25,22 @@ static inline SDL_AudioStream* rg_audio_open(int hz) {
 static inline void rg_audio_pause(SDL_AudioStream* s, bool pause) {
     if (pause) SDL_PauseAudioStreamDevice(s); else SDL_ResumeAudioStreamDevice(s);
 }
+// Synthetic events for --events test scripts.
+static inline SDL_Event rg_key_event(SDL_Scancode sc, bool down) {
+    SDL_Event e{};
+    e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+    e.key.scancode = sc;
+    e.key.key = SDL_GetKeyFromScancode(sc, SDL_KMOD_NONE, false);
+    e.key.down = down;
+    return e;
+}
+static inline SDL_Event rg_pad_event(int button, bool down) {
+    SDL_Event e{};
+    e.type = down ? SDL_EVENT_GAMEPAD_BUTTON_DOWN : SDL_EVENT_GAMEPAD_BUTTON_UP;
+    e.gbutton.button = (Uint8)button;
+    e.gbutton.down = down;
+    return e;
+}
 // Drop the queued audio (after loading a save state).
 static inline void rg_audio_clear(SDL_AudioStream* s) { SDL_ClearAudioStream(s); }
 #else
@@ -62,6 +78,9 @@ typedef SDL_GameControllerAxis SDL_GamepadAxis;
 #define SDL_EVENT_GAMEPAD_BUTTON_DOWN SDL_CONTROLLERBUTTONDOWN
 #define SDL_EVENT_GAMEPAD_BUTTON_UP SDL_CONTROLLERBUTTONUP
 #define SDL_EVENT_KEY_DOWN SDL_KEYDOWN
+#ifndef SDL_EVENT_KEY_UP
+#define SDL_EVENT_KEY_UP SDL_KEYUP
+#endif
 #define SDL_GAMEPAD_BUTTON_SOUTH SDL_CONTROLLER_BUTTON_A
 #define SDL_GAMEPAD_BUTTON_EAST SDL_CONTROLLER_BUTTON_B
 #define SDL_GAMEPAD_BUTTON_WEST SDL_CONTROLLER_BUTTON_X
@@ -219,6 +238,21 @@ static inline RgAudio* rg_audio_open(int hz) {
 static inline int SDL_GetAudioStreamQueued(RgAudio* a) { return (int)SDL_GetQueuedAudioSize(a->dev); }
 static inline void rg_audio_pause(RgAudio* a, bool pause) { SDL_PauseAudioDevice(a->dev, pause ? 1 : 0); }
 static inline void rg_audio_clear(RgAudio* a) { SDL_ClearQueuedAudio(a->dev); }
+static inline SDL_Event rg_key_event(SDL_Scancode sc, bool down) {
+    SDL_Event e{};
+    e.type = down ? SDL_KEYDOWN : SDL_KEYUP;
+    e.key.keysym.scancode = sc;
+    e.key.keysym.sym = SDL_GetKeyFromScancode(sc);
+    e.key.state = down ? SDL_PRESSED : SDL_RELEASED;
+    return e;
+}
+static inline SDL_Event rg_pad_event(int button, bool down) {
+    SDL_Event e{};
+    e.type = down ? SDL_CONTROLLERBUTTONDOWN : SDL_CONTROLLERBUTTONUP;
+    e.cbutton.button = (Uint8)button;
+    e.cbutton.state = down ? SDL_PRESSED : SDL_RELEASED;
+    return e;
+}
 static inline void SDL_SetAudioStreamFrequencyRatio(RgAudio* a, float r) { a->ratio = r; }
 static inline void SDL_PutAudioStreamData(RgAudio* a, const void* data, int bytes) {
     const int16_t* in = (const int16_t*)data;

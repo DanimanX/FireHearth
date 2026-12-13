@@ -189,14 +189,16 @@ static bool pad_input_down(SDL_Gamepad* g, int p) {
     return p >= 0 && p < 15 && SDL_GetGamepadButton(g, (SDL_GamepadButton)p);
 }
 
+// Keys held, kept from the key events (SDL releases every key when the window loses focus),
+// so that --events scripts drive the pad exactly like a player.
+static bool g_keys[SDL_SCANCODE_COUNT];
+
 static uint16_t read_pad(const std::vector<SDL_Gamepad*>& pads, const Settings& st) {
     uint16_t on = 0;
-    int nk = 0;
-    const auto* k = SDL_GetKeyboardState(&nk);
     for (int b = 0; b < SB_COUNT; b++) {
         if (st.key[b].empty()) continue;
         const SDL_Scancode sc = SDL_GetScancodeFromName(st.key[b].c_str());
-        if (sc != SDL_SCANCODE_UNKNOWN && (int)sc < nk && k[sc]) on |= kSatButtons[b].bit;
+        if (sc > SDL_SCANCODE_UNKNOWN && sc < SDL_SCANCODE_COUNT && g_keys[sc]) on |= kSatButtons[b].bit;
     }
     for (SDL_Gamepad* g : pads) {
         for (int b = 0; b < SB_COUNT; b++)
@@ -314,7 +316,7 @@ static SDL_Renderer* create_renderer(SDL_Window* win, const std::string& pref, v
 }
 
 // --bezel-preview out.bmp [--with-menu [--menu-tab N [--menu-sel N]]] [--no-bezel] [--hp a,b,c] [--mp a,b,c]
-//   [--active k] [--casting k] [--time s]: one picture with
+//   [--active k] [--casting k] [--spells n:s,n:s,n:s] [--time s]: one picture with
 // the software renderer, for checking the bezel layout without a display.
 static int bezel_preview(int argc, char** argv, const char* out_bmp) {
     Settings st;
@@ -341,6 +343,9 @@ static int bezel_preview(int argc, char** argv, const char* out_bmp) {
             std::sscanf(argv[++j], "%d,%d,%d", &tel.mp[0], &tel.mp[1], &tel.mp[2]);
         } else if (!std::strcmp(argv[j], "--active") && j + 1 < argc) tel.active = std::atoi(argv[++j]);
         else if (!std::strcmp(argv[j], "--casting") && j + 1 < argc) tel.casting = std::atoi(argv[++j]);
+        else if (!std::strcmp(argv[j], "--spells") && j + 1 < argc)          // learned,selected per knight: 3:2,1:0,0:0
+            std::sscanf(argv[++j], "%d:%d,%d:%d,%d:%d", &tel.spells[0], &tel.spell_sel[0], &tel.spells[1], &tel.spell_sel[1],
+                        &tel.spells[2], &tel.spell_sel[2]);
     }
     if (!SDL_Init(SDL_INIT_VIDEO)) { std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError()); return 1; }
     SDL_Window* w = SDL_CreateWindow("FireHearth preview", ow, oh, SDL_WINDOW_HIDDEN);
@@ -390,11 +395,15 @@ int main(int argc, char** argv) {
     bool interpret = false, benchmark = false, av_stats = false;
     long max_frames = -1;                      // --frames N: quit after N frames (headless tests)
     const char* start_state = nullptr;         // --load-state F: start from a save state
+    const char* events_path = nullptr;         // --events F: scripted key/pad events (tests)
+    const char* pad_log_path = nullptr;        // --pad-log F: the pad word of every machine frame
     const char* shot = nullptr;                // --screenshot F: save the last picture as BMP
     for (int i = 1; i < argc; i++) {
         if (!std::strcmp(argv[i], "--interpret")) interpret = true;
         else if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) max_frames = std::atol(argv[++i]);
         else if (!std::strcmp(argv[i], "--load-state") && i + 1 < argc) start_state = argv[++i];
+        else if (!std::strcmp(argv[i], "--events") && i + 1 < argc) events_path = argv[++i];
+        else if (!std::strcmp(argv[i], "--pad-log") && i + 1 < argc) pad_log_path = argv[++i];
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) shot = argv[++i];
         else if (!std::strcmp(argv[i], "--bios") && i + 1 < argc) st.bios = argv[++i];
         else if (!std::strcmp(argv[i], "--hle-bios")) st.bios = "hle";
@@ -563,11 +572,47 @@ int main(int argc, char** argv) {
         if (a.quit_app) running = false;
     };
 
+    // --events: "<loop> key|keydown|keyup <SDL scancode name>" or "<loop> pad <south|east|...>",
+    // <loop> counting main-loop iterations (shown pictures, the menu included). "key" and "pad"
+    // press on that iteration and release on the next one.
+    struct ScriptEvent { long at; SDL_Event e; };
+    std::vector<ScriptEvent> script;
+    if (events_path) {
+        FILE* f = std::fopen(events_path, "r");
+        if (!f) { std::fprintf(stderr, "cannot open %s\n", events_path); return 1; }
+        char line[256], what[32], name[64];
+        long at = 0;
+        while (std::fgets(line, sizeof line, f)) {
+            if (line[0] == '#' || std::sscanf(line, "%ld %31s %63[^\r\n]", &at, what, name) != 3) continue;
+            const std::string w = what;
+            if (w == "pad") {
+                const int b = pad_input_from_name(name);
+                if (b < 0 || b >= 15) { std::fprintf(stderr, "events: unknown pad button %s\n", name); return 1; }
+                script.push_back({at, rg_pad_event(b, true)});
+                script.push_back({at + 1, rg_pad_event(b, false)});
+                continue;
+            }
+            const SDL_Scancode sc = SDL_GetScancodeFromName(name);
+            if (sc == SDL_SCANCODE_UNKNOWN) { std::fprintf(stderr, "events: unknown key %s\n", name); return 1; }
+            if (w == "key" || w == "keydown") script.push_back({at, rg_key_event(sc, true)});
+            if (w == "key") script.push_back({at + 1, rg_key_event(sc, false)});
+            if (w == "keyup") script.push_back({at, rg_key_event(sc, false)});
+        }
+        std::fclose(f);
+    }
+    FILE* pad_log = pad_log_path ? std::fopen(pad_log_path, "w") : nullptr;
+    long loop_i = 0;
+
     bool menu_was = false;
     while (running) {
-        if (audio && menu != menu_was) { rg_audio_pause(audio, menu); menu_was = menu; }
+        for (ScriptEvent& se : script) if (se.at == loop_i) SDL_PushEvent(&se.e);
+        loop_i++;
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP) {
+                const int sc = (int)RG_EV_SCANCODE(e);
+                if (sc > 0 && sc < SDL_SCANCODE_COUNT) g_keys[sc] = e.type == SDL_EVENT_KEY_DOWN;
+            }
             if (e.type == SDL_EVENT_QUIT) running = false;
             else if (e.type == SDL_EVENT_GAMEPAD_ADDED) {
                 if (SDL_Gamepad* g = SDL_OpenGamepad(RG_EV_PAD_WHICH(e))) pads.push_back(g);
@@ -615,13 +660,21 @@ int main(int argc, char** argv) {
             }
         }
 
+        if (menu != menu_was) {
+            if (audio) rg_audio_pause(audio, menu);
+            // the key that closed the menu (Enter, Esc...) must not reach the game as well
+            if (!menu) std::memset(g_keys, 0, sizeof g_keys);
+            menu_was = menu;
+        }
         const Uint64 tf0 = SDL_GetTicksNS();
 #ifdef FH_HAVE_GPU
         SDL_GPUCommandBuffer* gcb = gh.on() ? SDL_AcquireGPUCommandBuffer(gh.dev) : nullptr;
 #endif
         const int due = menu ? 0 : frames_due();
         for (int k = 0; k < due && running; k++) {
-            saturn_set_pad(sat, 0, read_pad(pads, st));
+            const uint16_t padw = read_pad(pads, st);
+            saturn_set_pad(sat, 0, padw);
+            if (pad_log) std::fprintf(pad_log, "%lld %04x\n", (long long)sat->frame_count, padw);
             saturn_run_frame(sat);
             treader.update(sat->wram_hi, tel);
             emu_frames++;
@@ -683,6 +736,7 @@ int main(int argc, char** argv) {
                      presented, presented / secs, audio ? "on" : "off", av_qmax ? av_qmin / 176.4 : 0.0, av_qmax / 176.4,
                      av_underruns, av_drops);
     }
+    if (pad_log) std::fclose(pad_log);
     if (max_frames < 0) st.save("settings.ini");      // headless test runs leave the settings alone
 #ifdef FH_HAVE_GPU
     gh.release();

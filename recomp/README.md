@@ -103,7 +103,11 @@ new picture only needs the file updated.
 
 The gems follow the party, read from work RAM every frame (`src/host/telemetry.h`):
 each knight's gem glows with her HP (blinking under 25 %), a ring around it shows her
-MP, the knight being played wears a halo, and a spell (a knight's MP going down)
-flares her gem and the magic circles. Before New Game the table is empty and only
+MP, the knight being played wears a halo, one spark per spell she has learned sits
+above her gem (the selected spell larger, spells she lacks the MP for dim), and a spell
+(her MP going down by its cost) flares her gem, bigger for costlier spells, and the
+magic circles. Before New Game the table is empty and only
 the idle animation plays. `--bezel-preview` takes `--hp`, `--mp` (percent),
-`--active k` and `--casting k` to show these without a game.
+`--active k`, `--casting k` and `--spells n:s,n:s,n:s` (learned:selected) to show these
+without a game. `--events FILE` and `--pad-log FILE` drive the app with scripted keys and
+pad buttons for tests (`tests/app_events.txt`).

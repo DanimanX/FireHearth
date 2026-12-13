@@ -124,6 +124,12 @@ Three 10-byte records at `0x060BFC4A + 10 * k` (`k` = 0 Hikaru, 1 Umi, 2 Fuu), s
 bytes: `+1` HP max, `+2` HP, `+3` MP max, `+4` MP (`FUN_0601d0b8` / `FUN_0601d138` clamp
 HP and MP to 0..max). `0x060BFC30` is the knight being played (`FUN_0601d198` copies her
 record into the HUD mirrors at `0x060A48C8..0x060A48CE` and `0x060A48D6..0x060A48DC`);
-`0x060BFC68` is the gem count, clamped to 999 and mirrored at `0x060A48C6`
+Further record bytes: `+5` ability flags (bit 1 gates the magic charge in
+`FUN_060163da`), `+6` spells learned (0..3: the menu cursor reaches Magic orb n only if
+n <= this, `FUN_0603b2f6`; with 3 the orbs show the knight's spell icons), `+7` the spell
+selected in the Magic row (0..2, set by `FUN_0603a9ae`, cast by `FUN_0601638a` /
+`FUN_06016724`), `+8` checked before the menu's restore items (`FUN_0603c754`). Spell MP
+costs: `0x0605DA88 + 9 * k + 3 * s` (`FUN_06017fdc` checks, `FUN_06018014` takes them; USA
+disc: Hikaru 2/3/10, Umi 2/3/3, Fuu 3/2/6). `0x060BFC68` is the gem count, clamped to 999 and mirrored at `0x060A48C6`
 (`FUN_0601cf8c`). Checked on the USA disc by writing each byte in a save state and
 watching the in-game HP/MP gauges and portrait change; all three start at 3/3 HP, 3/3 MP.
