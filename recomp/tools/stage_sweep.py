@@ -5,13 +5,17 @@ From a save state taken in the opening movie with the debug flag 0x060BFBB8 set,
 writing the stage number 0x060BFBCC makes the game start that stage, with the party
 set up by the game itself from its per-stage table (FUN_0601cd1c).
 
-  stage_sweep.py states DISC MOVIE_STATE OUT_DIR [--frames N] [--stages 1,2,...]
+  stage_sweep.py movie  DISC - OUT_DIR                 # OUT_DIR/movie.fhs from power-on
+  stage_sweep.py states DISC MOVIE_STATE|auto OUT_DIR [--frames N] [--stages 1,2,...]
+  stage_sweep.py profile|verify|av DISC MOVIE_STATE|- OUT_DIR [--length N] [--stages ...]
+
+The states hold the game's RAM, so they are made from the user's disc and never committed.
 """
 import argparse, os, struct, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FHRUN = os.path.join(HERE, '..', 'build', 'fhrun')
+FHRUN = os.environ.get('FHRUN') or os.path.join(HERE, '..', 'build', 'fhrun')
 INPUTS = os.path.join(HERE, '..', 'tests', 'gameplay_inputs.txt')
 
 # stage lists per overlay (0x06056AA4 in the USA boot program)
@@ -133,9 +137,25 @@ def av_compare(disc, out, stage, start, frames):
         len(pics), len(diff), len(wb), 'identical' if wa == wb and wa else 'DIFFERS')
 
 
+def make_movie(disc, out):
+    """From power-on with the HLE BIOS: New Game (tests/gameplay_inputs.txt), then the debug
+    flag set at the title; a state at frame 3600, inside the opening movie."""
+    os.makedirs(out, exist_ok=True)
+    title, movie = os.path.join(out, 'title.fhs'), os.path.join(out, 'movie.fhs')
+    subprocess.run([FHRUN, disc, '--native', '--inputs', INPUTS, '--frames', '2991', '--save-state-at', '2990', title],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    poke = os.path.join(out, 'debug_flag.txt')
+    with open(poke, 'w') as f:
+        f.write('60bfbb8 1\n')
+    subprocess.run([FHRUN, disc, '--native', '--load-state', title, '--poke-file', poke, '--inputs', INPUTS,
+                    '--frames', '3601', '--save-state-at', '3600', movie],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    return movie
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('cmd', choices=['states', 'verify', 'profile', 'av'])
+    ap.add_argument('cmd', choices=['movie', 'states', 'verify', 'profile', 'av'])
     ap.add_argument('--mode', default='verify', choices=['verify', 'native', 'interpret'])
     ap.add_argument('disc'); ap.add_argument('movie'); ap.add_argument('out')
     ap.add_argument('--frames', type=int, default=5200)
@@ -144,6 +164,12 @@ def main():
     ap.add_argument('-j', type=int, default=os.cpu_count())
     a = ap.parse_args()
     stages = [int(x) for x in a.stages.split(',')] if a.stages else ALL
+    if a.cmd == 'movie':
+        # MOVIE_STATE is unused; the state is written to OUT/movie.fhs
+        print(make_movie(a.disc, a.out))
+        return
+    if a.movie == 'auto':
+        a.movie = make_movie(a.disc, a.out)
     if a.cmd == 'av':
         bad = 0
         with ThreadPoolExecutor(a.j) as ex:

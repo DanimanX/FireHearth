@@ -190,6 +190,10 @@ add_custom_command(TARGET firehearth POST_BUILD
 add_executable(disc_info tests/disc_info.c)
 target_link_libraries(disc_info PRIVATE fhdisc)
 
+# What the bezel reads from work RAM, for fhrun RAM dumps (tests/spell_cast_test.py).
+add_executable(fhtelemetry tools/fhtelemetry.cpp)
+target_include_directories(fhtelemetry PRIVATE src/host)
+
 enable_testing()
 add_test(NAME no_disc_message COMMAND firehearth)
 set_tests_properties(no_disc_message PROPERTIES PASS_REGULAR_EXPRESSION "disc not found" WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
@@ -205,6 +209,14 @@ if(DEFINED ENV{FH_TEST_DISC})
   # The whole window path: machine + bezel, headless.
   add_test(NAME app_headless COMMAND firehearth "$ENV{FH_TEST_DISC}" --frames 300 --screenshot ${CMAKE_BINARY_DIR}/app_headless.bmp)
   set_tests_properties(app_headless PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+  # Spells on the real game: stages 8 and 12 started by the debug start, C casts, the game takes
+  # the selected spell's MP and the bezel telemetry reports the cast (about 30 s).
+  find_package(Python3 COMPONENTS Interpreter)
+  if(Python3_FOUND)
+    add_test(NAME spell_cast COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/spell_cast_test.py
+             $<TARGET_FILE:fhrun> $<TARGET_FILE:fhtelemetry> "$ENV{FH_TEST_DISC}" ${CMAKE_BINARY_DIR}/spell_cast)
+    set_tests_properties(spell_cast PROPERTIES PASS_REGULAR_EXPRESSION "PASS" TIMEOUT 600)
+  endif()
   if(FH_GPU)
     # GPU renderer (phase 6): at 1x the GPU picture and VDP1 framebuffers equal the software
     # renderer's through the intro movie; at 4x the framebuffers equal the CPU replay of the
