@@ -502,6 +502,7 @@ int main(int argc, char** argv) {
     const char* shot = nullptr;                // --screenshot F: save the last picture as BMP
     const char* rec_dir = nullptr;             // --record DIR: every shown picture (menu included) as DIR/NNNNNN.bmp
     int rec_w = 960, rec_h = 540, rec_every = 1;  // --record-size WxH, --record-every N (shown pictures)
+    double rec_fps = 0, events_hz = 0;            // --record-fps N, --events-hz N: wall-clock timing
     for (int i = 1; i < argc; i++) {
         if (!std::strcmp(argv[i], "--interpret")) interpret = true;
         else if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) max_frames = std::atol(argv[++i]);
@@ -512,6 +513,8 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--record") && i + 1 < argc) rec_dir = argv[++i];
         else if (!std::strcmp(argv[i], "--record-size") && i + 1 < argc) std::sscanf(argv[++i], "%dx%d", &rec_w, &rec_h);
         else if (!std::strcmp(argv[i], "--record-every") && i + 1 < argc) rec_every = std::max(1, std::atoi(argv[++i]));
+        else if (!std::strcmp(argv[i], "--record-fps") && i + 1 < argc) rec_fps = std::atof(argv[++i]);
+        else if (!std::strcmp(argv[i], "--events-hz") && i + 1 < argc) events_hz = std::atof(argv[++i]);
         else if (!std::strcmp(argv[i], "--bios") && i + 1 < argc) st.bios = argv[++i];
         else if (!std::strcmp(argv[i], "--hle-bios")) st.bios = "hle";
         else if (!std::strcmp(argv[i], "--software-video")) st.renderer = "software";
@@ -709,10 +712,20 @@ int main(int argc, char** argv) {
     }
     FILE* pad_log = pad_log_path ? std::fopen(pad_log_path, "w") : nullptr;
     long loop_i = 0;
+    long ev_tick_prev = -1;                    // --events-hz: last tick whose events were sent
+    const Uint64 loop_t0 = SDL_GetTicksNS();
+    long rec_n = 0;                            // --record-fps: pictures written so far
 
     bool menu_was = false;
     while (running) {
-        for (ScriptEvent& se : script) if (se.at == loop_i) SDL_PushEvent(&se.e);
+        if (events_hz > 0) {
+            // event times in ticks of 1/HZ s of wall-clock time, whatever the display's refresh rate
+            const long tick = (long)((double)(SDL_GetTicksNS() - loop_t0) * events_hz / 1e9);
+            for (ScriptEvent& se : script) if (se.at > ev_tick_prev && se.at <= tick) SDL_PushEvent(&se.e);
+            ev_tick_prev = tick;
+        } else {
+            for (ScriptEvent& se : script) if (se.at == loop_i) SDL_PushEvent(&se.e);
+        }
         loop_i++;
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
@@ -833,7 +846,10 @@ int main(int argc, char** argv) {
             } else if (SDL_Surface* sf = SDL_RenderReadPixels(ren, nullptr)) { SDL_SaveBMP(sf, shot); SDL_DestroySurface(sf); }
             if (tt) SDL_DestroyTexture(tt);
         }
-        if (rec_dir && presented % rec_every == 0) {
+        bool rec_now = rec_dir && presented % rec_every == 0;
+        if (rec_dir && rec_fps > 0)    // one picture per 1/FPS s of wall-clock time (real-time GIFs)
+            rec_now = (double)(SDL_GetTicksNS() - loop_t0) / 1e9 * rec_fps >= (double)rec_n;
+        if (rec_now) {
             // the whole window as the player sees it (bezel, menu, notices), drawn off screen at a fixed size
             SDL_Texture* tt = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, rec_w, rec_h);
             if (tt && SDL_SetRenderTarget(ren, tt)) {
@@ -849,7 +865,8 @@ int main(int argc, char** argv) {
                 }
                 if (SDL_Surface* sf = SDL_RenderReadPixels(ren, nullptr)) {
                     char path[1024];
-                    std::snprintf(path, sizeof path, "%s/%06ld.bmp", rec_dir, presented / rec_every);
+                    std::snprintf(path, sizeof path, "%s/%06ld.bmp", rec_dir, rec_fps > 0 ? rec_n : presented / rec_every);
+                    rec_n++;
                     SDL_SaveBMP(sf, path);
                     SDL_DestroySurface(sf);
                 }

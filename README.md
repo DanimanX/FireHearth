@@ -18,9 +18,24 @@
 ---
 
 <div align="center">
-  <img src="assets/recomp_demo.gif" alt="FireHearth recomp running Magic Knight Rayearth with the Rayearth bezel and the in-app menu" width="720" />
+  <img src="assets/recomp_demo.gif" alt="FireHearth recomp: Hikaru, Umi and Fuu each cast a spell, with the Rayearth bezel" width="720" />
 
-  <sub>The native PC recomp (<a href="recomp/"><code>recomp/</code></a>) in real time: Hikaru casts Fire Arrow, the bezel gems react to her MP, then the in-app menu.</sub>
+  <sub>The native PC recomp (<a href="recomp/"><code>recomp/</code></a>) in real time: Hikaru, Umi and Fuu each cast their spell, and the bezel's gems and sparks follow the party read from the game's RAM.</sub>
+
+  <table>
+    <tr>
+      <td><img src="assets/recomp_combat.gif" alt="A boss fight and the Rune-God battle" width="300" /></td>
+      <td><img src="assets/recomp_cephiro.gif" alt="A tour of Cephiro, one stage after another" width="300" /></td>
+      <td><img src="assets/recomp_menu.gif" alt="The in-app menu" width="300" /></td>
+    </tr>
+    <tr>
+      <td align="center"><sub>A boss fight and the Rune-God battle</sub></td>
+      <td align="center"><sub>Cephiro, stage after stage</sub></td>
+      <td align="center"><sub>The in-app menu</sub></td>
+    </tr>
+  </table>
+
+  <sub>Recorded from the app with <code>recomp/tools/make_gifs.py</code>, with the party exactly as the game sets it for each stage (no RAM edits).</sub>
 </div>
 
 Static decompilation and reverse-engineering workspace for **Magic Knight

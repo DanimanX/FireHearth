@@ -42,6 +42,22 @@ Phases 1–5 are done (details in [`docs/PLAN.md`](docs/PLAN.md)):
 
 CD-DA replacement files are not done yet.
 
+## Packages
+
+Packaged builds (`-DFH_PACKAGE=ON`) run the game's code on the SH-2 interpreter, because
+the native code is generated from the user's disc and cannot be shipped. Pictures and sound
+are the same and the speed is the same; see `docs/PLAN.md`, "Whole game". They keep
+`settings.ini`, states and `disc/` in the user's data folder, or next to the program when
+`portable.txt` is there. When no disc is found they ask for the `.cue`. Scripts are in
+`packaging/`, and `.github/workflows/packages.yml` builds them all; a `v*` tag publishes them:
+
+| Package | Script | Notes |
+|---|---|---|
+| Linux AppImage (x86_64) | `packaging/linux/make_appimage.sh` | built on Ubuntu 22.04, SDL3 static |
+| Windows zip (x64) | `packaging/windows/make_zip.sh` | MSYS2 MinGW, or cross with `mingw-w64.cmake`; portable |
+| macOS app (universal) | `packaging/macos/make_app.sh` | software picture (SDL_GPU wants Metal shaders there) |
+| PortMaster (aarch64) | `packaging/portmaster/make_port.sh` | SDL2, Debian bullseye (glibc 2.31) |
+
 ## Building
 
 ```bash
@@ -115,5 +131,7 @@ without a game. `--events FILE` and `--pad-log FILE` drive the app with scripted
 pad buttons for tests (`tests/app_events.txt`); `--screenshot` draws its picture off screen at
 1920x1080, whatever size the desktop gave the window. `--record DIR` saves every
 shown picture as it appears in the window (bezel, menu and notices) to `DIR/NNNNNN.bmp`, at
-`--record-size WxH` (960x540) and every `--record-every N` pictures; the README GIF is made
-this way from `tests/readme_demo_events.txt`.
+`--record-size WxH` (960x540) and every `--record-every N` pictures; `--record-fps N` takes
+one picture per 1/N s of wall-clock time instead, and `--events-hz N` times `--events` in 1/N s
+rather than in shown pictures, so both follow the game whatever the display's refresh rate.
+The README GIFs are made this way by `tools/make_gifs.py DISC OUT` from `tests/gif/*.txt`.
