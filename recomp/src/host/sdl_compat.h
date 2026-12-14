@@ -66,6 +66,7 @@ static inline void rg_audio_clear(SDL_AudioStream* s) { SDL_ClearAudioStream(s);
 #define RG_EV_AXIS_VALUE(e)     ((e).caxis.value)
 #define SDL_EVENT_GAMEPAD_AXIS_MOTION SDL_CONTROLLERAXISMOTION
 #define RG_WINDOW_FULLSCREEN    SDL_WINDOW_FULLSCREEN_DESKTOP
+#define SDL_SCANCODE_COUNT      SDL_NUM_SCANCODES
 
 // ---- types / constants -------------------------------------------------------------------------------------------
 typedef SDL_GameController SDL_Gamepad;

@@ -59,10 +59,99 @@ static std::string find_disc(const Settings& st, int argc, char** argv) {
     return "";
 }
 
+// Packaged builds (FH_PACKAGE: AppImage, macOS app, Windows zip, PortMaster) keep settings.ini,
+// save states, backup RAM and disc/ in one folder of their own, whatever folder they were
+// started from: next to the executable when portable.txt or settings.ini is there (Windows zip,
+// PortMaster), otherwise the user's data folder (SDL_GetPrefPath). Paths given on the command
+// line are made absolute first. Development builds stay in the working folder.
+static std::string g_data_dir;
+static std::vector<std::string> g_abs_args;
+static void enter_data_dir(int& argc, char**& argv) {
+#ifdef FH_PACKAGE
+    std::error_code ec;
+    const char* base = SDL_GetBasePath();
+    fs::path exe = base ? fs::path(base) : fs::current_path(ec);
+    fs::path dir;
+    if (fs::exists(exe / "portable.txt", ec) || fs::exists(exe / "settings.ini", ec)) {
+        dir = exe;
+    } else if (char* pref = SDL_GetPrefPath("FireHearth", "FireHearth")) {
+        dir = pref;
+        SDL_free(pref);
+    } else {
+        return;
+    }
+    g_abs_args.assign(argv, argv + argc);
+    for (size_t i = 1; i < g_abs_args.size(); i++) {
+        std::string& a = g_abs_args[i];
+        const std::string& prev = g_abs_args[i - 1];
+        const bool out_path = prev == "--screenshot" || prev == "--record" || prev == "--pad-log" ||
+                              prev == "--events" || prev == "--load-state";
+        if (!a.empty() && a[0] != '-' && (out_path || fs::exists(a, ec))) a = fs::absolute(a, ec).string();
+    }
+    static std::vector<char*> ptrs;
+    ptrs.clear();
+    for (std::string& a : g_abs_args) ptrs.push_back(a.data());
+    ptrs.push_back(nullptr);
+    argv = ptrs.data();
+    fs::create_directories(dir / "disc", ec);
+    fs::current_path(dir, ec);
+    if (!ec) g_data_dir = dir.string();
+#else
+    (void)argc; (void)argv;
+#endif
+}
+
+// No disc found: say where it goes and, with SDL3, offer a file picker. Returns the chosen path.
+static std::string ask_for_disc() {
+    const std::string where = g_data_dir.empty() ? std::string("disc/ next to the executable")
+                                                 : (fs::path(g_data_dir) / "disc").string();
+    const std::string text =
+        "FireHearth needs your own Magic Knight Rayearth (USA) disc, dumped to a .cue/.bin image.\n"
+        "Nothing from the game is included.\n\nChoose the .cue file, or put the image in:\n" + where;
+    if (!SDL_Init(SDL_INIT_VIDEO)) return "";
+#ifndef RG_SDL2
+    const SDL_MessageBoxButtonData buttons[] = {
+        {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Choose disc..."},
+        {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Quit"},
+    };
+    SDL_MessageBoxData box{};
+    box.flags = SDL_MESSAGEBOX_INFORMATION;
+    box.title = "FireHearth: disc not found";
+    box.message = text.c_str();
+    box.numbuttons = 2;
+    box.buttons = buttons;
+    int pressed = 0;
+    if (!SDL_ShowMessageBox(&box, &pressed) || pressed != 1) return "";
+    struct Pick { bool done = false; std::string path; } pick;
+    static const SDL_DialogFileFilter filters[] = {{"Disc image (.cue, .iso)", "cue;iso"}};
+    SDL_ShowOpenFileDialog(
+        [](void* ud, const char* const* list, int) {
+            Pick* p = (Pick*)ud;
+            if (list && list[0]) p->path = list[0];
+            p->done = true;
+        },
+        &pick, nullptr, filters, 1, g_data_dir.empty() ? nullptr : g_data_dir.c_str(), false);
+    while (!pick.done) {
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {}
+        SDL_Delay(10);
+    }
+    return pick.path;
+#else
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "FireHearth: disc not found", text.c_str(), nullptr);
+    return "";
+#endif
+}
+
 static std::vector<std::string> asset_dirs(const char* argv0) {
     std::vector<std::string> d = {"assets/bezel"};
     fs::path exe = fs::path(argv0).parent_path();
     if (!exe.empty()) d.push_back((exe / "assets/bezel").string());
+    if (const char* base = SDL_GetBasePath()) {                 // packaged builds: next to the executable,
+        d.push_back((fs::path(base) / "assets/bezel").string());           // in a macOS bundle's Resources,
+        d.push_back((fs::path(base) / "../Resources/assets/bezel").string());
+        d.push_back((fs::path(base) / "../share/firehearth/assets/bezel").string());   // or an AppImage's share/
+    }
 #ifdef FH_ASSET_DIR
     d.push_back(std::string(FH_ASSET_DIR) + "/bezel");
 #endif
@@ -377,10 +466,15 @@ int main(int argc, char** argv) {
         if (!std::strcmp(argv[i], "--bezel-preview") && i + 1 < argc) return bezel_preview(argc, argv, argv[i + 1]);
     }
 
+    enter_data_dir(argc, argv);
     Settings st;
     st.load("settings.ini");
     std::fprintf(stderr, "%s", kNotice);
-    const std::string disc_path = find_disc(st, argc, argv);
+    if (!g_data_dir.empty()) std::fprintf(stderr, "FireHearth: data folder %s\n", g_data_dir.c_str());
+    std::string disc_path = find_disc(st, argc, argv);
+    bool headless_run = false;
+    for (int i = 1; i < argc; i++) if (!std::strcmp(argv[i], "--check") || !std::strcmp(argv[i], "--frames")) headless_run = true;
+    if (disc_path.empty() && !headless_run) disc_path = ask_for_disc();
     if (disc_path.empty()) {
         std::fprintf(stderr, "FireHearth: disc not found. Pass your Magic Knight Rayearth (USA) .cue as an argument,\n"
                              "put it next to the executable or in disc/, or set disc= in settings.ini.\n");
@@ -389,7 +483,15 @@ int main(int argc, char** argv) {
     disc_t disc;
     bool check_only = false;
     for (int i = 1; i < argc; i++) if (!std::strcmp(argv[i], "--check")) check_only = true;
-    if (!open_disc(disc, disc_path, true)) return 1;
+    if (!open_disc(disc, disc_path, true)) {
+        if (!headless_run && SDL_Init(SDL_INIT_VIDEO))
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "FireHearth",
+                                     ("This is not the Magic Knight Rayearth (USA) disc FireHearth was made for, or it cannot be read:\n" +
+                                      disc_path + "\n\nThe disc= line in settings.ini is cleared; start again to choose another.").c_str(), nullptr);
+        st.disc.clear();
+        st.save("settings.ini");
+        return 1;
+    }
     if (check_only) { disc_close(&disc); return 0; }
     st.disc = disc_path;
     bool interpret = false, benchmark = false, av_stats = false;
@@ -782,7 +884,9 @@ int main(int argc, char** argv) {
     for (SDL_Gamepad* g : pads) SDL_CloseGamepad(g);
     fr.release();
     SDL_DestroyRenderer(ren);
+#ifndef RG_SDL2
     if (gpu_dev) SDL_DestroyGPUDevice((SDL_GPUDevice*)gpu_dev);
+#endif
     SDL_DestroyWindow(win);
     SDL_Quit();
     native_detach(sat);
