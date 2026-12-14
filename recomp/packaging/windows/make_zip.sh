@@ -18,7 +18,8 @@ ls -la "$B" | grep -i '\.exe' || true
 EXE="$(find "$B" -maxdepth 2 -iname 'firehearth.exe' | head -1)"
 [ -n "$EXE" ] || { echo "firehearth.exe not found in $B"; ls -la "$B"; exit 1; }
 
-D="$B/FireHearth"
+# not $B/FireHearth: on MSYS2 that name also means firehearth.exe (case-insensitive, .exe implied)
+D="$B/pkg/FireHearth"
 rm -rf "$D"
 mkdir -p "$D/disc"
 cp "$EXE" "$D/FireHearth.exe"
@@ -28,6 +29,6 @@ sed 's/$/\r/' "$HERE/../README.txt" > "$D/README.txt"
 printf 'Keep this file to store settings, save states and disc/ in this folder.\r\n' > "$D/portable.txt"
 printf 'Put your Magic Knight Rayearth (USA) .cue/.bin here.\r\n' > "$D/disc/PUT_YOUR_DISC_HERE.txt"
 rm -f "$OUT/FireHearth-$VERSION-windows-x64.zip"
-(cd "$B" && if command -v zip >/dev/null; then zip -qr "$OUT/FireHearth-$VERSION-windows-x64.zip" FireHearth;
+(cd "$B/pkg" && if command -v zip >/dev/null; then zip -qr "$OUT/FireHearth-$VERSION-windows-x64.zip" FireHearth;
              else python3 -c "import shutil; shutil.make_archive('$OUT/FireHearth-$VERSION-windows-x64', 'zip', '.', 'FireHearth')"; fi)
 echo "$OUT/FireHearth-$VERSION-windows-x64.zip"

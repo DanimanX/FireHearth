@@ -52,12 +52,12 @@ jobs:
         env: { FH_VERBOSE: 1 }
         run: recomp/packaging/windows/make_zip.sh dist
       - name: Smoke test
-        run: ./recomp/build-windows/FireHearth/FireHearth.exe --version
+        run: ./recomp/build-windows/pkg/FireHearth/FireHearth.exe --version
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: dist/* }
 
   macos:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Dependencies
