@@ -119,16 +119,22 @@ target_link_libraries(fhrun PRIVATE fhnative)
 set(FH_GPU OFF)
 if(NOT FH_SDL2)
   find_program(GLSLC glslc)
-  if(GLSLC)
+  find_program(GLSLANG glslangValidator)
+  if(GLSLC OR GLSLANG)
     set(FH_GPU ON)
     set(FH_SPV_DIR ${CMAKE_BINARY_DIR}/spv)
     set(FH_SPV_HEADERS)
     foreach(sh vdp1_prep vdp1_raster vdp1_erase vdp1_cpufb vdp2_compose xbr crt)
       set(src ${CMAKE_CURRENT_SOURCE_DIR}/src/gpu/shaders/${sh}.comp)
+      if(GLSLC)
+        set(FH_SPV_CMD ${GLSLC} -fshader-stage=compute -O -I ${CMAKE_CURRENT_SOURCE_DIR}/src/gpu/shaders ${src} -o ${FH_SPV_DIR}/${sh}.spv)
+      else()   # glslang (Ubuntu 22.04 has no glslc package): same SPIR-V target, without spirv-opt
+        set(FH_SPV_CMD ${GLSLANG} -V -S comp --target-env vulkan1.0 -I${CMAKE_CURRENT_SOURCE_DIR}/src/gpu/shaders ${src} -o ${FH_SPV_DIR}/${sh}.spv)
+      endif()
       add_custom_command(
         OUTPUT ${FH_SPV_DIR}/${sh}_spv.h
         COMMAND ${CMAKE_COMMAND} -E make_directory ${FH_SPV_DIR}
-        COMMAND ${GLSLC} -fshader-stage=compute -O -I ${CMAKE_CURRENT_SOURCE_DIR}/src/gpu/shaders ${src} -o ${FH_SPV_DIR}/${sh}.spv
+        COMMAND ${FH_SPV_CMD}
         COMMAND ${CMAKE_COMMAND} -DIN=${FH_SPV_DIR}/${sh}.spv -DOUT=${FH_SPV_DIR}/${sh}_spv.h -DNAME=${sh}_spv -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spv.cmake
         DEPENDS ${src} ${CMAKE_CURRENT_SOURCE_DIR}/src/gpu/shaders/vdp1_common.glsl ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spv.cmake
         COMMENT "Compiling shader ${sh}")
@@ -142,7 +148,7 @@ if(NOT FH_SDL2)
     target_link_libraries(fhgpu_check PRIVATE fhgpu fhnative)
     set_target_properties(fhgpu_check PROPERTIES OUTPUT_NAME fhgpu)
   else()
-    message(STATUS "glslc not found: building without the GPU renderer")
+    message(STATUS "glslc or glslangValidator not found: building without the GPU renderer")
   endif()
 endif()
 

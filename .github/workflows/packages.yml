@@ -19,7 +19,7 @@ jobs:
       - name: Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build glslc zip libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+          sudo apt-get install -y ninja-build glslang-tools zip libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
             libxi-dev libxss-dev libxfixes-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
             libegl1-mesa-dev libgl1-mesa-dev libgles2-mesa-dev libasound2-dev libpulse-dev libpipewire-0.3-dev \
             libdbus-1-dev libudev-dev libdecor-0-dev libdrm-dev libgbm-dev
@@ -75,7 +75,11 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/w" -w /w debian:bullseye bash -c '
             set -e
-            apt-get update
+            # bullseye is out of support: its packages are on archive.debian.org
+            apt-get update || {
+              echo "deb http://archive.debian.org/debian bullseye main" > /etc/apt/sources.list
+              rm -f /etc/apt/sources.list.d/*
+              apt-get -o Acquire::Check-Valid-Until=false update; }
             apt-get install -y build-essential ninja-build libsdl2-dev python3-pip zip file
             pip3 install "cmake>=3.20,<4"
             recomp/packaging/portmaster/make_port.sh dist
