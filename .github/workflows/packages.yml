@@ -45,6 +45,9 @@ jobs:
           msystem: MINGW64
           install: >-
             zip mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-shaderc
+      - name: Keep Defender off the freshly linked exe
+        shell: pwsh
+        run: Set-MpPreference -DisableRealtimeMonitoring $true
       - name: Zip
         env: { FH_VERBOSE: 1 }
         run: recomp/packaging/windows/make_zip.sh dist
@@ -77,7 +80,7 @@ jobs:
           docker run --rm -v "$PWD:/w" -w /w debian:bullseye bash -c '
             set -e
             # bullseye is out of support: its packages are on archive.debian.org
-            echo "deb http://archive.debian.org/debian bullseye main" > /etc/apt/sources.list
+            printf "deb http://archive.debian.org/debian bullseye main\ndeb http://archive.debian.org/debian bullseye-updates main\ndeb http://archive.debian.org/debian-security bullseye-security main\n" > /etc/apt/sources.list
             rm -f /etc/apt/sources.list.d/*
             apt-get -o Acquire::Check-Valid-Until=false update
             apt-get install -y build-essential ninja-build libsdl2-dev python3-pip zip file

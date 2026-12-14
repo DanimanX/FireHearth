@@ -14,6 +14,7 @@ B="$SRC/build-windows"
 cmake -S "$SRC" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release -DFH_PACKAGE=ON -DFH_FETCH_SDL=ON \
       -DCMAKE_DISABLE_FIND_PACKAGE_SDL3=ON ${TC:+-DCMAKE_TOOLCHAIN_FILE="$TC"}
 cmake --build "$B" --target firehearth ${FH_VERBOSE:+-v}
+ls -la "$B" | grep -i '\.exe' || true
 EXE="$(find "$B" -maxdepth 2 -iname 'firehearth.exe' | head -1)"
 [ -n "$EXE" ] || { echo "firehearth.exe not found in $B"; ls -la "$B"; exit 1; }
 
