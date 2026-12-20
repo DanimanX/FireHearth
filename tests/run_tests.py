@@ -864,6 +864,7 @@ class TestGoldenVectors(unittest.TestCase):
         driver = """
         #include <assert.h>
         #include "sh2.h"
+        s32 FUN_060b1ba8(s32 a, s32 b) { (void)a; (void)b; return 0; }
         extern s32 mkr_opposite_dir(s8 dir);
         int main(void) {
             const s32 expected[8] = { 1, 0, 3, 2, 7, 6, 5, 4 };
