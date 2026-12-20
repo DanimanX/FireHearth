@@ -95,20 +95,17 @@ SH-2 machine code and diffed against the original `1ST_READ.BIN`.
 <!-- coverage:start -->
 ### Decompilation progress — Magic Knight Rayearth
 
-**100.0% decompiled to C · 124 functions verified byte-exact**
+**100.0% decompiled to C · 128 functions verified byte-exact**
 
 `########################################`
 
 | | functions | code bytes | % of code in functions |
 |---|---:|---:|---:|
 | Decompiled to C | 1280 / 1285 | 200702 / 200766 | **100.0%** |
-| …of which byte-exact (MATCHING) | 124 | 3160 | 1.6% |
+| …of which byte-exact (MATCHING) | 128 | 3388 | 1.7% |
 | **Remaining** | 5 | 64 | **0.0%** |
 
 NON_MATCHING: 5.
-
-> 6 function(s) are marked `MATCHING` but the verifier measured otherwise;
-> they are counted as unverified.
 
 Verifier: 128 byte-identical · 138 need review (DIFFERS) · 0 errors.
 <!-- coverage:end -->
@@ -210,7 +207,7 @@ make coverage
 # Optional: diff with the compilers the game was actually built with
 tools/shc/setup.sh           # Hitachi SHC 5.0r32 (needs wine; x86-64 host)
 tools/shc/setup.sh --check   # probes: does a 32-bit PE run here?
-make verify SHC=1            # 24 byte-identical functions
+make verify SHC=1            # 128 byte-identical functions
 
 tools/cc1/setup.sh           # or: Sega's Cygnus 2.7-96q3, the 1996 DTS compiler
 make verify CC1=1            # 9 byte-identical functions
@@ -233,21 +230,19 @@ compiler binaries; it fetches and verifies them:
 
 | Tool | Fetched by | Runs as | Byte-identical |
 |---|---|---|---|
-| Hitachi SHC `5.0r32` | `tools/shc/setup.sh` | 32-bit Windows PE under `wine` | **24/406** |
-| Cygnus `2.7-96q3` (Sega DTS, Nov 1996) | `tools/cc1/setup.sh` | native x86-64 ELF | 9/406 |
-| modern `sh-elf-gcc 13.3.0` | `tools/sh-elf/setup.sh` | native | 9/406 |
+| Hitachi SHC `5.0r32` | `tools/shc/setup.sh` | 32-bit Windows PE under `wine` | **128/1 285** |
+| Cygnus `2.7-96q3` (Sega DTS, Nov 1996) | `tools/cc1/setup.sh` | native x86-64 ELF | 9/1 285 |
+| modern `sh-elf-gcc 13.3.0` | `tools/sh-elf/setup.sh` | native | 9/1 285 |
 
 The SH toolchain is unpacked from pinned Debian packages with `ar` + `tar`,
 so it installs without root on Debian, Arch, Fedora or anything else with
 `curl`. A modern `sh-elf-gcc` alone is enough for readable (non-matching)
 builds; `SH_CC=/path/to/sh-elf-gcc` points `make build` at any other one.
 
-Every file now gets a verdict: SHC's own object converter (`elfcnv.exe`)
+Every file gets a verdict: SHC's own object converter (`elfcnv.exe`)
 refuses relocated objects, so `tools/shc/cc.py` can also take SHC's
 **assembly** output, translate it (`tools/shc/shc_asm.py`) and assemble it with
-`sh-elf-as`. That covers 405 of 406 files; the last one uses GCC inline
-assembly, which SHC does not have
-([details](docs/TOOLCHAIN.md#getting-an-object-out-of-shc-two-routes)).
+`sh-elf-as` ([details](docs/TOOLCHAIN.md#getting-an-object-out-of-shc-two-routes)).
 
 ## Repository language
 

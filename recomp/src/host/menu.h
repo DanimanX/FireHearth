@@ -7,6 +7,7 @@ struct MenuAction {
     bool quit_app = false;
     bool toggle_fullscreen = false;
     bool video_changed = false;     // renderer must rebuild (scale, HD textures)
+    bool machine_changed = false;   // CD speed, audio/text language, CD-DA replacement changed
 };
 
 // Tabbed in-game menu: [ VIDEO ] [ AUDIO ] [ BEZEL ] [ INPUT ] [ SYSTEM ]

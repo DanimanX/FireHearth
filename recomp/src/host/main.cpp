@@ -29,6 +29,9 @@ extern "C" {
 #include "settings.h"
 #include "telemetry.h"
 #include "audio_remaster.h"
+#include "cdda_player.h"
+#include "subtitles.h"
+#include "tex_pack.h"
 #ifndef FH_VERSION
 #define FH_VERSION "dev"
 #endif
@@ -47,16 +50,57 @@ static bool has_ext(const std::string& p, const char* ext) {
     return tail == ext;
 }
 
+static bool is_undub_name(const std::string& p) {
+    std::string lo = p;
+    for (char& c : lo) c = (char)std::tolower((unsigned char)c);
+    return lo.find("undub") != std::string::npos;
+}
+
 static std::string find_disc(const Settings& st, int argc, char** argv) {
     for (int i = 1; i < argc; i++)
         if (argv[i][0] != '-' && (has_ext(argv[i], ".cue") || has_ext(argv[i], ".iso"))) return argv[i];
     if (!st.disc.empty()) return st.disc;
+    std::string fallback;
     for (const char* dir : {".", "disc", "roms"}) {
         std::error_code ec;
-        for (const auto& e : fs::directory_iterator(dir, ec))
-            if (e.is_regular_file() && has_ext(e.path().string(), ".cue")) return e.path().string();
+        for (const auto& e : fs::directory_iterator(dir, ec)) {
+            if (!e.is_regular_file() || !has_ext(e.path().string(), ".cue")) continue;
+            const std::string p = e.path().string();
+            if (st.audio_lang == 0 && is_undub_name(p)) return p;  // prefer Undub for default Japanese audio
+            if (fallback.empty()) fallback = p;
+        }
     }
-    return "";
+    return fallback;
+}
+
+// Look for a complementary disc (Undub when primary is USA, or USA when primary is Undub)
+// so Audio Language can switch live between Japanese and English voices/FMVs.
+static std::string find_alt_disc(const Settings& st, const std::string& primary_path, bool primary_is_undub) {
+    if (!st.alt_disc.empty() && st.alt_disc != primary_path) return st.alt_disc;
+    std::vector<fs::path> dirs = {".", "disc", "roms"};
+    std::error_code ec;
+    fs::path pdir = fs::path(primary_path).parent_path();
+    if (!pdir.empty()) {
+        dirs.push_back(pdir);
+        if (pdir.has_parent_path()) dirs.push_back(pdir.parent_path());
+    }
+    for (const fs::path& d : dirs) {
+        for (const auto& e : fs::directory_iterator(d, ec)) {
+            if (e.is_directory(ec)) {
+                for (const auto& sub : fs::directory_iterator(e.path(), ec)) {
+                    if (!sub.is_regular_file(ec) || !has_ext(sub.path().string(), ".cue")) continue;
+                    const std::string sp = sub.path().string();
+                    if (sp == primary_path) continue;
+                    if (primary_is_undub != is_undub_name(sp)) return sp;
+                }
+            } else if (e.is_regular_file(ec) && has_ext(e.path().string(), ".cue")) {
+                const std::string sp = e.path().string();
+                if (sp == primary_path) continue;
+                if (primary_is_undub != is_undub_name(sp)) return sp;
+            }
+        }
+    }
+    return {};
 }
 
 // Packaged builds (FH_PACKAGE: AppImage, macOS app, Windows zip, PortMaster) keep settings.ini,
@@ -192,7 +236,12 @@ static bool open_disc(disc_t& d, const std::string& path, bool verbose) {
 }
 
 static SDL_FRect plain_game_rect(int ow, int oh, int aspect) {
-    if (aspect == 2) return SDL_FRect{0, 0, (float)ow, (float)oh};
+    if (aspect == 2) return SDL_FRect{0, 0, (float)ow, (float)oh}; // Full Screen: resize up to fill entire screen
+    if (aspect == 3) {                                             // 16:9 Widescreen
+        float h = (float)oh, w = h * 16.0f / 9.0f;
+        if (w > (float)ow) { w = (float)ow; h = w * 9.0f / 16.0f; }
+        return SDL_FRect{std::floor(((float)ow - w) * 0.5f), std::floor(((float)oh - h) * 0.5f), std::floor(w), std::floor(h)};
+    }
     float h = (float)oh, w = h * 4.0f / 3.0f;
     if (w > (float)ow) { w = (float)ow; h = w * 0.75f; }
     if (aspect == 1) {                        // whole multiples of the 224 source lines
@@ -230,7 +279,7 @@ struct Frame {
     // gpu_pic: the GPU renderer's picture (already filtered); nullptr = the software picture.
     // gpu_crt: the CRT look is already in gpu_pic, so no scanlines are drawn over it.
     void draw(SDL_Renderer* ren, int ow, int oh, const Settings& st, const GameTelemetry& tel, float t,
-              SDL_Texture* gpu_pic = nullptr, bool gpu_crt = false) {
+              SDL_Texture* gpu_pic = nullptr, bool gpu_crt = false, const SubtitleEngine* subs = nullptr) {
         SDL_Texture* pic = gpu_pic;
         if (!pic) {
             if (!live && !game) sat_test_card(px.data());
@@ -252,6 +301,7 @@ struct Frame {
         bezel.render_back(ren, ow, oh, bc);
         SDL_RenderTexture(ren, pic, nullptr, &dst);
         if (!gpu_crt) draw_scanlines(ren, dst, gh, st.scanlines);
+        if (subs) subs->render(ren, dst);
         bezel.render_front(ren, ow, oh, tel, bc, t);
         if (live || gpu_pic) return;
 
@@ -282,21 +332,29 @@ static bool pad_input_down(SDL_Gamepad* g, int p) {
 // so that --events scripts drive the pad exactly like a player.
 static bool g_keys[SDL_SCANCODE_COUNT];
 
-static uint16_t read_pad(const std::vector<SDL_Gamepad*>& pads, const Settings& st) {
+static uint16_t read_gamepad(SDL_Gamepad* g, const Settings& st) {
     uint16_t on = 0;
-    for (int b = 0; b < SB_COUNT; b++) {
-        if (st.key[b].empty()) continue;
-        const SDL_Scancode sc = SDL_GetScancodeFromName(st.key[b].c_str());
-        if (sc > SDL_SCANCODE_UNKNOWN && sc < SDL_SCANCODE_COUNT && g_keys[sc]) on |= kSatButtons[b].bit;
-    }
-    for (SDL_Gamepad* g : pads) {
-        for (int b = 0; b < SB_COUNT; b++)
-            if (pad_input_down(g, st.pad[b])) on |= kSatButtons[b].bit;
-        const int ax = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX), ay = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY);
-        if (ax > 16000) on |= kSatButtons[SB_RIGHT].bit;
-        if (ax < -16000) on |= kSatButtons[SB_LEFT].bit;
-        if (ay > 16000) on |= kSatButtons[SB_DOWN].bit;
-        if (ay < -16000) on |= kSatButtons[SB_UP].bit;
+    for (int b = 0; b < SB_COUNT; b++)
+        if (pad_input_down(g, st.pad[b])) on |= kSatButtons[b].bit;
+    const int ax = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX), ay = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY);
+    if (ax > 16000) on |= kSatButtons[SB_RIGHT].bit;
+    if (ax < -16000) on |= kSatButtons[SB_LEFT].bit;
+    if (ay > 16000) on |= kSatButtons[SB_DOWN].bit;
+    if (ay < -16000) on |= kSatButtons[SB_UP].bit;
+    return on;
+}
+
+static uint16_t read_pad_port(const std::vector<SDL_Gamepad*>& pads, const Settings& st, int port) {
+    uint16_t on = 0;
+    if (port == 0) {
+        for (int b = 0; b < SB_COUNT; b++) {
+            if (st.key[b].empty()) continue;
+            const SDL_Scancode sc = SDL_GetScancodeFromName(st.key[b].c_str());
+            if (sc > SDL_SCANCODE_UNKNOWN && sc < SDL_SCANCODE_COUNT && g_keys[sc]) on |= kSatButtons[b].bit;
+        }
+        if (!pads.empty()) on |= read_gamepad(pads[0], st);
+    } else if (port == 1 && pads.size() >= 2) {
+        on |= read_gamepad(pads[1], st);
     }
     return (uint16_t)~on;
 }
@@ -380,8 +438,12 @@ static SDL_Renderer* create_renderer(SDL_Window* win, const std::string& pref, v
     SDL_Renderer* ren = nullptr;
     *gpu_dev = nullptr;
 #ifdef FH_HAVE_GPU
-    if (pref == "auto" || pref == "gpu" || pref == "vulkan") {
-        if (SDL_GPUDevice* dev = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, nullptr)) {
+    if (pref == "auto" || pref == "gpu" || pref == "vulkan" || pref == "metal" || pref == "direct3d12") {
+        SDL_GPUShaderFormat fmts = SDL_GPU_SHADERFORMAT_SPIRV;
+#ifdef FH_HAVE_MSL
+        fmts |= SDL_GPU_SHADERFORMAT_MSL;
+#endif
+        if (SDL_GPUDevice* dev = SDL_CreateGPUDevice(fmts, false, nullptr)) {
             ren = SDL_CreateGPURenderer(dev, win);
             if (ren) { *gpu_dev = (void*)dev; return ren; }
             std::fprintf(stderr, "GPU renderer: %s (using the software picture)\n", SDL_GetError());
@@ -409,6 +471,8 @@ static SDL_Renderer* create_renderer(SDL_Window* win, const std::string& pref, v
 // the software renderer, for checking the bezel layout without a display.
 static int bezel_preview(int argc, char** argv, const char* out_bmp) {
     Settings st;
+    st.bezel = true;
+    st.aspect = 0;
     GameTelemetry tel;
     bool with_menu = false;
     int menu_tab = 2, menu_sel = 0;
@@ -501,6 +565,7 @@ int main(int argc, char** argv) {
     const char* pad_log_path = nullptr;        // --pad-log F: the pad word of every machine frame
     const char* shot = nullptr;                // --screenshot F: save the last picture as BMP
     const char* rec_dir = nullptr;             // --record DIR: every shown picture (menu included) as DIR/NNNNNN.bmp
+    const char* dump_tex_dir = nullptr;        // --dump-textures DIR: dump unique frames/sprites as BMP for HD packs
     int rec_w = 960, rec_h = 540, rec_every = 1;  // --record-size WxH, --record-every N (shown pictures)
     double rec_fps = 0, events_hz = 0;            // --record-fps N, --events-hz N: wall-clock timing
     for (int i = 1; i < argc; i++) {
@@ -511,6 +576,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--pad-log") && i + 1 < argc) pad_log_path = argv[++i];
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) shot = argv[++i];
         else if (!std::strcmp(argv[i], "--record") && i + 1 < argc) rec_dir = argv[++i];
+        else if (!std::strcmp(argv[i], "--dump-textures") && i + 1 < argc) dump_tex_dir = argv[++i];
         else if (!std::strcmp(argv[i], "--record-size") && i + 1 < argc) std::sscanf(argv[++i], "%dx%d", &rec_w, &rec_h);
         else if (!std::strcmp(argv[i], "--record-every") && i + 1 < argc) rec_every = std::max(1, std::atoi(argv[++i]));
         else if (!std::strcmp(argv[i], "--record-fps") && i + 1 < argc) rec_fps = std::atof(argv[++i]);
@@ -545,9 +611,52 @@ int main(int argc, char** argv) {
     else if (native_attach(sat, NATIVE_ON, merr, sizeof merr)) std::fprintf(stderr, "cpu: SH-2 interpreter: %s\n", merr);
     else std::fprintf(stderr, "cpu: native code (%d recompiled blocks)\n", fh_native_block_count);
 
+    // Connect Fast CD Loading, CD-DA replacement (music/trackNN.flac|ogg|wav), and JP/EN audio overlay.
+    const bool primary_is_undub = std::strstr(disc.ip.area, "J") != nullptr || is_undub_name(disc_path);
+    disc_t alt_disc_obj{};
+    bool has_alt_disc = false;
+    const std::string alt_path = find_alt_disc(st, disc_path, primary_is_undub);
+    if (!alt_path.empty()) {
+        char aerr[256];
+        if (disc_open(&alt_disc_obj, alt_path.c_str(), aerr, sizeof aerr) == 0) {
+            has_alt_disc = true;
+            sat->audio_disc = &alt_disc_obj;
+            std::fprintf(stderr, "audio overlay disc: %s\n", alt_path.c_str());
+        }
+    }
+    CddaPlayer cdda_player;
+    {
+        std::vector<std::string> mdirs = {"music", "."};
+        fs::path exe = fs::path(argv[0]).parent_path();
+        if (!exe.empty()) mdirs.push_back((exe / "music").string());
+        cdda_player.search_dirs = std::move(mdirs);
+    }
+    sat->cdda_ctx = &cdda_player;
+    sat->cdda_read = [](void* ctx, int track, uint32_t sector_off, int16_t* out) -> int {
+        return static_cast<CddaPlayer*>(ctx)->read_sector(track, sector_off, out) ? 1 : 0;
+    };
+    SubtitleEngine subs;
+    {
+        std::vector<std::string> sdirs = {"subtitles", "."};
+        fs::path exe = fs::path(argv[0]).parent_path();
+        if (!exe.empty()) sdirs.push_back((exe / "subtitles").string());
+        subs.search_dirs = std::move(sdirs);
+    }
+    TexPack tex_pack;
+    if (dump_tex_dir) tex_pack.dump_dir = dump_tex_dir;
+    auto sync_machine_settings = [&]() {
+        sat->cdb.fast = st.fast_cd ? 1 : 0;
+        cdda_player.enabled = st.cdda_replace;
+        if (!st.cdda_replace) cdda_player.clear();
+        tex_pack.enabled = st.hd_textures;
+        const bool want_jp = (st.audio_lang == 0);
+        sat->audio_overlay_on = (has_alt_disc && (want_jp != primary_is_undub)) ? 1 : 0;
+    };
+    sync_machine_settings();
+
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO)) { std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError()); return 1; }
     const int init_h = 240 * st.window_scale;
-    const int init_w = st.bezel ? init_h * 16 / 9 : init_h * 4 / 3;
+    const int init_w = (st.bezel || st.aspect == 2 || st.aspect == 3) ? init_h * 16 / 9 : init_h * 4 / 3;
     SDL_Window* win = SDL_CreateWindow("Magic Knight Rayearth - FireHearth " FH_VERSION, init_w, init_h,
                                        SDL_WINDOW_RESIZABLE | (st.fullscreen ? RG_WINDOW_FULLSCREEN : 0));
     if (!win) { std::fprintf(stderr, "window: %s\n", SDL_GetError()); return 1; }
@@ -678,6 +787,7 @@ int main(int argc, char** argv) {
 #ifdef FH_HAVE_GPU
         if (gh.on()) gh.apply(sat, st);
 #endif
+        if (a.machine_changed) sync_machine_settings();
         if (a.close_menu) menu = false;
         if (a.quit_app) running = false;
     };
@@ -792,11 +902,18 @@ int main(int argc, char** argv) {
 #endif
         const int due = menu ? 0 : frames_due();
         for (int k = 0; k < due && running; k++) {
-            const uint16_t padw = read_pad(pads, st);
+            const uint16_t padw = read_pad_port(pads, st, 0);
             saturn_set_pad(sat, 0, padw);
+            if (pads.size() >= 2) saturn_set_pad(sat, 1, read_pad_port(pads, st, 1));
             if (pad_log) std::fprintf(pad_log, "%lld %04x\n", (long long)sat->frame_count, padw);
             saturn_run_frame(sat);
             treader.update(sat->wram_hi, tel);
+            {
+                const int64_t sec_off = (sat->cdb.fad >= sat->cdb.playing_start_fad)
+                                            ? (int64_t)(sat->cdb.fad - sat->cdb.playing_start_fad) : 0;
+                const int64_t ms = sec_off * 1000 / 150;
+                subs.update(sat->cdb.playing_file, ms, st.text_lang, st.subtitles);
+            }
             emu_frames++;
             push_audio();
 #ifdef FH_HAVE_GPU
@@ -806,7 +923,17 @@ int main(int argc, char** argv) {
                 vlog_clear(gh.log);
             } else
 #endif
+            {
                 fr.set_picture(sat->vdp2.frame, sat->vdp2.frame_w, sat->vdp2.frame_h);
+                if (tex_pack.enabled || !tex_pack.dump_dir.empty()) {
+                    const uint64_t h = TexPack::hash_rgba(fr.px.data(), fr.gw, fr.gh);
+                    tex_pack.maybe_dump(h, fr.px.data(), fr.gw, fr.gh);
+                    if (const TexEntry* rep = tex_pack.lookup(h)) {
+                        fr.gw = rep->w; fr.gh = rep->h;
+                        fr.px = rep->rgba;
+                    }
+                }
+            }
             if (sat->quit) running = false;
             if (max_frames >= 0 && emu_frames >= max_frames) running = false;
         }
@@ -821,7 +948,7 @@ int main(int argc, char** argv) {
             SDL_SubmitGPUCommandBuffer(gcb);
         }
 #endif
-        fr.draw(ren, ow, oh, st, tel, t, gpu_pic, gpu_pic && st.scanlines > 0);
+        fr.draw(ren, ow, oh, st, tel, t, gpu_pic, gpu_pic && st.scanlines > 0, &subs);
         if (menu) menu_ui.render(ren, ow, oh, st, FH_VERSION);
         if (!osd.empty() && SDL_GetTicksNS() < osd_until) {
             const float y = (float)oh - 24.0f;
@@ -908,6 +1035,7 @@ int main(int argc, char** argv) {
     SDL_Quit();
     native_detach(sat);
     saturn_destroy(sat);
+    if (has_alt_disc) disc_close(&alt_disc_obj);
     disc_close(&disc);
     return 0;
 }

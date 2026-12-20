@@ -143,7 +143,7 @@ void FUN_0601dfc8(u32 a0, u32 a1, u32 a2, u32 a3)
 }
 
 /* ROM 0x0601DFE2 */
-// @func 0x0601DFE2 MATCHING
+// @func 0x0601DFE2 DECOMPILED
 void FUN_0601dfe2(u32 a0, u32 a1, u32 a2, u32 a3)
 {
     G_060A4840->f0 = 1;
@@ -157,14 +157,14 @@ void FUN_0601dfe2(u32 a0, u32 a1, u32 a2, u32 a3)
 }
 
 /* ROM 0x0601E004 */
-// @func 0x0601E004 MATCHING
+// @func 0x0601E004 DECOMPILED
 void FUN_0601e004(void)
 {
     FUN_0601dfe2(G_060A1458 + 0x00A00000, G_060A145C + 0x00700000, 0, 0);
 }
 
 /* ROM 0x0601E01A */
-// @func 0x0601E01A MATCHING
+// @func 0x0601E01A DECOMPILED
 u32 FUN_0601e01a(void)
 {
     s32 both = G_060A4840->f2 & G_060A4840->f3;
@@ -210,7 +210,7 @@ void FUN_0601e066(void)
 }
 
 /* ROM 0x0601E06C */
-// @func 0x0601E06C MATCHING
+// @func 0x0601E06C DECOMPILED
 void thunk_thunk_FUN_0602c4fc(void)
 {
     CALL_0602C4FC();
@@ -274,7 +274,7 @@ void FUN_0601e116(s8 idx)
 }
 
 /* ROM 0x0601DEEC (standalone; zero literal pool references) */
-// @func 0x0601DEEC MATCHING
+// @func 0x0601DEEC DECOMPILED
 s32 FUN_0601deec(Obj_0601deec *o)
 {
     return (o->f_10 == 0 && o->f_11 == 0) ? 1 : 0;

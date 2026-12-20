@@ -33,6 +33,10 @@ extern const fh_native_block_t fh_native_blocks[];
 extern const int fh_native_block_count;
 extern const uint32_t fh_native_image_addr, fh_native_image_size, fh_native_image_crc;
 
+/* Portable decompiled C overrides from ../src (decomp_bridge.c). */
+extern const fh_native_block_t fh_decomp_overrides[];
+extern const int fh_decomp_override_count;
+
 /* Overlays (phase 7): disc files the game loads over a fixed area at run time (the stage
  * overlays OL00..OL15.BIN at 0x060D0000), recompiled the same way. A block runs only while
  * its bytes in RAM equal the file's. */

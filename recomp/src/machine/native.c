@@ -268,6 +268,10 @@ int native_attach(saturn_t *s, int mode, char *err, int errlen)
         uint32_t off = fh_native_blocks[i].addr - s->boot_addr;
         if (off < s->boot_size) g_table[off >> 1] = &fh_native_blocks[i];
     }
+    for (int i = 0; i < fh_decomp_override_count; i++) {
+        uint32_t off = fh_decomp_overrides[i].addr - s->boot_addr;
+        if (off < s->boot_size) g_table[off >> 1] = &fh_decomp_overrides[i];
+    }
     if (overlays_load(s)) { set_err(err, errlen, "out of memory"); return -1; }
     g_sat = s;
     g_base = s->boot_addr;

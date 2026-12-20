@@ -1,0 +1,34 @@
+# Continuous integration: run decompilation unit tests and disc-less recomp tests on every push and PR.
+name: ci
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  decomp-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run decompilation unit tests
+        run: make test
+
+  recomp-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build glslang-tools pkg-config libflac-dev libvorbis-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev \
+            libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev \
+            libgl1-mesa-dev libgles2-mesa-dev libasound2-dev libpulse-dev libpipewire-0.3-dev \
+            libdbus-1-dev libudev-dev libdecor-0-dev libdrm-dev libgbm-dev
+      - name: Configure and build recomp (interpreter, no disc)
+        run: |
+          cmake -S recomp -B recomp/build -G Ninja -DFH_FETCH_SDL=ON
+          cmake --build recomp/build
+      - name: Run disc-less ctest suite
+        run: ctest --test-dir recomp/build --output-on-failure

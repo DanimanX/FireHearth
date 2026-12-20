@@ -83,7 +83,7 @@ void FUN_06005fb6(void)
 }
 
 /* ROM 0x06005FD0 */
-// @func 0x06005FD0 DECOMPILED
+// @func 0x06005FD0 MATCHING
 void FUN_06005fd0(void)
 {
     CALL_060ACA88(6, 0, 0);

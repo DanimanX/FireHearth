@@ -6,6 +6,7 @@
  * filters, ISO9660 file system commands (0x70-0x75), TOC, sessions, authentication. */
 #include "saturn.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -127,6 +128,17 @@ static void load_dir(saturn_t *s, uint32_t lba, uint32_t size)
             c->fs_entry[c->fs_count].lba = elba;
             c->fs_entry[c->fs_count].size = esz;
             c->fs_entry[c->fs_count].flags = sec[i + 25];
+            {
+                uint8_t nlen = sec[i + 32];
+                char *dst = c->fs_entry[c->fs_count].name;
+                size_t k = 0;
+                for (uint8_t j = 0; j < nlen && k + 1 < 32; j++) {
+                    char ch = (char)sec[i + 33 + j];
+                    if (ch == ';') break;
+                    dst[k++] = ch;
+                }
+                dst[k] = '\0';
+            }
             /* file number: from the CD-XA system use area when present (mode 2 files), else 0 */
             {
                 uint8_t fn = 0;
@@ -142,6 +154,54 @@ static void load_dir(saturn_t *s, uint32_t lba, uint32_t size)
     c->fs_valid = 1;
 }
 
+static int is_audio_asset_name(const char *name)
+{
+    const char *dot = strrchr(name, '.');
+    if (!dot) return 0;
+    char ext[8];
+    size_t i = 0;
+    for (const char *p = dot; *p && i + 1 < sizeof ext; p++) ext[i++] = (char)toupper((unsigned char)*p);
+    ext[i] = '\0';
+    return strcmp(ext, ".ADP") == 0 || strcmp(ext, ".CPK") == 0 || strcmp(ext, ".SND") == 0;
+}
+
+static void begin_file_play(saturn_t *s, const char *name, uint32_t start_fad)
+{
+    cdb_t *c = &s->cdb;
+    c->overlay_lba = 0;
+    c->overlay_sectors = 0;
+    if (!name || !*name) {
+        c->playing_file[0] = '\0';
+        c->playing_start_fad = start_fad;
+        return;
+    }
+    if (c->dir_path[0]) snprintf(c->playing_file, sizeof c->playing_file, "%.31s/%.31s", c->dir_path, name);
+    else snprintf(c->playing_file, sizeof c->playing_file, "%.63s", name);
+    c->playing_start_fad = start_fad;
+    if (s->audio_disc && is_audio_asset_name(c->playing_file)) {
+        uint32_t olba = 0, osz = 0;
+        if (disc_find(s->audio_disc, c->playing_file, &olba, &osz) == 0) {
+            c->overlay_lba = olba;
+            c->overlay_sectors = (osz + 2047u) / 2048u;
+        }
+    }
+}
+
+static void match_play_file_by_fad(saturn_t *s, uint32_t fad)
+{
+    cdb_t *c = &s->cdb;
+    if (!c->fs_valid || fad < LEAD) return;
+    uint32_t lba = fad - LEAD;
+    for (int i = 0; i < c->fs_count; i++) {
+        if (c->fs_entry[i].flags & 2) continue;
+        uint32_t secs = (c->fs_entry[i].size + 2047u) / 2048u;
+        if (lba >= c->fs_entry[i].lba && lba < c->fs_entry[i].lba + secs) {
+            begin_file_play(s, c->fs_entry[i].name, c->fs_entry[i].lba + LEAD);
+            return;
+        }
+    }
+}
+
 /* ------------------------------------------------------------- playback */
 
 static void deliver_sector(saturn_t *s, uint32_t fad)
@@ -154,7 +214,16 @@ static void deliver_sector(saturn_t *s, uint32_t fad)
     if (idx < 0) return;
     cdb_sector_t *sec = &c->pool[idx];
     memset(sec, 0, sizeof *sec);
-    if (disc_read_raw(s->disc, fad - LEAD, sec->data)) {
+    disc_t *src_disc = s->disc;
+    uint32_t read_lba = fad - LEAD;
+    if (s->audio_disc && s->audio_overlay_on && c->overlay_lba > 0 && fad >= c->playing_start_fad) {
+        uint32_t off = fad - c->playing_start_fad;
+        if (off < c->overlay_sectors) {
+            src_disc = s->audio_disc;
+            read_lba = c->overlay_lba + off;
+        }
+    }
+    if (disc_read_raw(src_disc, read_lba, sec->data)) {
         /* 2048-byte image: synthesise sync + header around the user data */
         static const uint8_t sync[12] = {0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0};
         memcpy(sec->data, sync, 12);
@@ -163,7 +232,7 @@ static void deliver_sector(saturn_t *s, uint32_t fad)
         sec->data[13] = (uint8_t)((sct / 10) << 4 | sct % 10);
         sec->data[14] = (uint8_t)((fr / 10) << 4 | fr % 10);
         sec->data[15] = 1;
-        if (disc_read(s->disc, fad - LEAD, sec->data + 16)) return;
+        if (disc_read(src_disc, read_lba, sec->data + 16)) return;
     }
     sec->fad = fad;
     sec->size = 2048;
@@ -213,7 +282,7 @@ void cdb_line(saturn_t *s)
         c->next_sector_cycles += 75 * c->speed;
         int budget = 0;
         while (c->next_sector_cycles >= 15734) { c->next_sector_cycles -= 15734; budget++; }
-        if (c->fast) budget += 2;
+        if (c->fast) budget += 8;
         for (; budget > 0 && c->play_type; budget--) {
             if (c->fad >= c->play_end) {
                 if (c->play_repeat < c->play_max_repeat || c->play_max_repeat == 0xF) {
@@ -234,11 +303,28 @@ void cdb_line(saturn_t *s)
             } else {
                 /* CD-DA plays at 1x whatever the data speed: wait while the mixer has enough */
                 if (((c->cdda_wr - c->cdda_rd) & 0xFFFFFFFFu) > 8192 - 588) break;
-                uint8_t raw[2352];
-                if (!disc_read_raw(s->disc, c->fad - LEAD, raw)) {
+                int16_t rep[588 * 2];
+                uint32_t tr_start = (tr != 0xFF && tr <= s->disc->ntracks) ? (s->disc->track[tr - 1].start_lba + LEAD) : LEAD;
+                uint32_t sec_off = c->fad >= tr_start ? c->fad - tr_start : 0;
+                if (s->cdda_read && tr != 0xFF && s->cdda_read(s->cdda_ctx, tr, sec_off, rep)) {
                     for (int i = 0; i < 588; i++, c->cdda_wr++) {
-                        c->cdda_ring[(c->cdda_wr & 8191) * 2] = (int16_t)(raw[i * 4] | raw[i * 4 + 1] << 8);
-                        c->cdda_ring[(c->cdda_wr & 8191) * 2 + 1] = (int16_t)(raw[i * 4 + 2] | raw[i * 4 + 3] << 8);
+                        c->cdda_ring[(c->cdda_wr & 8191) * 2] = rep[i * 2];
+                        c->cdda_ring[(c->cdda_wr & 8191) * 2 + 1] = rep[i * 2 + 1];
+                    }
+                } else {
+                    uint8_t raw[2352];
+                    int ok_raw = -1;
+                    if (s->audio_disc && s->audio_overlay_on && tr != 0xFF && tr <= s->audio_disc->ntracks &&
+                        s->audio_disc->track[tr - 1].audio) {
+                        uint32_t alt_lba = s->audio_disc->track[tr - 1].start_lba + sec_off;
+                        ok_raw = disc_read_raw(s->audio_disc, alt_lba, raw);
+                    }
+                    if (ok_raw != 0) ok_raw = disc_read_raw(s->disc, c->fad - LEAD, raw);
+                    if (ok_raw == 0) {
+                        for (int i = 0; i < 588; i++, c->cdda_wr++) {
+                            c->cdda_ring[(c->cdda_wr & 8191) * 2] = (int16_t)(raw[i * 4] | raw[i * 4 + 1] << 8);
+                            c->cdda_ring[(c->cdda_wr & 8191) * 2 + 1] = (int16_t)(raw[i * 4 + 2] | raw[i * 4 + 3] << 8);
+                        }
                     }
                 }
                 c->cdda_fad = c->fad;
@@ -436,6 +522,7 @@ static void execute(saturn_t *s)
             else c->play_end = track_end_fad(s, (int)(en >> 8));
         }
         if ((mode & 0x7F) != 0x7F) { c->play_max_repeat = mode & 0xF; c->play_repeat = 0; }
+        match_play_file_by_fad(s, c->fad);
         c->play_type = 1;
         c->status = ST_PLAY;
         report(s, ST_PLAY);
@@ -640,8 +727,26 @@ static void execute(saturn_t *s)
     }
     case 0x67: c->rr[0] = (uint16_t)(cur_status(s) << 8); c->rr[1] = c->rr[2] = c->rr[3] = 0; break;
     case 0x70: {                                                        /* change directory */
-        if (q24 == 0xFFFFFF) load_dir(s, s->disc->root_lba, s->disc->root_size);
-        else if ((int)q24 < c->fs_count && (c->fs_entry[q24].flags & 2)) load_dir(s, c->fs_entry[q24].lba, c->fs_entry[q24].size);
+        if (q24 == 0xFFFFFF) {
+            c->dir_path[0] = '\0';
+            load_dir(s, s->disc->root_lba, s->disc->root_size);
+        } else if ((int)q24 < c->fs_count && (c->fs_entry[q24].flags & 2)) {
+            if (q24 == 0 || (c->fs_entry[q24].lba == s->disc->root_lba)) {
+                c->dir_path[0] = '\0';
+            } else if (q24 == 1) {
+                char *sl = strrchr(c->dir_path, '/');
+                if (sl) *sl = '\0'; else c->dir_path[0] = '\0';
+            } else if (c->fs_entry[q24].name[0]) {
+                if (c->dir_path[0]) {
+                    char tmp[64];
+                    snprintf(tmp, sizeof tmp, "%s/%s", c->dir_path, c->fs_entry[q24].name);
+                    snprintf(c->dir_path, sizeof c->dir_path, "%s", tmp);
+                } else {
+                    snprintf(c->dir_path, sizeof c->dir_path, "%s", c->fs_entry[q24].name);
+                }
+            }
+            load_dir(s, c->fs_entry[q24].lba, c->fs_entry[q24].size);
+        }
         report(s, cur_status(s)); set_hirq |= HIRQ_EFLS;
         break;
     }
@@ -689,6 +794,7 @@ static void execute(saturn_t *s)
         if (id < c->fs_count) {
             uint32_t start = c->fs_entry[id].lba + LEAD + p24;
             uint32_t secs = (c->fs_entry[id].size + 2047) / 2048;
+            begin_file_play(s, c->fs_entry[id].name, c->fs_entry[id].lba + LEAD);
             c->cd_conn = (uint8_t)fsel;
             c->play_start = c->fad = start;
             c->play_end = c->fs_entry[id].lba + LEAD + secs;

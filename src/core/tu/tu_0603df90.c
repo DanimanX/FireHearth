@@ -62,7 +62,7 @@ void FUN_0603df90(void)
 }
 
 /* ROM 0x0603DFE6 */
-// @func 0x0603DFE6 DECOMPILED
+// @func 0x0603DFE6 MATCHING
 void FUN_0603dfe6(void)
 {
     void *buf = (void *)0x00263800;

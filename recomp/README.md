@@ -12,35 +12,37 @@ on the FireHearth decompilation in this repository. Architecture and phases:
 
 ## State
 
-Phases 1–5 are done (details in [`docs/PLAN.md`](docs/PLAN.md)):
+Phases 1–8 are done, and Phase 9 packaging is built in CI (details in [`docs/PLAN.md`](docs/PLAN.md)):
 
-- host: window, settings, in-game menu, illustrated 16:9 bezel with animated
-  gems, magic circles and particles, disc identification;
-- machine: SH-2 interpreter, SCU, SMPC, CD block HLE, VDP1/VDP2 software renderer,
-  SCSP with the game's own sound driver on a 68000 — no BIOS needed. The game
-  boots through the intro movie, title and main menu, picture-identical to Yabause;
+- host: window, settings, in-game menu, full-screen upscaling by default (4:3, Integer,
+  Full Screen, and 16:9 Widescreen selectable in VIDEO), optional illustrated 16:9 bezel
+  with animated gems, magic circles and particles, 2-gamepad support, disc identification;
+- audio & language defaults: Japanese audio and English text/subtitles by default, all
+  selectable in the menu (AUDIO → Audio Language, VIDEO → Subtitles, SYSTEM → Text & Subtitles),
+  with live Undub/USA audio disc overlay and `.srt` / built-in FMV subtitle rendering;
+- machine: SH-2 interpreter, SCU, SMPC, CD block HLE (with Fast CD Loading toggle),
+  VDP1/VDP2 software renderer, SCSP with the game's own sound driver on a 68000 — no BIOS
+  needed. The game boots through the intro movie, title and main menu, picture-identical to Yabause;
 - native code: the boot program and the 16 stage overlays are recompiled to C at
-  build time from your disc, on both SH-2s; in gameplay 99.99 % of the game's
-  instructions run native, checked block by block against the interpreter
-  (`--verify`, zero divergences over a gameplay stretch);
-- sound: SCSP slots, envelopes, FM, effect DSP and CD-DA, played through SDL;
-  boot, intro movie and title correlate 0.99 with Yabause;
+  build time from your disc, on both SH-2s, with a gradual decompiled-C override bridge
+  (`src/machine/decomp_bridge.c`); in gameplay 99.99 % of the game's instructions run native,
+  checked block by block against the interpreter (`--verify`, zero divergences over a gameplay stretch);
+- sound: SCSP slots, envelopes, FM, effect DSP and CD-DA (with `music/trackNN.flac|ogg|wav`
+  replacement support via AUDIO → CD Music), played through SDL; boot, intro movie and title
+  correlate 0.99 with Yabause;
 - your own Saturn BIOS, when found, boots the game as on the console (Saturn logo,
-  the BIOS loads the disc itself); without one, the built-in HLE BIOS does.
-
-- GPU video (SDL_GPU, Vulkan): VDP1 and VDP2 redrawn at 1×–8× the native 320×224
-  by compute shaders, bit-identical to the software renderer at 1×; optional xBR,
-  CRT look and a smoothed intro movie. Falls back to the software picture without
-  a Vulkan device (`--software-video` forces it).
-
+  the BIOS loads the disc itself); without one, the built-in HLE BIOS does;
+- GPU video (SDL_GPU, Vulkan SPIR-V and optional Metal MSL via `spirv-cross`): VDP1 and VDP2
+  redrawn at 1×–8× the native 320×224 by compute shaders, bit-identical to the software renderer
+  at 1×; optional xBR, HD texture packs (`textures/<hash>.png`, `--dump-textures DIR`), CRT look
+  and a smoothed intro movie. Falls back to the software picture without a GPU device
+  (`--software-video` forces it);
 - Audio Remaster (menu AUDIO → Audio Engine, `audio_remaster=` in `settings.ini`): an
   optional mastering pass on the SCSP mix (DC block, 3-band EQ, exciter, bass-safe
   widening, light plate reverb, compressor) loudness-matched to the Original, which
-  stays bit-for-bit the plain mix when the pass is off; switching crossfades in 20 ms.
+  stays bit-for-bit the plain mix when the pass is off; switching crossfades in 20 ms;
 - Save states (F2/F4, slots F6/F7), rebinding (menu INPUT) and the party on the bezel
   (HP, MP, knight in play, spells).
-
-CD-DA replacement files are not done yet.
 
 ## Packages
 

@@ -122,7 +122,7 @@ void FUN_0601bb9e(u8 *o)
 }
 
 /* ROM 0x0601BBB8 */
-// @func 0x0601BBB8 MATCHING
+// @func 0x0601BBB8 DECOMPILED
 void FUN_0601bbb8(u8 *o)
 {
     s32 v = *(volatile s32 *)(o + 44);

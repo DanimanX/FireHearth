@@ -12,6 +12,15 @@
 #include "vdp2_compose_spv.h"
 #include "xbr_spv.h"
 #include "crt_spv.h"
+#ifdef FH_HAVE_MSL
+#include "vdp1_cpufb_msl.h"
+#include "vdp1_erase_msl.h"
+#include "vdp1_prep_msl.h"
+#include "vdp1_raster_msl.h"
+#include "vdp2_compose_msl.h"
+#include "xbr_msl.h"
+#include "crt_msl.h"
+#endif
 
 static_assert(sizeof(v1_cmd_t) == 60, "v1_cmd_t layout is read by vdp1_common.glsl");
 static_assert(sizeof(v1_job_t) == 32, "v1_job_t layout is read by vdp1_common.glsl");
@@ -25,12 +34,13 @@ uint32_t groups(uint32_t n, uint32_t g) { return (n + g - 1) / g; }
 
 SDL_GPUComputePipeline* GpuVideo::make_pipeline(const uint8_t* code, size_t size, uint32_t ro_textures, uint32_t ro_buffers,
                                                 uint32_t rw_buffers, uint32_t rw_textures, uint32_t uniforms, uint32_t tx, uint32_t ty) {
+    const SDL_GPUShaderFormat fmts = SDL_GetGPUShaderFormats(dev_);
     SDL_GPUComputePipelineCreateInfo ci{};
     ci.num_readonly_storage_textures = ro_textures;
     ci.code = code;
     ci.code_size = size;
-    ci.entrypoint = "main";
-    ci.format = SDL_GPU_SHADERFORMAT_SPIRV;
+    ci.entrypoint = (fmts & SDL_GPU_SHADERFORMAT_MSL) && !(fmts & SDL_GPU_SHADERFORMAT_SPIRV) ? "main0" : "main";
+    ci.format = (fmts & SDL_GPU_SHADERFORMAT_SPIRV) ? SDL_GPU_SHADERFORMAT_SPIRV : SDL_GPU_SHADERFORMAT_MSL;
     ci.num_readonly_storage_buffers = ro_buffers;
     ci.num_readwrite_storage_buffers = rw_buffers;
     ci.num_readwrite_storage_textures = rw_textures;
@@ -43,17 +53,30 @@ SDL_GPUComputePipeline* GpuVideo::make_pipeline(const uint8_t* code, size_t size
 
 bool GpuVideo::init(SDL_GPUDevice* dev, int scale) {
     dev_ = dev;
-    if (!(SDL_GetGPUShaderFormats(dev) & SDL_GPU_SHADERFORMAT_SPIRV)) {
-        SDL_SetError("GPU device does not take SPIR-V shaders");
+    const SDL_GPUShaderFormat fmts = SDL_GetGPUShaderFormats(dev);
+    const bool use_spv = (fmts & SDL_GPU_SHADERFORMAT_SPIRV) != 0;
+#ifdef FH_HAVE_MSL
+    const bool use_msl = !use_spv && ((fmts & SDL_GPU_SHADERFORMAT_MSL) != 0);
+#else
+    const bool use_msl = false;
+#endif
+    if (!use_spv && !use_msl) {
+        SDL_SetError("GPU device does not accept any embedded shader format (SPIR-V / MSL)");
         return false;
     }
-    p_prep_ = make_pipeline(vdp1_prep_spv, sizeof vdp1_prep_spv, 0, 3, 1, 0, 1, 64, 1);
-    p_raster_ = make_pipeline(vdp1_raster_spv, sizeof vdp1_raster_spv, 0, 6, 1, 0, 1, 16, 16);
-    p_erase_ = make_pipeline(vdp1_erase_spv, sizeof vdp1_erase_spv, 0, 0, 1, 0, 1, 16, 16);
-    p_cpufb_ = make_pipeline(vdp1_cpufb_spv, sizeof vdp1_cpufb_spv, 0, 1, 1, 0, 1, 64, 1);
-    p_compose_ = make_pipeline(vdp2_compose_spv, sizeof vdp2_compose_spv, 0, 4, 0, 1, 1, 16, 16);
-    p_xbr_ = make_pipeline(xbr_spv, sizeof xbr_spv, 1, 0, 0, 1, 1, 16, 16);
-    p_crt_ = make_pipeline(crt_spv, sizeof crt_spv, 1, 0, 0, 1, 1, 16, 16);
+#ifdef FH_HAVE_MSL
+#define FH_SH(name) (use_spv ? name##_spv : name##_msl), (use_spv ? sizeof name##_spv : sizeof name##_msl)
+#else
+#define FH_SH(name) name##_spv, sizeof name##_spv
+#endif
+    p_prep_ = make_pipeline(FH_SH(vdp1_prep), 0, 3, 1, 0, 1, 64, 1);
+    p_raster_ = make_pipeline(FH_SH(vdp1_raster), 0, 6, 1, 0, 1, 16, 16);
+    p_erase_ = make_pipeline(FH_SH(vdp1_erase), 0, 0, 1, 0, 1, 16, 16);
+    p_cpufb_ = make_pipeline(FH_SH(vdp1_cpufb), 0, 1, 1, 0, 1, 64, 1);
+    p_compose_ = make_pipeline(FH_SH(vdp2_compose), 0, 4, 0, 1, 1, 16, 16);
+    p_xbr_ = make_pipeline(FH_SH(xbr), 1, 0, 0, 1, 1, 16, 16);
+    p_crt_ = make_pipeline(FH_SH(crt), 1, 0, 0, 1, 1, 16, 16);
+#undef FH_SH
     if (!p_prep_ || !p_raster_ || !p_erase_ || !p_cpufb_ || !p_compose_ || !p_xbr_ || !p_crt_) return false;
     return set_scale(scale);
 }

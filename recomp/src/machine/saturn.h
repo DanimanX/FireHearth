@@ -109,8 +109,13 @@ typedef struct {
     uint32_t dir_lba, dir_size;  /* current directory */
     int fs_first;               /* file id of the first entry of the read directory */
     int fs_count;
-    struct { uint32_t lba, size; uint8_t flags, fn; } fs_entry[256];
+    struct { uint32_t lba, size; uint8_t flags, fn; char name[32]; } fs_entry[256];
     int fs_valid;
+    char dir_path[64];          /* current ISO9660 directory path (empty = root) */
+    char playing_file[64];      /* ISO9660 path of the file currently being played/streamed */
+    uint32_t playing_start_fad; /* start FAD of playing_file */
+    uint32_t overlay_lba;       /* matching LBA on audio_disc when active, or 0 */
+    uint32_t overlay_sectors;   /* sector count of matching file on audio_disc */
     /* periodic status */
     int64_t next_sector_cycles;
     int periodic_lines;
@@ -234,6 +239,12 @@ struct saturn {
     int verbose;
     uint64_t unmapped_reads, unmapped_writes;
     struct video_log *vlog;     /* optional record of the frame's video work (video_log.h) */
+    /* Host-side CD-DA replacement callback (returns 1 if 588 stereo frames were filled) */
+    int (*cdda_read)(void *ctx, int track, uint32_t sector_off, int16_t *out);
+    void *cdda_ctx;
+    /* Optional secondary disc for live JP/EN voice & FMV audio overlay */
+    disc_t *audio_disc;
+    int audio_overlay_on;
 };
 
 /* Allocate and power on the machine with the given disc (must stay open). Returns NULL on error. */

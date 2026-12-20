@@ -8,21 +8,25 @@
 // settings.ini: key=value lines, '#' comments. Same format as the other recomp hosts.
 struct Settings {
     std::string disc;              // .cue / .iso of the user's own disc
+    std::string alt_disc;          // optional secondary disc for JP/EN audio overlay (e.g. Undub + USA)
     std::string bios;              // the user's own Saturn BIOS ROM; empty = look for one (see find_bios), "hle" = built-in
     int window_scale = 3;          // initial window height = 240 * window_scale
     int render_scale = 1;          // internal resolution multiplier 1..8 (GPU video: VDP1/VDP2 redrawn at N x)
-    int aspect = 0;                // 0 = 4:3, 1 = integer, 2 = stretch (bezel off)
+    int aspect = 2;                // 0 = 4:3, 1 = integer, 2 = full screen (fill), 3 = 16:9 widescreen
     bool linear = false;
     bool show_fps = false;
     bool fullscreen = false;
     int volume = 100;              // 0..100
     int boost_db = 12;             // 0..24 dB before the soft limiter
     bool audio_remaster = true;    // Original SCSP mix or Remaster DSP
-    bool cdda_replace = true;      // use music/trackNN.flac|ogg when present instead of the disc's CD-DA
-    bool hd_textures = false;      // live xBR on VDP1 sprites / VDP2 tiles
+    bool cdda_replace = true;      // use music/trackNN.flac|ogg|wav when present instead of the disc's CD-DA
+    int audio_lang = 0;            // 0 = Japanese (default), 1 = English
+    int text_lang = 0;             // 0 = English (default), 1 = Japanese
+    bool subtitles = true;         // show subtitles (English by default) during voiced FMVs / cutscenes
+    bool hd_textures = false;      // live xBR on VDP1 sprites / VDP2 tiles + textures/ PNG packs
     bool fmv_upscale = true;       // smooth upscale + deblock of Cinepak movies
     bool fast_cd = true;           // serve CD reads instantly (off = original seek/read timing)
-    bool bezel = true;             // 16:9 illustrated bezel
+    bool bezel = false;            // 16:9 illustrated bezel (off by default so the game fills the screen)
     bool bezel_anim = true;        // glowing gems, magic circles, embers and sparkles
     bool bezel_hud = true;         // gems follow each knight's HP (needs mapped telemetry)
     int scanlines = 0;             // 0 = Off, 1 = Subtle, 2 = Strong
@@ -36,9 +40,10 @@ struct Settings {
     }
 
     void reset_defaults() {
-        std::string d = disc, b = bios;
+        std::string d = disc, ad = alt_disc, b = bios;
         *this = Settings{};
         disc = d;
+        alt_disc = ad;
         bios = b;
     }
 
@@ -57,6 +62,7 @@ struct Settings {
             std::string k = line;
             const int iv = std::atoi(v);
             if (k == "disc") disc = v;
+            else if (k == "alt_disc") alt_disc = v;
             else if (k == "bios") bios = v;
             else if (k == "window_scale") window_scale = iv;
             else if (k == "render_scale") render_scale = iv;
@@ -68,6 +74,9 @@ struct Settings {
             else if (k == "boost_db") boost_db = iv;
             else if (k == "audio_remaster") audio_remaster = iv != 0;
             else if (k == "cdda_replace") cdda_replace = iv != 0;
+            else if (k == "audio_lang") audio_lang = iv;
+            else if (k == "text_lang") text_lang = iv;
+            else if (k == "subtitles") subtitles = iv != 0;
             else if (k == "hd_textures") hd_textures = iv != 0;
             else if (k == "fmv_upscale") fmv_upscale = iv != 0;
             else if (k == "fast_cd") fast_cd = iv != 0;
@@ -88,7 +97,9 @@ struct Settings {
         window_scale = clampi(window_scale, 1, 8, 3);
         volume = clampi(volume, 0, 100, 100);
         boost_db = clampi(boost_db, 0, 24, 12);
-        aspect = clampi(aspect, 0, 2, 0);
+        aspect = clampi(aspect, 0, 3, 2);
+        audio_lang = clampi(audio_lang, 0, 1, 0);
+        text_lang = clampi(text_lang, 0, 1, 0);
         scanlines = clampi(scanlines, 0, 2, 0);
     }
 
@@ -97,12 +108,14 @@ struct Settings {
         if (!f) return;
         std::fprintf(f,
             "# FireHearth (Magic Knight Rayearth recomp) settings\n"
-            "disc=%s\nbios=%s\nwindow_scale=%d\nrender_scale=%d\naspect=%d\nlinear=%d\nshow_fps=%d\nfullscreen=%d\n"
+            "disc=%s\nalt_disc=%s\nbios=%s\nwindow_scale=%d\nrender_scale=%d\naspect=%d\nlinear=%d\nshow_fps=%d\nfullscreen=%d\n"
             "volume=%d\nboost_db=%d\naudio_remaster=%d\ncdda_replace=%d\n"
+            "audio_lang=%d\ntext_lang=%d\nsubtitles=%d\n"
             "hd_textures=%d\nfmv_upscale=%d\nfast_cd=%d\n"
             "bezel=%d\nbezel_anim=%d\nbezel_hud=%d\nscanlines=%d\nrenderer=%s\n",
-            disc.c_str(), bios.c_str(), window_scale, render_scale, aspect, linear, show_fps, fullscreen,
+            disc.c_str(), alt_disc.c_str(), bios.c_str(), window_scale, render_scale, aspect, linear, show_fps, fullscreen,
             volume, boost_db, audio_remaster, cdda_replace,
+            audio_lang, text_lang, subtitles,
             hd_textures, fmv_upscale, fast_cd,
             bezel, bezel_anim, bezel_hud, scanlines, renderer.c_str());
         std::fprintf(f, "# controls: key_<button>=SDL key name (empty = none), pad_<button>=south east west north\n"

@@ -199,7 +199,7 @@ void FUN_06009162(void)
     FUN_06009136();
 }
 
-/* @func 0x06009166 DECOMPILED */
+/* @func 0x06009166 MATCHING */
 ObjInfo *FUN_06009166(void)
 {
     ObjInfo *p = (ObjInfo *)mkr_malloc(36, 2);

@@ -121,6 +121,10 @@ int saturn_load_state(saturn_t *s, const char *path, char *err, int errlen)
     n->boot_addr = s->boot_addr;
     n->boot_size = s->boot_size;
     n->vlog = s->vlog;
+    n->cdda_read = s->cdda_read;
+    n->cdda_ctx = s->cdda_ctx;
+    n->audio_disc = s->audio_disc;
+    n->audio_overlay_on = s->audio_overlay_on;
     n->vdp2.frame = s->vdp2.frame;
     memcpy(n->bram.path, s->bram.path, sizeof n->bram.path);
     n->verbose = s->verbose;

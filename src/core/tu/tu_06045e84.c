@@ -24,7 +24,7 @@ s32 FUN_06045e84(Obj_06045E84 *obj, u8 slot)
     return 1;
 }
 
-/* @func 0x06045EC2 DECOMPILED */
+/* @func 0x06045EC2 MATCHING */
 void FUN_06045ec2(u32 obj)
 {
     FUN_0600cfd4(obj, *(u32 *)(obj + 236) << 16, 1, 0);

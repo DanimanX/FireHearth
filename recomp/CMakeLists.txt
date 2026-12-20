@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FireHearthRecomp VERSION 0.1.0 LANGUAGES C CXX)
+project(FireHearthRecomp VERSION 0.0.1 LANGUAGES C CXX)
 
 # Native PC recompilation of Magic Knight Rayearth (Sega Saturn, USA), built on the FireHearth
 # decompilation in ../src. Host layer modelled on ReplicantGaiden (SDL3 desktop, SDL2 handhelds).
@@ -104,10 +104,10 @@ if(FH_DISC)
             src/machine/sh2_ops.h
     COMMENT "Recompiling the boot program and stage overlays to C (sh2recomp)"
     VERBATIM)
-  add_library(fhnative STATIC src/machine/native.c ${FH_GEN_FILES})
+  add_library(fhnative STATIC src/machine/native.c src/machine/decomp_bridge.c ${FH_GEN_FILES})
   set_source_files_properties(${FH_GEN_FILES} PROPERTIES COMPILE_OPTIONS "-w;-O1")
 else()
-  add_library(fhnative STATIC src/machine/native.c src/machine/native_none.c)
+  add_library(fhnative STATIC src/machine/native.c src/machine/decomp_bridge.c src/machine/native_none.c)
 endif()
 target_link_libraries(fhnative PUBLIC fhmachine)
 
@@ -120,6 +120,7 @@ set(FH_GPU OFF)
 if(NOT FH_SDL2)
   find_program(GLSLC glslc)
   find_program(GLSLANG glslangValidator)
+  find_program(SPIRV_CROSS spirv-cross)
   if(GLSLC OR GLSLANG)
     set(FH_GPU ON)
     set(FH_SPV_DIR ${CMAKE_BINARY_DIR}/spv)
@@ -139,8 +140,20 @@ if(NOT FH_SDL2)
         DEPENDS ${src} ${CMAKE_CURRENT_SOURCE_DIR}/src/gpu/shaders/vdp1_common.glsl ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spv.cmake
         COMMENT "Compiling shader ${sh}")
       list(APPEND FH_SPV_HEADERS ${FH_SPV_DIR}/${sh}_spv.h)
+      if(SPIRV_CROSS)
+        add_custom_command(
+          OUTPUT ${FH_SPV_DIR}/${sh}_msl.h
+          COMMAND ${SPIRV_CROSS} --msl --msl-version 20100 ${FH_SPV_DIR}/${sh}.spv --output ${FH_SPV_DIR}/${sh}.metal
+          COMMAND ${CMAKE_COMMAND} -DIN=${FH_SPV_DIR}/${sh}.metal -DOUT=${FH_SPV_DIR}/${sh}_msl.h -DNAME=${sh}_msl -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spv.cmake
+          DEPENDS ${FH_SPV_DIR}/${sh}_spv.h ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spv.cmake
+          COMMENT "Translating shader ${sh} to MSL (Metal)")
+        list(APPEND FH_SPV_HEADERS ${FH_SPV_DIR}/${sh}_msl.h)
+      endif()
     endforeach()
     add_library(fhgpu STATIC src/gpu/gpu_video.cpp ${FH_SPV_HEADERS})
+    if(SPIRV_CROSS)
+      target_compile_definitions(fhgpu PUBLIC FH_HAVE_MSL=1)
+    endif()
     target_include_directories(fhgpu PUBLIC src/gpu PRIVATE ${FH_SPV_DIR})
     target_link_libraries(fhgpu PUBLIC ${FH_SDL_TARGET} fhmachine)
     target_compile_options(fhgpu PRIVATE -Wall -Wextra)
@@ -164,11 +177,29 @@ add_executable(firehearth
   src/host/main.cpp
   src/host/bezel.cpp
   src/host/menu.cpp
-  src/host/audio_remaster.cpp)
+  src/host/audio_remaster.cpp
+  src/host/cdda_player.cpp
+  src/host/subtitles.cpp
+  src/host/tex_pack.cpp)
 target_link_libraries(firehearth PRIVATE ${FH_SDL_TARGET} fhnative fhdisc fhvideo fhimage)
 target_compile_options(firehearth PRIVATE -Wall -Wextra)
 target_compile_definitions(firehearth PRIVATE FH_VERSION="${PROJECT_VERSION}"
                                               FH_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
+
+# Optional FLAC / Ogg Vorbis decoders for CD-DA replacement tracks (WAV is always built-in).
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+  pkg_check_modules(FH_FLAC QUIET IMPORTED_TARGET flac)
+  if(FH_FLAC_FOUND)
+    target_link_libraries(firehearth PRIVATE PkgConfig::FH_FLAC)
+    target_compile_definitions(firehearth PRIVATE FH_HAVE_FLAC=1)
+  endif()
+  pkg_check_modules(FH_VORBISFILE QUIET IMPORTED_TARGET vorbisfile)
+  if(FH_VORBISFILE_FOUND)
+    target_link_libraries(firehearth PRIVATE PkgConfig::FH_VORBISFILE)
+    target_compile_definitions(firehearth PRIVATE FH_HAVE_VORBIS=1)
+  endif()
+endif()
 if(FH_GPU)
   target_link_libraries(firehearth PRIVATE fhgpu)
   target_compile_definitions(firehearth PRIVATE FH_HAVE_GPU=1)
