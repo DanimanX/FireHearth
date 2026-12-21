@@ -61,7 +61,7 @@ MenuAction MenuUI::handle_key(SDL_Keycode k, Settings& st) {
         if (enter && sel < SB_COUNT) capture = sel;
         else if (enter && sel == SB_COUNT) st.reset_bindings();
     } else if (tab == 4) {
-        if (sel == 0) { st.text_lang = (st.text_lang + step + 2) % 2; act.machine_changed = true; }
+        if (sel == 0) { st.text_lang = (st.text_lang + step + 3) % 3; act.machine_changed = true; }
         else if (sel == 1) { st.fast_cd = !st.fast_cd; act.machine_changed = true; }
         else if (sel == 2 && enter) { st.save("settings.ini"); act.close_menu = true; }
         else if (sel == 3 && enter) { st.reset_defaults(); act.video_changed = true; act.machine_changed = true; }
@@ -127,7 +127,7 @@ void MenuUI::render(SDL_Renderer* ren, int ow, int oh, const Settings& st, const
     static const char* const kAspects[] = {"4:3 Original", "Integer", "Full Screen", "16:9 Widescreen"};
     static const char* const kScan[] = {"Off", "Subtle", "Strong"};
     static const char* const kAudioLang[] = {"Japanese", "English"};
-    static const char* const kTextLang[] = {"English", "Japanese"};
+    static const char* const kTextLang[] = {"English", "Japanese", "Portuguese"};
     char lines[SB_COUNT + 1][72];
     const char* help = "";
     const char* const kTabHelp = "Left/Right or Q/E (L1/R1) to switch tabs";
@@ -186,7 +186,7 @@ void MenuUI::render(SDL_Renderer* ren, int ow, int oh, const Settings& st, const
         std::snprintf(lines[3], 72, "Reset Defaults");
         std::snprintf(lines[4], 72, "Quit");
         static const char* const kHelp[5] = {
-            "Text/subtitle language: English (default) or Japanese", "Serve disc reads instantly",
+            "Text/subtitle language: English, Japanese or Portuguese", "Serve disc reads instantly",
             "Write settings.ini and resume", "Restore default settings",
             "Save settings and exit"};
         help = sel >= 0 ? kHelp[sel] : kTabHelp;

@@ -95,8 +95,24 @@ static void finish_command(saturn_t *s)
         scu_raise(s, SCU_SMPC);
         return;
     }
-    case CMD_SSHON:                                       /* the slave runs BIOS code: real BIOS only */
-        if (s->real_bios) { sh2_reset(&s->ssh2); s->slave_on = 1; }
+    case CMD_SSHON:
+        if (s->real_bios) {
+            sh2_reset(&s->ssh2);
+            s->slave_on = 1;
+        } else {
+            /* HLE BIOS: vector 0x94 (0x06000250) holds the game's slave SH-2 entry
+             * registered via SYS_SETSINT(0x94, entry). Boot the slave directly there. */
+            uint32_t entry = (uint32_t)s->wram_hi[0x250] << 24 | (uint32_t)s->wram_hi[0x251] << 16 |
+                             (uint32_t)s->wram_hi[0x252] << 8  | (uint32_t)s->wram_hi[0x253];
+            if (entry >= 0x00200000u) {
+                sh2_reset(&s->ssh2);
+                s->ssh2.vbr = 0x06000400u;
+                s->ssh2.r[15] = 0x06001000u;
+                s->ssh2.pc = entry;
+                s->ssh2.pr = 0;
+                s->slave_on = 1;
+            }
+        }
         break;
     case CMD_SSHOFF: s->slave_on = 0; break;
     case CMD_SNDON: scsp_set_68k(s, 1); break;

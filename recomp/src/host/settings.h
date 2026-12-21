@@ -21,7 +21,7 @@ struct Settings {
     bool audio_remaster = true;    // Original SCSP mix or Remaster DSP
     bool cdda_replace = true;      // use music/trackNN.flac|ogg|wav when present instead of the disc's CD-DA
     int audio_lang = 0;            // 0 = Japanese (default), 1 = English
-    int text_lang = 0;             // 0 = English (default), 1 = Japanese
+    int text_lang = 0;             // 0 = English (default), 1 = Japanese, 2 = Portuguese
     bool subtitles = true;         // show subtitles (English by default) during voiced FMVs / cutscenes
     bool hd_textures = false;      // live xBR on VDP1 sprites / VDP2 tiles + textures/ PNG packs
     bool fmv_upscale = true;       // smooth upscale + deblock of Cinepak movies
@@ -99,7 +99,7 @@ struct Settings {
         boost_db = clampi(boost_db, 0, 24, 12);
         aspect = clampi(aspect, 0, 3, 2);
         audio_lang = clampi(audio_lang, 0, 1, 0);
-        text_lang = clampi(text_lang, 0, 1, 0);
+        text_lang = clampi(text_lang, 0, 2, 0);
         scanlines = clampi(scanlines, 0, 2, 0);
     }
 

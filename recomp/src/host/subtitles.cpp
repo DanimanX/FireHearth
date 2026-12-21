@@ -69,6 +69,18 @@ bool SubtitleEngine::load_srt(const std::string& path) {
 
 void SubtitleEngine::load_builtin_opening(int text_lang) {
     cues_.clear();
+    if (text_lang == 2) {
+        // Portuguese translation of the opening theme "Yuzurenai Negai" (Desejo Inabalavel)
+        cues_ = {
+            { 5000, 10500, "Com um desejo inabalavel guardado no coracao,", "quero seguir olhando sempre em frente" },
+            { 11000, 16500, "Porque nao posso parar de avancar,", "vou atravessar o ceu que estremece" },
+            { 17000, 23000, "Mesmo quando o vento sopra forte e frio,", "a luz de Cephiro chama por nos" },
+            { 23500, 29500, "Com coragem, amizade e coracao firme,", "protegeremos este mundo juntas" },
+            { 30000, 36500, "Alem das lagrimas e provas sem fim,", "um novo amanha nos espera" },
+            { 37000, 44000, "Guerreiras Magicas da lenda, despertem!", "" },
+        };
+        return;
+    }
     if (text_lang != 0) return;  // English subtitles by default
     // English translation of the opening theme "Yuzurenai Negai" (Unyielding Wish)
     // played during the intro Cinepak movie (OPENING.CPK / OP.CPK / GAME_00.CPK).
@@ -85,7 +97,7 @@ void SubtitleEngine::load_builtin_opening(int text_lang) {
 void SubtitleEngine::load_for(const std::string& name, int text_lang) {
     cues_.clear();
     if (name.empty()) return;
-    const char* lang_dir = text_lang == 0 ? "en" : "ja";
+    const char* lang_dir = text_lang == 0 ? "en" : (text_lang == 2 ? "pt" : "ja");
     const std::string stem = strip_ext(name);
     std::string stem_lo = stem;
     for (char& c : stem_lo) c = (char)std::tolower((unsigned char)c);

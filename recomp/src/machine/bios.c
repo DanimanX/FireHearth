@@ -442,11 +442,11 @@ int bios_hle(saturn_t *s, sh2_t *c, int n)
     }
     case HLE_GETUINT: c->r[0] = s->hle_uint[c->r[4] & 0x7F]; return 0;
     case HLE_SETSINT: {
-        uint32_t v = c->r[4] & 0x7F;
-        wr32(s, 0x06000000u + 4 * v, c->r[5] ? c->r[5] : default_vector((int)v));
+        uint32_t v = c->r[4] & 0xFF;
+        wr32(s, 0x06000000u + 4 * v, c->r[5] ? c->r[5] : (v < 0x80 ? default_vector((int)v) : 0));
         return 0;
     }
-    case HLE_GETSINT: c->r[0] = rd32(s, 0x06000000u + 4 * (c->r[4] & 0x7F)); return 0;
+    case HLE_GETSINT: c->r[0] = rd32(s, 0x06000000u + 4 * (c->r[4] & 0xFF)); return 0;
     case HLE_CHGSYSCK: {
         int m = (int)(c->r[4] & 1);
         wr32(s, 0x06000324, (uint32_t)m);

@@ -5,8 +5,9 @@ on the FireHearth decompilation in this repository. Architecture and phases:
 [`docs/PLAN.md`](docs/PLAN.md).
 
 > **Bring your own disc.** Nothing from the game is included. You need your own
-> original disc dumped to `.cue/.bin` (or `.iso`). Only the USA release
-> (T-12706H, boot program crc32 `7fb0c226`) is supported.
+> original disc dumped to `.cue/.bin` (or `.iso`). The USA release (T-12706H,
+> boot program crc32 `7fb0c226`), the Undub, and the Brazilian Portuguese
+> translation disc (crc32 `9b341884`) are supported.
 
 <p align="center"><img src="../assets/recomp_demo.gif" alt="Recomp running with the bezel and the menu" width="720" /></p>
 
@@ -18,8 +19,10 @@ Phases 1–8 are done, and Phase 9 packaging is built in CI (details in [`docs/P
   Full Screen, and 16:9 Widescreen selectable in VIDEO), optional illustrated 16:9 bezel
   with animated gems, magic circles and particles, 2-gamepad support, disc identification;
 - audio & language defaults: Japanese audio and English text/subtitles by default, all
-  selectable in the menu (AUDIO → Audio Language, VIDEO → Subtitles, SYSTEM → Text & Subtitles),
-  with live Undub/USA audio disc overlay and `.srt` / built-in FMV subtitle rendering;
+  selectable in the menu (AUDIO → Audio Language, VIDEO → Subtitles, SYSTEM → Text & Subtitles:
+  English, Japanese, or Portuguese), with live Undub/USA audio disc overlay, built-in
+  Portuguese (PT-BR) text/font patch (`assets/lang/pt_br.fhp`), and `.srt` / built-in FMV
+  subtitle rendering;
 - machine: SH-2 interpreter, SCU, SMPC, CD block HLE (with Fast CD Loading toggle),
   VDP1/VDP2 software renderer, SCSP with the game's own sound driver on a 68000 — no BIOS
   needed. The game boots through the intro movie, title and main menu, picture-identical to Yabause;

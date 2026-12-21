@@ -187,6 +187,21 @@ static void begin_file_play(saturn_t *s, const char *name, uint32_t start_fad)
     }
 }
 
+static void build_fs_path(const cdb_t *c, const char *name, char *out, size_t outlen)
+{
+    if (!name || !*name) { out[0] = '\0'; return; }
+    if (c->dir_path[0]) snprintf(out, outlen, "%.31s/%.31s", c->dir_path, name);
+    else snprintf(out, outlen, "%.63s", name);
+}
+
+static uint32_t effective_file_size(const saturn_t *s, const char *name, uint32_t orig_size)
+{
+    if (!s->text_patch_size || !name || !*name) return orig_size;
+    char full[64];
+    build_fs_path(&s->cdb, name, full, sizeof full);
+    return s->text_patch_size(s->text_patch_ctx, full, orig_size);
+}
+
 static void match_play_file_by_fad(saturn_t *s, uint32_t fad)
 {
     cdb_t *c = &s->cdb;
@@ -194,7 +209,8 @@ static void match_play_file_by_fad(saturn_t *s, uint32_t fad)
     uint32_t lba = fad - LEAD;
     for (int i = 0; i < c->fs_count; i++) {
         if (c->fs_entry[i].flags & 2) continue;
-        uint32_t secs = (c->fs_entry[i].size + 2047u) / 2048u;
+        uint32_t sz = effective_file_size(s, c->fs_entry[i].name, c->fs_entry[i].size);
+        uint32_t secs = (sz + 2047u) / 2048u;
         if (lba >= c->fs_entry[i].lba && lba < c->fs_entry[i].lba + secs) {
             begin_file_play(s, c->fs_entry[i].name, c->fs_entry[i].lba + LEAD);
             return;
@@ -233,6 +249,10 @@ static void deliver_sector(saturn_t *s, uint32_t fad)
         sec->data[14] = (uint8_t)((fr / 10) << 4 | fr % 10);
         sec->data[15] = 1;
         if (disc_read(src_disc, read_lba, sec->data + 16)) return;
+    }
+    if (s->text_patch_sector && sec->data[15] != 2 && fad >= LEAD) {
+        uint32_t pstart = c->play_start >= LEAD ? c->play_start - LEAD : 0;
+        s->text_patch_sector(s->text_patch_ctx, pstart, fad - LEAD, sec->data + 16, 2048u);
     }
     sec->fad = fad;
     sec->size = 2048;
@@ -775,8 +795,10 @@ static void execute(saturn_t *s)
             int id = first + i;
             uint8_t *e = buf + 12 * i;
             if (id >= c->fs_count) { memset(e, 0, 12); continue; }
+            uint32_t sz = (c->fs_entry[id].flags & 2) ? c->fs_entry[id].size
+                          : effective_file_size(s, c->fs_entry[id].name, c->fs_entry[id].size);
             put32(e, c->fs_entry[id].lba + LEAD);
-            put32(e + 4, c->fs_entry[id].size);
+            put32(e + 4, sz);
             e[8] = 0; e[9] = 0;
             e[10] = (uint8_t)id;                    /* the file's ID in the directory (the BIOS checks it) */
             e[11] = c->fs_entry[id].flags;
@@ -793,7 +815,8 @@ static void execute(saturn_t *s)
         if (!c->fs_valid) load_dir(s, s->disc->root_lba, s->disc->root_size);
         if (id < c->fs_count) {
             uint32_t start = c->fs_entry[id].lba + LEAD + p24;
-            uint32_t secs = (c->fs_entry[id].size + 2047) / 2048;
+            uint32_t sz = effective_file_size(s, c->fs_entry[id].name, c->fs_entry[id].size);
+            uint32_t secs = (sz + 2047) / 2048;
             begin_file_play(s, c->fs_entry[id].name, c->fs_entry[id].lba + LEAD);
             c->cd_conn = (uint8_t)fsel;
             c->play_start = c->fad = start;

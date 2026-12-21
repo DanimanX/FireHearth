@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FireHearthRecomp VERSION 0.0.1 LANGUAGES C CXX)
+project(FireHearthRecomp VERSION 0.0.2 LANGUAGES C CXX)
 
 # Native PC recompilation of Magic Knight Rayearth (Sega Saturn, USA), built on the FireHearth
 # decompilation in ../src. Host layer modelled on ReplicantGaiden (SDL3 desktop, SDL2 handhelds).
@@ -180,7 +180,8 @@ add_executable(firehearth
   src/host/audio_remaster.cpp
   src/host/cdda_player.cpp
   src/host/subtitles.cpp
-  src/host/tex_pack.cpp)
+  src/host/tex_pack.cpp
+  src/host/text_patch.cpp)
 target_link_libraries(firehearth PRIVATE ${FH_SDL_TARGET} fhnative fhdisc fhvideo fhimage)
 target_compile_options(firehearth PRIVATE -Wall -Wextra)
 target_compile_definitions(firehearth PRIVATE FH_VERSION="${PROJECT_VERSION}"
@@ -220,9 +221,10 @@ if(MINGW)
   target_link_options(firehearth PRIVATE -static -static-libgcc -static-libstdc++)
 endif()
 
-# Ship the bezel next to the executable.
+# Ship the bezel and language patches next to the executable.
 add_custom_command(TARGET firehearth POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets/bezel $<TARGET_FILE_DIR:firehearth>/assets/bezel)
+  COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets/bezel $<TARGET_FILE_DIR:firehearth>/assets/bezel
+  COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets/lang $<TARGET_FILE_DIR:firehearth>/assets/lang)
 
 add_executable(disc_info tests/disc_info.c)
 target_link_libraries(disc_info PRIVATE fhdisc)

@@ -32,6 +32,7 @@ extern "C" {
 #include "cdda_player.h"
 #include "subtitles.h"
 #include "tex_pack.h"
+#include "text_patch.h"
 #ifndef FH_VERSION
 #define FH_VERSION "dev"
 #endif
@@ -187,23 +188,24 @@ static std::string ask_for_disc() {
 #endif
 }
 
-static std::vector<std::string> asset_dirs(const char* argv0) {
-    std::vector<std::string> d = {"assets/bezel"};
+static std::vector<std::string> asset_dirs(const char* argv0, const char* subdir = "bezel") {
+    std::string rel = std::string("assets/") + subdir;
+    std::vector<std::string> d = {rel};
     fs::path exe = fs::path(argv0).parent_path();
-    if (!exe.empty()) d.push_back((exe / "assets/bezel").string());
+    if (!exe.empty()) d.push_back((exe / rel).string());
     if (const char* base = SDL_GetBasePath()) {                 // packaged builds: next to the executable,
-        d.push_back((fs::path(base) / "assets/bezel").string());           // in a macOS bundle's Resources,
-        d.push_back((fs::path(base) / "../Resources/assets/bezel").string());
-        d.push_back((fs::path(base) / "../share/firehearth/assets/bezel").string());   // or an AppImage's share/
+        d.push_back((fs::path(base) / rel).string());           // in a macOS bundle's Resources,
+        d.push_back((fs::path(base) / ".." / "Resources" / rel).string());
+        d.push_back((fs::path(base) / ".." / "share/firehearth" / rel).string());   // or an AppImage's share/
     }
 #ifdef FH_ASSET_DIR
-    d.push_back(std::string(FH_ASSET_DIR) + "/bezel");
+    d.push_back(std::string(FH_ASSET_DIR) + "/" + subdir);
 #endif
     return d;
 }
 
-// Opens the disc, checks it is the build this recompilation targets and prints what it found.
-static bool open_disc(disc_t& d, const std::string& path, bool verbose) {
+// Opens the disc, checks it is a supported build (USA / Undub / Brazilian Portuguese) and prints what it found.
+static bool open_disc(disc_t& d, const std::string& path, bool verbose, uint32_t* out_crc = nullptr) {
     char err[512];
     if (disc_open(&d, path.c_str(), err, sizeof err)) {
         std::fprintf(stderr, "FireHearth: %s\n", err);
@@ -219,16 +221,18 @@ static bool open_disc(disc_t& d, const std::string& path, bool verbose) {
     uint8_t* boot = disc_load(&d, lba, size);
     const uint32_t crc = boot ? disc_crc32(boot, size) : 0;
     std::free(boot);
+    if (out_crc) *out_crc = crc;
     if (verbose) {
         std::printf("disc: %s\n  %s %s %s area %s \"%s\"\n  tracks: %d (", path.c_str(), d.ip.product, d.ip.version,
                     d.ip.date, d.ip.area, d.ip.title, d.ntracks);
         int audio = 0;
         for (int i = 0; i < d.ntracks; i++) audio += d.track[i].audio;
-        std::printf("1 data, %d CD-DA)\n  boot: %s, %u bytes, crc32 %08x\n", audio, name, size, crc);
+        std::printf("1 data, %d CD-DA)\n  boot: %s, %u bytes, crc32 %08x%s\n", audio, name, size, crc,
+                    crc == DISC_BOOT_CRC32_PTBR ? " (Brazilian Portuguese)" : "");
     }
-    if (crc != DISC_BOOT_CRC32_USA) {
-        std::fprintf(stderr, "FireHearth: this disc's program (crc32 %08x) is not the USA release (T-12706H) the\n"
-                             "recompiled code was built from. Only that version is supported.\n", crc);
+    if (!DISC_BOOT_CRC32_IS_SUPPORTED(crc)) {
+        std::fprintf(stderr, "FireHearth: this disc's program (crc32 %08x) is not a supported USA/PT-BR release\n"
+                             "(T-12706H) the recompiled code was built from.\n", crc);
         disc_close(&d);
         return false;
     }
@@ -545,18 +549,21 @@ int main(int argc, char** argv) {
         return 1;
     }
     disc_t disc;
+    uint32_t boot_crc = 0;
     bool check_only = false;
     for (int i = 1; i < argc; i++) if (!std::strcmp(argv[i], "--check")) check_only = true;
-    if (!open_disc(disc, disc_path, true)) {
+    if (!open_disc(disc, disc_path, true, &boot_crc)) {
         if (!headless_run && SDL_Init(SDL_INIT_VIDEO))
             SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "FireHearth",
-                                     ("This is not the Magic Knight Rayearth (USA) disc FireHearth was made for, or it cannot be read:\n" +
+                                     ("This is not a supported Magic Knight Rayearth (USA / PT-BR) disc, or it cannot be read:\n" +
                                       disc_path + "\n\nThe disc= line in settings.ini is cleared; start again to choose another.").c_str(), nullptr);
         st.disc.clear();
         st.save("settings.ini");
         return 1;
     }
     if (check_only) { disc_close(&disc); return 0; }
+    const bool primary_is_ptbr = (boot_crc == DISC_BOOT_CRC32_PTBR);
+    if (primary_is_ptbr && !fs::exists("settings.ini")) st.text_lang = 2;
     st.disc = disc_path;
     bool interpret = false, benchmark = false, av_stats = false;
     long max_frames = -1;                      // --frames N: quit after N frames (headless tests)
@@ -644,6 +651,18 @@ int main(int argc, char** argv) {
     }
     TexPack tex_pack;
     if (dump_tex_dir) tex_pack.dump_dir = dump_tex_dir;
+    TextPatch text_patch;
+    if (!primary_is_ptbr && text_patch.load(asset_dirs(argv[0], "lang"), "pt_br.fhp")) {
+        text_patch.bind_disc(&disc);
+        std::fprintf(stderr, "text patch: Portuguese (PT-BR) language pack loaded\n");
+    }
+    sat->text_patch_ctx = &text_patch;
+    sat->text_patch_size = [](void* ctx, const char* path, uint32_t orig_size) -> uint32_t {
+        return static_cast<TextPatch*>(ctx)->patched_size(path, orig_size);
+    };
+    sat->text_patch_sector = [](void* ctx, uint32_t play_start_lba, uint32_t read_lba, uint8_t* buf, uint32_t len) {
+        static_cast<TextPatch*>(ctx)->patch_sector(play_start_lba, read_lba, buf, len);
+    };
     auto sync_machine_settings = [&]() {
         sat->cdb.fast = st.fast_cd ? 1 : 0;
         cdda_player.enabled = st.cdda_replace;
@@ -651,6 +670,11 @@ int main(int argc, char** argv) {
         tex_pack.enabled = st.hd_textures;
         const bool want_jp = (st.audio_lang == 0);
         sat->audio_overlay_on = (has_alt_disc && (want_jp != primary_is_undub)) ? 1 : 0;
+        const bool want_pt_patch = (!primary_is_ptbr && st.text_lang == 2 && text_patch.loaded());
+        text_patch.enabled = want_pt_patch;
+        if (!primary_is_ptbr && text_patch.loaded() && sat->wram_hi && sat->boot_size > 0) {
+            text_patch.apply_boot_ram(sat->wram_hi, sat->boot_addr & 0xFFFFFu, sat->boot_size, want_pt_patch);
+        }
     };
     sync_machine_settings();
 
@@ -762,6 +786,8 @@ int main(int argc, char** argv) {
     auto load_state = [&]() {
         char serr[200];
         if (saturn_load_state(sat, state_path().c_str(), serr, sizeof serr)) { notify("Slot " + std::to_string(slot) + ": " + serr); return; }
+        text_patch.reset_boot_state();
+        sync_machine_settings();
 #ifdef FH_HAVE_GPU
         if (gh.on()) { vlog_attach(sat, gh.log); vlog_resync_all(sat); }   // GPU framebuffers: all words again
 #endif
@@ -776,6 +802,8 @@ int main(int argc, char** argv) {
     if (start_state) {
         char serr[200];
         if (saturn_load_state(sat, start_state, serr, sizeof serr)) { std::fprintf(stderr, "load state: %s\n", serr); return 1; }
+        text_patch.reset_boot_state();
+        sync_machine_settings();
 #ifdef FH_HAVE_GPU
         if (gh.on()) vlog_attach(sat, gh.log);
 #endif

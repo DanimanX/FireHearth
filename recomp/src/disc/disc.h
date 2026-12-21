@@ -73,8 +73,13 @@ uint8_t *disc_load(disc_t *d, uint32_t lba, uint32_t size);
 
 uint32_t disc_crc32(const void *data, size_t len);
 
-/* CRC32 of the USA boot executable this recompilation was built from. */
-#define DISC_BOOT_CRC32_USA 0x7fb0c226u
+/* CRC32 of the USA boot executable this recompilation was built from, plus
+ * the Brazilian Portuguese fan translation (identical SH-2 code; only strings
+ * and accented font glyphs in the data section differ). */
+#define DISC_BOOT_CRC32_USA  0x7fb0c226u
+#define DISC_BOOT_CRC32_PTBR 0x9b341884u
+#define DISC_BOOT_CRC32_IS_SUPPORTED(crc) \
+    ((crc) == DISC_BOOT_CRC32_USA || (crc) == DISC_BOOT_CRC32_PTBR)
 
 #ifdef __cplusplus
 }

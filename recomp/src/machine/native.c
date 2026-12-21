@@ -256,8 +256,10 @@ int native_attach(saturn_t *s, int mode, char *err, int errlen)
         set_err(err, errlen, "no native code in this build (configure with -DFH_DISC=<your .cue> to generate it)");
         return -1;
     }
-    if (!s->boot_image || s->boot_addr != fh_native_image_addr || s->boot_size != fh_native_image_size ||
-        disc_crc32(s->boot_image, s->boot_size) != fh_native_image_crc) {
+    uint32_t boot_crc = s->boot_image ? disc_crc32(s->boot_image, s->boot_size) : 0;
+    int crc_ok = (boot_crc == fh_native_image_crc) ||
+                 (fh_native_image_crc == DISC_BOOT_CRC32_USA && boot_crc == DISC_BOOT_CRC32_PTBR);
+    if (!s->boot_image || s->boot_addr != fh_native_image_addr || s->boot_size != fh_native_image_size || !crc_ok) {
         set_err(err, errlen, "the native code was generated from a different boot program than this disc's");
         return -1;
     }

@@ -245,6 +245,10 @@ struct saturn {
     /* Optional secondary disc for live JP/EN voice & FMV audio overlay */
     disc_t *audio_disc;
     int audio_overlay_on;
+    /* Optional host-side text/font delta patch (e.g. Portuguese translation on USA disc) */
+    void *text_patch_ctx;
+    uint32_t (*text_patch_size)(void *ctx, const char *path, uint32_t orig_size);
+    void (*text_patch_sector)(void *ctx, uint32_t play_start_lba, uint32_t read_lba, uint8_t *buf, uint32_t len);
 };
 
 /* Allocate and power on the machine with the given disc (must stay open). Returns NULL on error. */

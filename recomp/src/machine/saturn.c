@@ -106,8 +106,8 @@ static void mmio_write(saturn_t *s, uint32_t a, uint32_t v, int size)
             s->bram.dirty = 1;
             return;
         }
-    case 0x10: sh2_frt_input_capture(&s->msh2); return;      /* MINIT */
-    case 0x18: if (s->slave_on) sh2_frt_input_capture(&s->ssh2); return;   /* SINIT */
+    case 0x10: if (s->slave_on) sh2_frt_input_capture(&s->ssh2); return;   /* MINIT: master -> slave */
+    case 0x18: sh2_frt_input_capture(&s->msh2); return;                     /* SINIT: slave -> master */
     case 0x58: cdb_write(s, a, v, size); return;
     case 0x5B: {
         uint32_t off = a & 0xFFF;
