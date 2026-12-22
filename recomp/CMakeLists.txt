@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FireHearthRecomp VERSION 0.0.2 LANGUAGES C CXX)
+project(FireHearthRecomp VERSION 0.0.3 LANGUAGES C CXX)
 
 # Native PC recompilation of Magic Knight Rayearth (Sega Saturn, USA), built on the FireHearth
 # decompilation in ../src. Host layer modelled on ReplicantGaiden (SDL3 desktop, SDL2 handhelds).
@@ -229,6 +229,9 @@ add_custom_command(TARGET firehearth POST_BUILD
 add_executable(disc_info tests/disc_info.c)
 target_link_libraries(disc_info PRIVATE fhdisc)
 
+add_executable(vdp1_quad_scale_test tests/vdp1_quad_scale_test.c)
+target_link_libraries(vdp1_quad_scale_test PRIVATE fhmachine)
+
 # What the bezel reads from work RAM, for fhrun RAM dumps (tests/spell_cast_test.py).
 add_executable(fhtelemetry tools/fhtelemetry.cpp)
 target_include_directories(fhtelemetry PRIVATE src/host)
@@ -238,6 +241,7 @@ add_test(NAME no_disc_message COMMAND firehearth)
 set_tests_properties(no_disc_message PROPERTIES PASS_REGULAR_EXPRESSION "disc not found" WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
 add_test(NAME bezel_preview COMMAND firehearth --bezel-preview ${CMAKE_BINARY_DIR}/bezel_preview.bmp)
 set_tests_properties(bezel_preview PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+add_test(NAME vdp1_quad_scale COMMAND vdp1_quad_scale_test)
 # With FH_TEST_DISC=/path/to/disc.cue the real disc is checked too.
 if(DEFINED ENV{FH_TEST_DISC})
   add_test(NAME disc_check COMMAND firehearth --check "$ENV{FH_TEST_DISC}")

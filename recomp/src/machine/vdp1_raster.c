@@ -268,7 +268,29 @@ int v1_cmd_jobs(const v1_cmd_t *c, uint16_t cmd_index, int scale, v1_job_t *out,
     }
     case V1K_QUAD: {
         int xs[4], ys[4];
-        for (int i = 0; i < 4; i++) { xs[i] = c->x[i] * N + h; ys[i] = c->y[i] * N + h; }
+        /* Axis-aligned quads (e.g. UI box fills, full-screen fades, FMV frames) cover
+         * [min*N, (max+1)*N - 1] just like V1K_RECT sprites so they meet adjacent sprites
+         * without sub-pixel gaps at N > 1. Non-axis-aligned quads stay on pixel centres so
+         * shared 3D/skewed vertices stay joined. */
+        if (N > 1 && c->y[0] == c->y[1] && c->y[2] == c->y[3] &&
+            c->x[0] == c->x[3] && c->x[1] == c->x[2]) {
+            const int xlo = c->x[0] <= c->x[1] ? 0 : N - 1, xhi = (N - 1) - xlo;
+            const int ylo = c->y[0] <= c->y[3] ? 0 : N - 1, yhi = (N - 1) - ylo;
+            xs[0] = xs[3] = c->x[0] * N + xlo;
+            xs[1] = xs[2] = c->x[1] * N + xhi;
+            ys[0] = ys[1] = c->y[0] * N + ylo;
+            ys[2] = ys[3] = c->y[3] * N + yhi;
+        } else if (N > 1 && c->x[0] == c->x[1] && c->x[2] == c->x[3] &&
+                   c->y[0] == c->y[3] && c->y[1] == c->y[2]) {
+            const int xlo = c->x[0] <= c->x[2] ? 0 : N - 1, xhi = (N - 1) - xlo;
+            const int ylo = c->y[0] <= c->y[1] ? 0 : N - 1, yhi = (N - 1) - ylo;
+            xs[0] = xs[1] = c->x[0] * N + xlo;
+            xs[2] = xs[3] = c->x[2] * N + xhi;
+            ys[0] = ys[3] = c->y[0] * N + ylo;
+            ys[1] = ys[2] = c->y[1] * N + yhi;
+        } else {
+            for (int i = 0; i < 4; i++) { xs[i] = c->x[i] * N + h; ys[i] = c->y[i] * N + h; }
+        }
         /* edges: left A->D (0->3), right B->C (1->2), n + 1 lines */
         const int l = vmax(abs(xs[3] - xs[0]), abs(ys[3] - ys[0]));
         const int r = vmax(abs(xs[2] - xs[1]), abs(ys[2] - ys[1]));
