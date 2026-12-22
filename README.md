@@ -114,18 +114,23 @@ Verifier: 128 byte-identical · 138 need review (DIFFERS) · 0 errors.
 
 ## Disc versions
 
-Two retail builds plus a fan undub are supported. `VERSION=` selects one.
+Two retail builds, a fan undub, and the Brazilian Portuguese translation are supported. `VERSION=` selects a decompilation build.
 
 | `VERSION` | Disc | Executable |
 |---|---|---|
 | `usa` | Working Designs, 1998 (`T-12706H`) | `a3965f13…` |
 | `japan` | Sega, 1995 (`GS-9018`) | `f470ea85…` |
 | `undub` | JP voices + English text, region-free | `a3965f13…` — **same as `usa`** |
+| `pt-br` *(recomp)* | Time Sakura Brasil v1.1 (Brazilian Portuguese) | crc32 `9b341884` — **same SH-2 code as `usa`** |
 
 The undub patches only `IP.BIN` and voice assets (267 `.ADP`, 35 `.CPK`,
 14 `.SND`, `CDDA1`): its boot executable is byte-identical to the USA
-release. So `usa` is the decompilation target for both, and a `MATCHING`
-verification carries over. `japan` is a different build with its own code.
+release. The Brazilian Portuguese fan translation also keeps the exact
+same SH-2 code as `usa` (only data strings and accented font glyphs
+differ), so the native PC recomp (`recomp/`) supports booting the PT-BR
+disc directly **and** lets USA/Undub disc users select **Portuguese**
+alongside **English** and **Japanese** in `SYSTEM → Text & Subtitles`.
+`japan` is a different build with its own code.
 
 Measured evidence, hashes and how to register a new disc:
 [`docs/VERSIONS.md`](docs/VERSIONS.md) and
