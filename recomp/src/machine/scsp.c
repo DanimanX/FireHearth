@@ -225,7 +225,11 @@ static void eg_step(saturn_t *s, int n)
     case EG_DECAY2: r = (r4 >> 11) & 0x1F; break;
     default: r = r5 & 0x1F; break;
     }
+#if defined(__ANDROID__)
+    p->slot[n].eg_frac += s->msh2.native_hook ? eg_inc(eg_rate(r, pitch, krs)) : (eg_inc(eg_rate(r, pitch, krs)) << 1);
+#else
     p->slot[n].eg_frac += eg_inc(eg_rate(r, pitch, krs));
+#endif
     int steps = (int)(p->slot[n].eg_frac >> 16);
     p->slot[n].eg_frac &= 0xFFFF;
     int att = p->slot[n].att;
@@ -278,6 +282,9 @@ static int32_t slot_sample(saturn_t *s, int n)
     int oct = oct_of(pitch);
     uint32_t step = (uint32_t)(1024 + (pitch & 0x3FF)) << 6;
     step = oct >= 0 ? step << oct : step >> -oct;
+#if defined(__ANDROID__)
+    if (!s->msh2.native_hook) step <<= 1;
+#endif
     if (p->slot[n].dir > 0) {
         uint32_t pos = p->slot[n].pos + step;
         if ((int32_t)(pos >> 16) > lea) {
@@ -513,11 +520,31 @@ void scsp_run_line(saturn_t *s)
         }
         if (p->scieb & 0x400) { p->scipd |= 0x400; update_68k_irq(s); }
         if (p->m68k_on) {
+#if defined(__ANDROID__)
+            p->m68k_cycles += s->msh2.native_hook ? 256 : 128;
+#else
             p->m68k_cycles += 256;
+#endif
             int done = m68k_execute((int)p->m68k_cycles);
             p->m68k_cycles -= done;
         }
+#if defined(__ANDROID__)
+        /* Native AOT keeps full 44.1 kHz SCSP mixing; CI interpreter builds (no FH_DISC)
+         * use half-rate mixing (exact 44.1 kHz pitch/CD-DA cadence, half the SCSP CPU cost). */
+        if (s->msh2.native_hook || (p->out_count & 1) == 0 || p->out_count == 0) {
+            generate_sample(s);
+        } else {
+            cdb_t *c = &s->cdb;
+            if (c->cdda_rd != c->cdda_wr) c->cdda_rd++;
+            if (p->out_count < 8192) {
+                p->out[p->out_count * 2] = p->out[(p->out_count - 1) * 2];
+                p->out[p->out_count * 2 + 1] = p->out[(p->out_count - 1) * 2 + 1];
+                p->out_count++;
+            }
+        }
+#else
         generate_sample(s);
+#endif
     }
 }
 

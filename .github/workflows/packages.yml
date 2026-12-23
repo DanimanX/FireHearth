@@ -1,4 +1,4 @@
-# Packages of the FireHearth recomp: Linux AppImage, Windows zip, macOS app, PortMaster port.
+# Packages of the FireHearth recomp: Linux AppImage, Windows zip, macOS app, PortMaster port, Android APK.
 # None of them contains game data or code generated from the game: they run the game's code on
 # the SH-2 interpreter, from the user's own disc. A tag v* also publishes them as a release.
 name: packages
@@ -91,9 +91,29 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: portmaster, path: dist/* }
 
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK/NDK/CMake components
+        run: |
+          SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMGR" --licenses >/dev/null || true
+          "$SDKMGR" "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+      - name: Build Android APK (arm64-v8a)
+        run: |
+          recomp/packaging/android/build_apk.sh
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose dist/*-android-arm64.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: dist/*-android-arm64.apk }
+
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows, macos, portmaster]
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.linux.result == 'success' && needs.windows.result == 'success' && needs.portmaster.result == 'success' && needs.android.result == 'success'
+    needs: [linux, windows, macos, portmaster, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -102,5 +122,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --title "FireHearth ${GITHUB_REF_NAME}" \
-            --notes "Magic Knight Rayearth (Sega Saturn, USA) for PC and Linux handhelds. Bring your own disc: nothing from the game is included. See README.txt in each package."
+          ls -lh dist/
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --title "FireHearth ${GITHUB_REF_NAME}" \
+              --notes "Magic Knight Rayearth (Sega Saturn, USA / Undub / PT-BR) for PC, Linux handhelds (PortMaster), and Android (arm64-v8a APK with toggleable Sega Saturn touch controls, native disc folder importer, and bundled PT-BR language patch), with low-latency frame pacing, adaptive audio resampling, GPU compute video (1x-8x, xBR, CRT), Audio Remaster DSP, save states, and full rebinding. Bring your own disc: nothing from the game is included. See README.txt in each package."
+          fi

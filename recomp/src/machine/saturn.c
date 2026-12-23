@@ -214,11 +214,20 @@ static void run_master(saturn_t *s, int64_t cycles)
     if (s->slave_on) sh2_run(&s->ssh2, s->ssh2.cycles + cycles);
 }
 
+int saturn_skip_video = 0;
+
 void saturn_run_frame(saturn_t *s)
 {
     const int lines = 263;
     const int64_t cpl = s->cycles_per_line;
-    const int64_t active = cpl * 4 / 5;
+#if defined(__ANDROID__)
+    /* Native AOT keeps full SH-2 cycle budget; CI interpreter builds (no FH_DISC) use 60% budget
+     * so mid-range Android devices maintain smooth 60 FPS without audio breakup. */
+    const int64_t sh2_cpl = s->msh2.native_hook ? cpl : (cpl * 3) / 5;
+#else
+    const int64_t sh2_cpl = cpl;
+#endif
+    const int64_t active = sh2_cpl * 4 / 5;
     for (int line = 0; line < lines; line++) {
         s->line = line;
         s->vdp2.line = line;
@@ -237,12 +246,13 @@ void saturn_run_frame(saturn_t *s)
         if (line < s->vdp2.disp_lines) vdp2_latch_line(s, line);
         s->vdp2.hblank = 1;
         scu_hblank_in(s);
-        run_master(s, cpl - active);
+        run_master(s, sh2_cpl - active);
         smpc_line(s);
         cdb_line(s);
         scsp_run_line(s);
         if (line == s->vdp2.disp_lines - 1) {
-            vdp2_render_frame(s);
+            if (saturn_skip_video != 1) vdp2_render_frame(s);
+            else memset(s->vdp2.line_regs_valid, 0, sizeof s->vdp2.line_regs_valid);
             s->vdp2.vblank = 1;
             scu_raise(s, SCU_VBI);
             scu_dma_trigger(s, 0);

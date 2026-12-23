@@ -286,15 +286,81 @@ void sh2_step(sh2_t *c)
     exec_one(c);
 }
 
+/* Generic WRAM-HI 4-insn poll loop fast-path:
+ *   mov.l @(disp,pc), rN; mov.{b,w,l} @rN, r0; tst r0, r0; bf/bt -5 */
+static int sh2_check_idle_generic(sh2_t *c, uint32_t pc0, int64_t until)
+{
+    if ((pc0 & 0x07F00000u) != 0x06000000u || !c->bus.fetch_ptr) return 0;
+    const uint8_t *p = c->bus.fetch_ptr(c->bus.ctx, pc0 & 0x1FFFFFFEu);
+    if (!p) return 0;
+    if ((p[0] & 0xF0u) == 0xD0u && p[2] == 0x60u && p[4] == 0x20u && p[5] == 0x08u &&
+        (p[6] == 0x8Bu || p[6] == 0x89u) && p[7] == 0xFBu) {
+        const uint32_t rn = p[0] & 0x0Fu;
+        const uint32_t sz = p[3] & 0x0Fu;
+        if (((uint32_t)(p[3] >> 4) == rn) && sz <= 2u) {
+            const uint32_t lit = ((pc0 + 4u) & ~3u) + (uint32_t)p[1] * 4u;
+            const uint8_t *lp = c->bus.fetch_ptr(c->bus.ctx, lit & 0x1FFFFFFCu);
+            if (!lp) return 0;
+            const uint32_t a = (uint32_t)lp[0] << 24 | (uint32_t)lp[1] << 16 |
+                               (uint32_t)lp[2] << 8 | (uint32_t)lp[3];
+            if ((a & 0x07F00000u) == 0x06000000u) {
+                const uint8_t *vp = c->bus.fetch_ptr(c->bus.ctx, a & 0x1FFFFFFFu);
+                if (!vp) return 0;
+                uint32_t val;
+                if (sz == 0u) val = (uint32_t)(int32_t)(int8_t)vp[0];
+                else if (sz == 1u) val = (uint32_t)(int32_t)(int16_t)(vp[0] << 8 | vp[1]);
+                else val = (uint32_t)vp[0] << 24 | (uint32_t)vp[1] << 16 |
+                           (uint32_t)vp[2] << 8 | (uint32_t)vp[3];
+                const int loop_if_nz = (p[6] == 0x8Bu);
+                if (loop_if_nz ? (val != 0u) : (val == 0u)) {
+                    c->r[rn] = a;
+                    c->r[0] = val;
+                    if (val == 0u) c->sr |= 1u; else c->sr &= ~1u;
+                    c->cycles = until;
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 void sh2_run(sh2_t *c, int64_t until)
 {
     sh2_slice_until = until;
+    /* Fast interpreter slice (used by CI/no-disc builds and --interpret): skips per-instruction
+     * debug/hook overhead and fast-forwards pure WRAM-HI spin-wait loops. */
+    if (__builtin_expect(!c->native_hook && !c->trace && !c->interp_probe && !c->entry_map, 0)) {
+        uint32_t prev_pc = 0xFFFFFFFFu;
+        while (c->cycles < until) {
+            if (c->sleeping) {
+                if (!check_interrupts(c)) { c->cycles = until; return; }
+                prev_pc = 0xFFFFFFFFu;
+                continue;
+            }
+            if (__builtin_expect((c->irl | c->dma_irq | (c->ftcsr & c->tier & 0x8Eu) | (c->tier & 0x0Cu)) != 0, 0)) {
+                if (check_interrupts(c)) { prev_pc = 0xFFFFFFFFu; continue; }
+            }
+            const uint32_t pc = c->pc;
+            if (__builtin_expect(pc <= prev_pc, 0)) {
+                if (sh2_check_idle_generic(c, pc, until)) return;
+            }
+            prev_pc = pc;
+            c->last_pc = pc;
+            c->interp_insns++;
+            const uint16_t op = fetch(c, pc);
+            exec(c, op, pc, 0);
+        }
+        return;
+    }
     while (c->cycles < until) {
         if (c->sleeping) {
             if (!check_interrupts(c)) { c->cycles = until; return; }
             continue;
         }
-        if (check_interrupts(c)) continue;
+        if (__builtin_expect((c->irl | c->dma_irq | (c->ftcsr & c->tier & 0x8Eu) | (c->tier & 0x0Cu)) != 0, 0)) {
+            if (check_interrupts(c)) continue;
+        }
         if (c->native_hook && c->native_hook(c)) continue;
         exec_one(c);
     }

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FireHearthRecomp VERSION 0.0.3 LANGUAGES C CXX)
+project(FireHearthRecomp VERSION 0.0.4 LANGUAGES C CXX)
 
 # Native PC recompilation of Magic Knight Rayearth (Sega Saturn, USA), built on the FireHearth
 # decompilation in ../src. Host layer modelled on ReplicantGaiden (SDL3 desktop, SDL2 handhelds).
@@ -15,6 +15,27 @@ option(FH_SDL2 "Build the host against the system SDL2 (handhelds whose firmware
 if(FH_SDL2)
   find_package(SDL2 REQUIRED)
   set(FH_SDL_TARGET SDL2::SDL2)
+elseif(ANDROID)
+  set(FH_SDL3_SRC "" CACHE PATH "Path to unpacked SDL3 source tree for Android builds")
+  if(FH_SDL3_SRC AND EXISTS "${FH_SDL3_SRC}/CMakeLists.txt")
+    set(SDL_SHARED ON CACHE BOOL "" FORCE)
+    set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+    set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+    set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+    set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
+    add_subdirectory("${FH_SDL3_SRC}" "${CMAKE_BINARY_DIR}/sdl3" EXCLUDE_FROM_ALL)
+    set(FH_SDL_TARGET SDL3::SDL3-shared)
+  else()
+    include(FetchContent)
+    set(SDL_SHARED ON CACHE BOOL "" FORCE)
+    set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+    set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+    set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+    set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(SDL3 URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.0/SDL3-3.4.0.tar.gz)
+    FetchContent_MakeAvailable(SDL3)
+    set(FH_SDL_TARGET SDL3::SDL3-shared)
+  endif()
 else()
   option(FH_FETCH_SDL "Download and build SDL3 if no system SDL3 is found" ON)
   find_package(SDL3 CONFIG QUIET)
@@ -69,6 +90,10 @@ add_library(fhmachine STATIC
 target_include_directories(fhmachine PUBLIC src/machine)
 target_link_libraries(fhmachine PUBLIC fhdisc musashi)
 target_compile_options(fhmachine PRIVATE -Wall -Wextra)
+if(ANDROID)
+  target_compile_options(fhmachine PRIVATE -O3 -fomit-frame-pointer)
+  target_compile_options(musashi PRIVATE -O3 -fomit-frame-pointer)
+endif()
 
 # Native code (phase 3): the boot program recompiled to C at build time from YOUR disc.
 # Nothing derived from the game is committed; without FH_DISC everything is interpreted.
@@ -111,13 +136,15 @@ else()
 endif()
 target_link_libraries(fhnative PUBLIC fhmachine)
 
-add_executable(fhrun tools/fhrun.c)
-target_link_libraries(fhrun PRIVATE fhnative)
+if(NOT ANDROID)
+  add_executable(fhrun tools/fhrun.c)
+  target_link_libraries(fhrun PRIVATE fhnative)
+endif()
 
 # GPU renderer (phase 6): VDP1 and VDP2 at N x on SDL_GPU compute shaders. The shaders are
 # GLSL compiled to SPIR-V with glslc at build time and embedded in the executable.
 set(FH_GPU OFF)
-if(NOT FH_SDL2)
+if(NOT FH_SDL2 AND NOT ANDROID)
   find_program(GLSLC glslc)
   find_program(GLSLANG glslangValidator)
   find_program(SPIRV_CROSS spirv-cross)
@@ -173,7 +200,7 @@ add_library(fhimage STATIC src/host/image.c)
 target_include_directories(fhimage PUBLIC src/host third_party/stb)
 target_compile_options(fhimage PRIVATE -w)
 
-add_executable(firehearth
+set(FIREHEARTH_HOST_SOURCES
   src/host/main.cpp
   src/host/bezel.cpp
   src/host/menu.cpp
@@ -181,24 +208,34 @@ add_executable(firehearth
   src/host/cdda_player.cpp
   src/host/subtitles.cpp
   src/host/tex_pack.cpp
-  src/host/text_patch.cpp)
+  src/host/text_patch.cpp
+  src/host/touch_pad.cpp)
+if(ANDROID)
+  add_library(firehearth SHARED ${FIREHEARTH_HOST_SOURCES})
+  set_target_properties(firehearth PROPERTIES OUTPUT_NAME "main")
+  target_link_libraries(firehearth PRIVATE log android)
+else()
+  add_executable(firehearth ${FIREHEARTH_HOST_SOURCES})
+endif()
 target_link_libraries(firehearth PRIVATE ${FH_SDL_TARGET} fhnative fhdisc fhvideo fhimage)
 target_compile_options(firehearth PRIVATE -Wall -Wextra)
 target_compile_definitions(firehearth PRIVATE FH_VERSION="${PROJECT_VERSION}"
                                               FH_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
 
 # Optional FLAC / Ogg Vorbis decoders for CD-DA replacement tracks (WAV is always built-in).
-find_package(PkgConfig QUIET)
-if(PkgConfig_FOUND)
-  pkg_check_modules(FH_FLAC QUIET IMPORTED_TARGET flac)
-  if(FH_FLAC_FOUND)
-    target_link_libraries(firehearth PRIVATE PkgConfig::FH_FLAC)
-    target_compile_definitions(firehearth PRIVATE FH_HAVE_FLAC=1)
-  endif()
-  pkg_check_modules(FH_VORBISFILE QUIET IMPORTED_TARGET vorbisfile)
-  if(FH_VORBISFILE_FOUND)
-    target_link_libraries(firehearth PRIVATE PkgConfig::FH_VORBISFILE)
-    target_compile_definitions(firehearth PRIVATE FH_HAVE_VORBIS=1)
+if(NOT ANDROID)
+  find_package(PkgConfig QUIET)
+  if(PkgConfig_FOUND)
+    pkg_check_modules(FH_FLAC QUIET IMPORTED_TARGET flac)
+    if(FH_FLAC_FOUND)
+      target_link_libraries(firehearth PRIVATE PkgConfig::FH_FLAC)
+      target_compile_definitions(firehearth PRIVATE FH_HAVE_FLAC=1)
+    endif()
+    pkg_check_modules(FH_VORBISFILE QUIET IMPORTED_TARGET vorbisfile)
+    if(FH_VORBISFILE_FOUND)
+      target_link_libraries(firehearth PRIVATE PkgConfig::FH_VORBISFILE)
+      target_compile_definitions(firehearth PRIVATE FH_HAVE_VORBIS=1)
+    endif()
   endif()
 endif()
 if(FH_GPU)
@@ -221,23 +258,25 @@ if(MINGW)
   target_link_options(firehearth PRIVATE -static -static-libgcc -static-libstdc++)
 endif()
 
-# Ship the bezel and language patches next to the executable.
-add_custom_command(TARGET firehearth POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets/bezel $<TARGET_FILE_DIR:firehearth>/assets/bezel
-  COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets/lang $<TARGET_FILE_DIR:firehearth>/assets/lang)
+# Ship the bezel and language patches next to the executable (on Android they live in APK assets/).
+if(NOT ANDROID)
+  add_custom_command(TARGET firehearth POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets/bezel $<TARGET_FILE_DIR:firehearth>/assets/bezel
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets/lang $<TARGET_FILE_DIR:firehearth>/assets/lang)
 
-add_executable(disc_info tests/disc_info.c)
-target_link_libraries(disc_info PRIVATE fhdisc)
+  add_executable(disc_info tests/disc_info.c)
+  target_link_libraries(disc_info PRIVATE fhdisc)
 
-add_executable(vdp1_quad_scale_test tests/vdp1_quad_scale_test.c)
-target_link_libraries(vdp1_quad_scale_test PRIVATE fhmachine)
+  add_executable(vdp1_quad_scale_test tests/vdp1_quad_scale_test.c)
+  target_link_libraries(vdp1_quad_scale_test PRIVATE fhmachine)
 
-# What the bezel reads from work RAM, for fhrun RAM dumps (tests/spell_cast_test.py).
-add_executable(fhtelemetry tools/fhtelemetry.cpp)
-target_include_directories(fhtelemetry PRIVATE src/host)
+  # What the bezel reads from work RAM, for fhrun RAM dumps (tests/spell_cast_test.py).
+  add_executable(fhtelemetry tools/fhtelemetry.cpp)
+  target_include_directories(fhtelemetry PRIVATE src/host)
+endif()
 
 enable_testing()
-add_test(NAME no_disc_message COMMAND firehearth)
+add_test(NAME no_disc_message COMMAND firehearth --check)
 set_tests_properties(no_disc_message PROPERTIES PASS_REGULAR_EXPRESSION "disc not found" WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
 add_test(NAME bezel_preview COMMAND firehearth --bezel-preview ${CMAKE_BINARY_DIR}/bezel_preview.bmp)
 set_tests_properties(bezel_preview PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")

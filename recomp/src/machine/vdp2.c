@@ -535,6 +535,10 @@ void vdp2_render_frame(saturn_t *s)
     vlog_compose(s);
     v->frame_w = width;
     v->frame_h = height;
+    if (saturn_skip_video == 2) {
+        memset(v->line_regs_valid, 0, sizeof v->line_regs_valid);
+        return;
+    }
     for (int y = 0; y < height; y++) {
         const uint16_t *r = v->line_regs_valid[y] ? v->line_regs[y] : v->regs;
         uint32_t *dst = v->frame + (size_t)y * (size_t)width;

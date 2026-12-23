@@ -259,6 +259,8 @@ saturn_t *saturn_create_ex(disc_t *disc, const char *bram_path, const char *bios
 void saturn_destroy(saturn_t *s);
 /* Run one video frame (263 lines). */
 void saturn_run_frame(saturn_t *s);
+/* Host hint: 0 = full software video, 1 = skip software video (catch-up), 2 = GPU compute active (skip CPU VDP2). */
+extern int saturn_skip_video;
 /* Set pad state: active-low Saturn standard pad bits (see smpc.c). */
 void saturn_set_pad(saturn_t *s, int port, uint16_t bits);
 
